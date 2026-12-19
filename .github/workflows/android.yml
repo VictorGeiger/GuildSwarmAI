@@ -13,6 +13,8 @@ permissions:
   contents: read
 jobs:
   test:
+    outputs:
+      apk_sha: ${{ steps.inspect.outputs.apk_sha }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -35,6 +37,21 @@ jobs:
           bash check.sh
           bash compile.sh
           zipalign -c 4 tmp/aligned.apk
+      - name: Check package and show unsigned APK fingerprint
+        id: inspect
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging tmp/aligned.apk > metadata.txt
+          grep -F "package: name='io.github.victorgeiger.guildswarmai'" metadata.txt
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+            grep -F "versionName='$VERSION'" metadata.txt
+          fi
+          digest=$(sha256sum tmp/aligned.apk | cut -d' ' -f1)
+          echo "apk_sha=$digest" >> "$GITHUB_OUTPUT"
+          printf '### GuildSwarmAI build\n\nCommit `%s`\n\nUnsigned APK SHA-256 `%s`\n' "$GITHUB_SHA" "$digest" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         with:
@@ -56,17 +73,18 @@ jobs:
           name: unsigned
       - name: Validate release
         env:
+          EXPECTED_SHA: ${{ needs.test.outputs.apk_sha }}
           VERSION: ${{ inputs.version }}
-          PUBLIC_APP_ID: ${{ vars.PUBLIC_APP_ID }}
         run: |
           set -eu
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{64}$ ]]
+          printf '%s  aligned.apk\n' "$EXPECTED_SHA" | sha256sum --check -
           sdkmanager 'build-tools;36.0.0'
           echo "$ANDROID_HOME/build-tools/36.0.0" >> "$GITHUB_PATH"
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging aligned.apk > metadata.txt
           grep -F "versionName='$VERSION'" metadata.txt
-          test "$PUBLIC_APP_ID" = "io.github.victorgeiger.guildswarmai"
-          grep -F "package: name='$PUBLIC_APP_ID'" metadata.txt
+          grep -F "package: name='io.github.victorgeiger.guildswarmai'" metadata.txt
       - name: Sign and check identity
         env:
           RELEASE_KEY_B64: ${{ secrets.RELEASE_KEY_B64 }}
@@ -74,6 +92,10 @@ jobs:
           CERT: ${{ secrets.RELEASE_CERT_SHA256 }}
         run: |
           set -euo pipefail
+          if [[ -z "$RELEASE_KEY_B64" || -z "$RELEASE_PASSWORD" || -z "$CERT" ]]; then
+            echo "::error::Signing is not provisioned. Complete the owner setup in RELEASE.md."
+            exit 1
+          fi
           umask 077
           key="$(mktemp)"
           trap 'rm -f "$key"' EXIT
@@ -91,6 +113,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ inputs.version }}
-          PUBLIC_APP_ID: ${{ vars.PUBLIC_APP_ID }}
         run: |
           gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --prerelease --title "Android $VERSION beta" --notes "Android beta. Verify SHA256SUMS.txt before installation." GuildSwarmAI.zip SHA256SUMS.txt

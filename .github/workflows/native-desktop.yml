@@ -55,7 +55,15 @@ jobs:
           for phrase in ['Open StarNet','Quit StarNet','StarNet —']:
               if phrase in Path(main).read_text(encoding='utf8'): change(main,phrase,phrase.replace('StarNet','GuildSwarmAI Desktop'))
           change('frontend/index.html','<title>STARNET</title>','<title>GuildSwarmAI Desktop</title>')
+          sigil='<svg width="1024" height="1024" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path fill="#FFD274" d="M32 2 L60 18 L60 46 L32 62 L4 46 L4 18 Z M32 5 L7 19.7 L7 44.3 L32 59 L57 44.3 L57 19.7 Z"/><path fill="#FFD274" d="M32 12 L38 20 L32 25 L26 20 Z M25 32 L32 27 L39 32 L39 36 L25 36 Z M25 39 L39 39 L38 43 L26 43 Z M27 46 L37 46 L32 53 Z"/><path fill="#87EBC7" d="M11 19 Q23 18 28 27 L22 32 Q11 31 11 19 Z M53 19 Q41 18 36 27 L42 32 Q53 31 53 19 Z M22 35 L22 42 L13 44 L14 38 Z M42 35 L42 42 L51 44 L50 38 Z"/></svg>'
+          Path('guild.svg').write_text(sigil,encoding='utf8')
+          wordmark='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 128" width="820" height="128"><text x="410" y="100" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="96" font-weight="900" fill="#ffd274" textLength="800" lengthAdjust="spacingAndGlyphs">GuildSwarmAI</text></svg>'
+          Path('frontend/assets/brand/starnet-wordmark.svg').write_text(wordmark,encoding='utf8')
+          change('frontend/index.html','assets/brand/starnet-logo.png','assets/brand/starnet-wordmark.svg')
+          change('frontend/index.html','alt="STARNET"','alt="GuildSwarmAI"')
+          change('frontend/index.html','aria-label="STARNET"','aria-label="GuildSwarmAI"')
       - run: npm ci
+      - run: npm run tauri -- icon guild.svg --output src-tauri/icons
       - name: Build original Tauri shell, Node engine and NSIS installer
         run: npm run desktop:build
       - name: Check packaged desktop
@@ -66,6 +74,35 @@ jobs:
           Copy-Item $setup.FullName output/GuildSwarmAI-Desktop-0.16.0-x64-setup.exe
           Copy-Item LICENSE output/StarNet-LICENSE.txt
           Get-FileHash output/*.exe
+      - name: Install and smoke test on clean Windows runner
+        timeout-minutes: 6
+        run: |
+          $dest = Join-Path $env:RUNNER_TEMP 'GuildSwarmTest'
+          $installer = (Get-Item output/*.exe).FullName
+          $result = Start-Process -FilePath $installer -ArgumentList "/S /D=$dest" -Wait -PassThru -WindowStyle Hidden
+          if ($result.ExitCode -ne 0) { throw "Installer failed $($result.ExitCode)" }
+          $exe = Join-Path $dest 'skynet-desktop.exe'
+          if (!(Test-Path $exe)) { Get-ChildItem $dest -Name; throw 'Desktop executable missing' }
+          foreach ($file in 'node.exe','sidecar/index.js','frontend/index.html') {
+            if (!(Test-Path (Join-Path $dest $file))) { throw "Missing $file" }
+          }
+          $app = Start-Process -FilePath $exe -PassThru -WindowStyle Hidden
+          $log = Join-Path $env:APPDATA 'io.github.victorgeiger.guildswarm.desktop/startup.log'
+          for ($i=0; $i -lt 75; $i++) {
+            Start-Sleep -Seconds 2
+            if ($app.HasExited) { throw "Desktop exited $($app.ExitCode)" }
+            if (Test-Path $log) {
+              $lines = Get-Content $log -Raw
+              if ($lines -match 'listening=true' -and $lines -match 'initial document loaded') {
+                Start-Sleep -Seconds 5
+                if ($app.HasExited) { throw 'Desktop exited after startup' }
+                Write-Output 'Installer, local Node listener and desktop WebView startup passed'
+                exit 0
+              }
+            }
+          }
+          if (Test-Path $log) { Get-Content $log -Tail 16 | ForEach-Object { $_ -replace '(?i)(token|key|secret)\S*.*','[redacted]' } }
+          throw 'Desktop startup timed out'
       - uses: actions/upload-artifact@v4
         with:
           name: GuildSwarmAI-Desktop-0.16.0-Windows-x64

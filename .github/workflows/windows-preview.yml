@@ -1,0 +1,25 @@
+name: Windows preview
+on:
+  push:
+    branches: [windows/preview]
+    paths: ['windows/**', '.github/workflows/windows-preview.yml']
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: node --check windows/desktop.js
+      - run: ./windows/build.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GuildSwarmAI-Windows-x64
+          path: dist/
+          if-no-files-found: error

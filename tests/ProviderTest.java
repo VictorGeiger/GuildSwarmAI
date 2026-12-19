@@ -50,6 +50,14 @@ public class ProviderTest {
     String full="{\"choices\":[{\"message\":{\"content\":\"Complete\"}}]}";
     String request="{\"model\":\"gpt-5-mini\",\"system\":\"brief\",\"messages\":[{\"role\":\"user\",\"content\":\"hello\"}],\"effort\":\"low\"}";
     JSONObject q=new JSONObject(request);
+    for(String provider:new String[]{"OpenAI","Gemini","Anthropic","OpenRouter"}){
+      for(int limit:new int[]{512,2048}){
+        JSONObject capped=Provider.body(provider,new JSONObject(request).put("maxTokens",limit));
+        expect(capped.getInt(provider.equals("OpenAI")?"max_completion_tokens":"max_tokens")==limit);
+      }
+    }
+    try{Provider.body("Gemini",new JSONObject(request).put("maxTokens",-1));throw new AssertionError();}
+    catch(Provider.Failure expected){checks++;}
     Fixture first=new Fixture(200,sse,": keep-alive\r\n\r\n"+chunk+"data: {\"choices\":[]}\n\ndata: [DONE]\n\n");
     Listener l=new Listener();
     expect("Hi 😀".equals(Provider.chat("OpenAI","test",q,l)));

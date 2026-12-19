@@ -2,11 +2,11 @@ name: Android checks and beta
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, 'mobile/0.4.0']
   workflow_dispatch:
     inputs:
       version:
-        description: 'Manifest version, e.g. 0.3.0'
+        description: 'Manifest version, e.g. 0.4.0'
         type: string
         required: true
 permissions:

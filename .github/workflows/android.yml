@@ -80,7 +80,10 @@ jobs:
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{64}$ ]]
           printf '%s  aligned.apk\n' "$EXPECTED_SHA" | sha256sum --check -
-          sdkmanager 'build-tools;36.0.0'
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;36.0.0'
+          test -x "$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          test -x "$ANDROID_HOME/build-tools/36.0.0/zipalign"
           echo "$ANDROID_HOME/build-tools/36.0.0" >> "$GITHUB_PATH"
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging aligned.apk > metadata.txt
           grep -F "versionName='$VERSION'" metadata.txt

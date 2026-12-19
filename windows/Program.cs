@@ -43,8 +43,24 @@ sealed class Guild : Form {
                 web.NavigationCompleted+=async (_,ev)=>{
                     try {
                         if(!ev.IsSuccess)Environment.Exit(2);
-                        var ok=await web.ExecuteScriptAsync("document.querySelectorAll('nav button').length>2 && typeof port !== 'undefined' && !!port && !!document.querySelector('#prompt, #space')");
-                        Environment.Exit(ok=="true"?0:3);
+                        await Task.Delay(700);
+                        var result=await web.ExecuteScriptAsync("""
+                            (() => {
+                                if (!document.querySelector('nav button')) return 11;
+                                if (!document.querySelector('#prompt, #space')) return 12;
+                                if (!document.querySelector('footer').textContent.includes('Windows')) return 13;
+                                if (typeof native !== 'function') return 14;
+                                native('status',{provider:'Gemini'}).then(()=>document.body.dataset.ready='yes',()=>document.body.dataset.ready='no');
+                                return 0;
+                            })()
+                            """);
+                        if(result!="0")Environment.Exit(int.TryParse(result,out var code)?code:15);
+                        for(int i=0;i<40;i++){
+                            await Task.Delay(100);
+                            var ready=await web.ExecuteScriptAsync("document.body.dataset.ready==='yes'");
+                            if(ready=="true")Environment.Exit(0);
+                        }
+                        Environment.Exit(16);
                     } catch {Environment.Exit(4);}
                 };
             }

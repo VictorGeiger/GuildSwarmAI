@@ -1,0 +1,17 @@
+# Signing and updates
+
+The Android application ID is io.github.victorgeiger.guildswarmai. Keep it stable and increment versionCode for updates. Version names must match the manifest. Never include keystores, credentials, local workspaces, backups or build output in source control.
+
+## Owner setup on Windows
+
+Use a trusted PC with Python 3 and a JDK 21 on PATH. Run tools/Signing.cmd and choose create. Set a unique password of at least 20 ASCII characters and store it in a password manager. The script refuses to overwrite an existing key. Copy the generated .guildswarmai-signing/release.p12 from your home directory to encrypted offline storage. Run verify and record the certificate SHA-256 separately.
+
+Use the GitHub account VictorGeiger. In the public GuildSwarmAI repository set the Actions variable PUBLIC_APP_ID to io.github.victorgeiger.guildswarmai. Protect main and require review for workflow changes. In Settings → Environments create android-release. Allow only the selected branch main. Require VictorGeiger as reviewer. For solo operation allow self-review. Disable protection bypass where available. Do not approve untrusted commits.
+
+Install GitHub CLI and sign in with gh auth login. Run Signing.cmd with configure. It compares the offline copy, checks the selected repository and environment, then offers to store the key, password and certificate fingerprint in GitHub environment secrets. The key is base64 encoded for transport, not protected by that encoding. Access to the signing job is sensitive. Retain independent backups. Never send secrets in chat or issues.
+
+## Sending an update
+
+Pull requests and main pushes run tests without signing credentials. For a release, manually dispatch Android checks and beta on main with the manifest version. Review the workflow and commit before approving android-release. Signing uses a separate runner with no repository checkout. It verifies package ID and signing fingerprint before creating a draft prerelease. Test the signed ZIP on Android, including an update from the last public release. Publish only after approval.
+
+For local signing set KEYSTORE and PASSFILE to full paths outside the repository and run bash sign.sh after compilation. Never use the preview signing key for production.

@@ -1,0 +1,16 @@
+.model-picker{margin:8px 0 16px;overflow-wrap:anywhere}
+.model-picker summary{cursor:pointer;border:1px solid var(--edge);border-radius:12px;padding:11px 12px;color:var(--mint);font-weight:600;font-size:14px}
+.model-picker[open] summary{background:#1c4542}
+.model-picker .row{margin:8px 0}
+.model-options{max-height:clamp(125px,26vh,300px);overflow:auto;overscroll-behavior:contain}
+.model-options button{display:block;text-align:left;width:100%;overflow-wrap:anywhere;min-height:46px}
+.model-options button:not(.active):nth-child(odd){background:#0b1421}
+.crew-move{font-size:20px;min-width:44px;background:#204545}
+.crew-instructions{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin:10px 0 5px}
+#agentRoute{overflow-wrap:anywhere}
+#space{height:calc(100% - 46px);align-self:start}
+#stationRoster{display:flex;align-items:center;align-self:end;grid-column:1;grid-row:2;height:46px;overflow-x:auto;scrollbar-width:none;border-top:1px solid var(--edge);background:#0b2225}
+#stationRoster button{flex:none;max-width:72vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-height:44px;color:var(--mint);font-weight:500}
+#space[hidden]~#stationRoster{display:none}
+@media(orientation:landscape) and (min-width:600px){#stationRoster{grid-column:2}}
+@media(max-height:340px){#stationRoster{grid-column:1/-1;grid-row:1}}

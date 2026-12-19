@@ -1,0 +1,155 @@
+package io.github.victorgeiger.guildswarmai;
+import io.github.victorgeiger.guildswarmai.Provider.Failure;
+import android.app.*;
+import android.content.*;
+import android.webkit.*;
+import android.widget.*;
+import android.net.Uri;
+import android.security.keystore.*;
+import android.util.Base64;
+import org.json.*;
+import java.util.concurrent.*;
+import java.io.*;
+import java.net.*;
+import java.security.KeyStore;
+import javax.crypto.*;
+import javax.crypto.spec.GCMParameterSpec;
+import javax.net.ssl.HttpsURLConnection;
+import java.nio.charset.StandardCharsets;
+
+final class Bridge {
+  final Main app;
+  final SharedPreferences prefs;
+  final ExecutorService io=Executors.newSingleThreadExecutor();
+  WebMessagePort port;
+  final ExecutorService network=Executors.newFixedThreadPool(2);
+  final ExecutorService catalog=Executors.newSingleThreadExecutor();
+  volatile Chat active;
+  final class Chat implements Provider.Stream {
+    final String id;
+    volatile HttpsURLConnection connection;
+    Chat(String id){this.id=id;}
+    public void check() throws Failure {if(active!=this)throw new Failure("Stopped");}
+    public void connect(HttpsURLConnection c) throws Failure {connection=c;check();}
+    public void delta(String text) throws Failure {
+      check();
+      app.runOnUiThread(()->{
+        if(active==this&&port!=null)try{
+          port.postMessage(new WebMessage(new JSONObject().put("id",id).put("delta",text).toString()));
+        }catch(Exception ignored){}
+      });
+    }
+    void finish(String value,String error){
+      app.runOnUiThread(()->{
+        if(active!=this)return;
+        active=null;reply(id,value,error);
+      });
+    }
+  }
+  void cancel(){
+    Chat task=active;
+    if(task==null)return;
+    active=null;
+    reply(task.id,"","Stopped");
+    HttpsURLConnection old=task.connection;
+    if(old!=null)new Thread(old::disconnect).start();
+  }
+  String fileId,export;
+  Bridge(Main a){app=a;prefs=a.getSharedPreferences("providers",0);}
+  void attach(WebView web){
+    cancel();if(port!=null)port.close();
+    WebMessagePort[] pair=web.createWebMessageChannel();
+    port=pair[0];
+    port.setWebMessageCallback(new WebMessagePort.WebMessageCallback(){
+      public void onMessage(WebMessagePort p,WebMessage msg){
+        try{receive(new JSONObject(msg.getData()));}catch(Exception e){toast("Unable to process action");}
+      }
+    });
+    web.postWebMessage(new WebMessage("mobile",new WebMessagePort[]{pair[1]}),Uri.parse("https://appassets.androidplatform.net"));
+  }
+  void toast(String s){Toast.makeText(app,s,Toast.LENGTH_SHORT).show();}
+  void reply(String id,String value,String error){
+    app.runOnUiThread(()->{try{
+      if(port!=null)port.postMessage(new WebMessage(new JSONObject().put("id",id).put("value",value).put("error",error).toString()));
+    }catch(Exception ignored){}});
+  }
+  SecretKey secret() throws Exception{
+    KeyStore store=KeyStore.getInstance("AndroidKeyStore");store.load(null);
+    if(store.containsAlias("mobile"))return (SecretKey)store.getKey("mobile",null);
+    KeyGenerator gen=KeyGenerator.getInstance("AES","AndroidKeyStore");
+    gen.init(new KeyGenParameterSpec.Builder("mobile",KeyProperties.PURPOSE_ENCRYPT|KeyProperties.PURPOSE_DECRYPT)
+      .setBlockModes("GCM").setEncryptionPaddings("NoPadding").build());
+    return gen.generateKey();
+  }
+  synchronized String key(String p,String raw)throws Exception{
+    Cipher c=Cipher.getInstance("AES/GCM/NoPadding");
+    if(raw!=null){
+      c.init(Cipher.ENCRYPT_MODE,secret());c.updateAAD(rawBytes(p));
+      String enc=Base64.encodeToString(c.getIV(),2)+"."+Base64.encodeToString(c.doFinal(rawBytes(raw)),2);
+      if(!prefs.edit().putString(p,enc).commit())throw new IOException();
+      return "saved";
+    }
+    String[] s=prefs.getString(p,"").split("[.]");
+    c.init(Cipher.DECRYPT_MODE,secret(),new GCMParameterSpec(128,Base64.decode(s[0],2)));
+    c.updateAAD(rawBytes(p));return new String(c.doFinal(Base64.decode(s[1],2)),StandardCharsets.UTF_8);
+  }
+  static byte[] rawBytes(String s){return s.getBytes(StandardCharsets.UTF_8);}
+  void receive(JSONObject q)throws Exception{
+    String id=q.getString("id"),op=q.getString("op"),p=q.optString("provider");
+    if(op.equals("stop")){cancel();reply(id,"","");return;}
+    if(op.equals("backup")||op.equals("restore")||op.equals("attach")){
+      if(fileId!=null){reply(id,"","File picker busy");return;}
+      fileId=id;export=q.optString("text");boolean save=op.equals("backup");
+      Intent i=new Intent(save?Intent.ACTION_CREATE_DOCUMENT:Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE);
+      i.setType(op.equals("attach")?"text/*":"application/json");
+      if(save)i.putExtra(Intent.EXTRA_TITLE,"GuildSwarmAI-backup.json");
+      try{app.startActivityForResult(i,save?51:op.equals("attach")?53:52);}
+      catch(Exception ex){fileId=null;reply(id,"","File picker unavailable");}
+      return;
+    }
+    if(Provider.endpoint(p,false)==null){reply(id,"","Choose a provider");return;}
+    if(op.equals("status")){reply(id,prefs.contains(p)?"saved":"","");return;}
+    if(op.equals("key")){
+      EditText field=new EditText(app);field.setHint("Paste your API key");field.setSingleLine();
+      field.setInputType(129);field.setImportantForAutofill(8);
+      AlertDialog d=new AlertDialog.Builder(app).setTitle(p+" API key")
+        .setMessage("Saved encrypted on this device. Requests to "+p+" may cost money.")
+        .setView(field).setPositiveButton("Save",(dialog,which)->{
+          String k=field.getText().toString().trim();field.setText("");
+          if(k.isEmpty()){reply(id,"","Key was empty");return;}
+          io.execute(()->{try{reply(id,key(p,k),"");}catch(Exception e){reply(id,"","Could not save key");}});
+        }).setNegativeButton("Cancel",(d1,w)->reply(id,"","Cancelled"))
+        .setNeutralButton("Remove",(d2,w)->{prefs.edit().remove(p).apply();reply(id,"","");})
+        .setOnCancelListener(d3->reply(id,"","Cancelled")).create();
+      d.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);d.show();return;
+    }
+    if(op.equals("models")){
+      if(!prefs.contains(p)&&!"OpenRouter".equals(p)){reply(id,"","Save a key first or enter a model ID manually.");return;}
+      catalog.execute(()->{
+        try{reply(id,Provider.models(p,"OpenRouter".equals(p)?"":key(p,null)),"");}
+        catch(Exception e){reply(id,"",e instanceof Failure?e.getMessage():"Could not list models. Enter the ID manually.");}
+      });
+      return;
+    }
+    if(!op.equals("chat")||!prefs.contains(p)){reply(id,"","Add your "+p+" API key in Settings first.");return;}
+    if(active!=null){reply(id,"","A reply is already in progress.");return;}
+    Chat task=new Chat(id);
+    active=task;
+    network.execute(()->{
+      try{task.check();task.finish(Provider.chat(p,key(p,null),q,task),"");}
+      catch(Exception e){task.finish("",e instanceof Failure?e.getMessage():"Request failed. Check your connection, key and model.");}
+    });
+  }
+  void fileResult(int code,int result,Intent data){
+    String id=fileId;fileId=null;String payload=export;export=null;
+    if(id==null)return;
+    if(result!=Activity.RESULT_OK||data==null||data.getData()==null){reply(id,"","Cancelled");return;}
+    Uri uri=data.getData();
+    if(!"content".equals(uri.getScheme())){reply(id,"","Unsupported file");return;}
+    io.execute(()->{try{
+      if(code==51){try(OutputStream o=app.getContentResolver().openOutputStream(uri,"wt")){o.write(rawBytes(payload));}reply(id,"ok","");}
+      else reply(id,Provider.read(app.getContentResolver().openInputStream(uri),code==53?64000:16777216),"");
+    }catch(Exception e){reply(id,"",e instanceof Failure?e.getMessage():"Could not open file");}});
+  }
+  void close(){cancel();if(port!=null)port.close();port=null;io.shutdownNow();network.shutdownNow();catalog.shutdownNow();}
+}

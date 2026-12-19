@@ -1,0 +1,17 @@
+*.p12
+*.jks
+*.keystore
+*.pem
+*.key
+*.apk
+*.idsig
+*.zip
+*.env
+.env*
+local.properties
+tmp/
+*recovery*.txt
+*pass*.txt
+*.log
+__pycache__/
+beta-*.png

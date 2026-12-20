@@ -48,6 +48,7 @@ const agent=id=>db.crew.find(a=>a.id===id)||db.crew[0];
 const teams=()=>[...db.crew.map(a=>[a.id,a.name+' · '+a.role]),['team','Team · '+activeWorkflow().steps.length+' steps'],['council','Council'],['audit','Audit · '+agent('forge').name]];
 const thread=()=>db.threads.find(t=>t.id===db.current);
 function sheet(title,body,submit,action='Save'){
+ $("#editor").oninput=null;
  $('#editor').innerHTML='<div class="bar"><h2>'+escapeHTML(title)+'</h2><button type="button" id="cancel">Close</button></div>'+body+(submit?'<button class="primary" type="submit">'+action+'</button>':'');
  $('#cancel').onclick=()=>modal.close();
  $('#editor').onsubmit=e=>{e.preventDefault();if(submit&&submit(new FormData(e.target))!==false){modal.close();save();render()}};
@@ -64,7 +65,7 @@ $('nav').innerHTML=tabs.map(([name,icon])=>'<button data-view="'+name+'"><span>'
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.view)};
 $('#settings').onclick=()=>go('Settings');
 $('#project').onclick=projectMenu;
-function go(next){if(social&&next!=='Lounge')stopSocial();view=next;render();main.scrollTop=0}
+function go(next){if(next!=='Lounge'&&view==='Lounge')leaveInn();view=next;render();main.scrollTop=0}
 window.mobileBack=()=>{if(modal.open){modal.close();return true}if(view!=='Station'){go('Station');return true}return false};
 function render(){
  $('#project').textContent=(db.project||'Home')+' ▾';
@@ -86,6 +87,7 @@ function render(){
 function syncHall(){
  const hall=room?.contentWindow;
  if(!hall?.setCrew)return;
+ hall.setProject?.(db.hallKey||"");
  hall.setCrew(db.crew.map(({id,name,avatar})=>({id,name,avatar})));
  for(const t of db.threads){
   if(t.checkpoint&&run?.thread!==t.id)checkpointSignal(t,t.checkpoint.reason==='Approval needed'?'approval':'pause');
@@ -93,6 +95,7 @@ function syncHall(){
  if(run?.name)signal('start',run);
 }
 function signal(type,r,reason){
+ queueMicrotask(refreshProgress);
  try{room?.contentWindow.signal('agent.run.'+type,{agentId:r.actor,runId:r.call,trigger:'manual',turns:1,reason});}catch{}
 }
 function newChat(id,text=''){
@@ -209,7 +212,7 @@ function drawStream(r){
  if(follow)scrollLatest();
 }
 const modeName=mode=>({team:'Team',council:'Council',audit:'Audit'})[mode]||'Solo';
-const capabilities='GuildSwarmAI 0.5.0 stores chats, drafts, notes, tasks and crew locally. You have no filesystem, script execution, browsing, remote control, access to other threads or ability to take device actions. You can only read supplied messages and reply in text. Never claim to have run code, contacted other agents or saved files. The user is the requester. Speak only for yourself. Mark new scope as proposed, never approved. If a decision is needed before work can continue, begin with [APPROVAL_REQUIRED] and ask the question.';
+const capabilities='GuildSwarmAI 0.6.0 stores chats, drafts, notes, tasks and crew locally. You have no filesystem, script execution, browsing, remote control, access to other threads or ability to take device actions. You can only read supplied messages and reply in text. Never claim to have run code, contacted other agents or saved files. The user is the requester. Speak only for yourself. Mark new scope as proposed, never approved. If a decision is needed before work can continue, begin with [APPROVAL_REQUIRED] and ask the question.';
 function stages(mode){
  if(mode==='team')return activeWorkflow().steps.map(({agent,instruction})=>({agent,instruction}));
  if(mode==='audit')return [{agent:'forge',instruction:'Independently audit the latest answer against the original brief. Separate facts from assumptions, recompute examples, test edge cases and flag scope drift, missing evidence and unrun tests. Give a verdict and corrections, not a rewrite.'}];
@@ -403,7 +406,7 @@ async function execute({cp,plan,thread:original,prompt,retry,resuming,context,si
    }
    say(notice);
   }
- }finally{if(run===r){run=null;if(view==='Chat')render();else $('#project').disabled=false}}
+ }finally{if(run===r){run=null;if(view==='Chat')render();else {$('#project').disabled=false;refreshProgress()}}}
 }
 function entry(task,item){
  const list=task?db.tasks:db.notes;
@@ -484,7 +487,7 @@ function settings(){
  '<p class="muted">Use an API key with access to the selected model. Each send shares your agent instructions, shared context and up to 20 recent messages with the active agent’s provider, which can override this default. API charges may apply.</p></div>'+
  '<div class="card"><h2>Shared context</h2><label>Included in every request<textarea id="context" rows="4" maxlength="12000" placeholder="Your goals, preferences or project context">'+escapeHTML(db.context)+'</textarea></label></div>'+
  '<div class="card"><h2>Local data</h2><p class="muted">Chats, drafts, crew, notes and tasks are saved on this device. Backup files contain readable text. API keys are excluded.</p><div class="row wrap"><button id="backup" class="sub">Export backup</button><button id="restore" class="sub">Restore</button><button id="clear" class="warn">Clear workspace</button></div></div>'+
- '<small>GuildSwarmAI · 0.5.0</small><details class="card"><summary>What can it do?</summary><p>Browse models, personalise and reorder your crew, choose a provider per agent and adjust reasoning on supported models. Chat streams text where supported. Stop retains text already received.</p><p>Team runs your saved workflow. Council gathers independent opinions for the last agent to compare. Audit reviews the latest answer. Each step can send earlier replies to a different provider. Agents cannot execute code or control your phone.</p><p>Moving from a previous app? Restore a trusted JSON backup here and enter provider keys again. Choose your Station style separately.</p></details>';
+ '<small>GuildSwarmAI · 0.6.0</small><details class="card"><summary>What can it do?</summary><p>Browse models, personalise and reorder your crew, choose a provider per agent and adjust reasoning on supported models. Chat streams text where supported. Stop retains text already received.</p><p>Team runs your saved workflow. Council gathers independent opinions for the last agent to compare. Audit reviews the latest answer. Each step can send earlier replies to a different provider. Agents cannot execute code or control your phone.</p><p>Moving from a previous app? Restore a trusted JSON backup here and enter provider keys again. Choose your Station style separately.</p></details>';
  function resetInherited(){
   for(const a of db.crew)if(!a.provider&&!resolveAgent(a).effort){a.effort='';a.effortModel=''}
  }

@@ -17,6 +17,10 @@ A personal AI crew for Android. Pick an agent to work with, or build a workflow,
 8. In Lounge, Post locally adds a message without starting a call. During an approved round the next speaker sees recent messages. Invite crew lets you pick up to ten speakers and a separate call budget. Endless Lounge pauses after two minutes or the approved limit, whichever comes first. Leaving stops the round. Calls in progress may still be billed.
 9. Tap a revealing reply to read it immediately. The music toggle plays an original loop, Candlelight at Willowvale. Music starts off and is independent of Station sounds.
 
+## What changed in 0.6.0
+
+See the [release notes and device checklist](docs/Android-0.6.0.md). The Station shows live workflow stages and pending approvals. The Lounge has a separate conversation history, optional music and bounded rounds.
+
 ## Testing the update
 
 Export your data before upgrading the signed 0.5.0 app. Install over it without uninstalling. Check your chats, saved key status, agent profiles and tasks. Confirm the Station stays responsive in landscape, after backgrounding and during a real team run. Use a one-step test to limit provider usage. Report the theme, mode, expected result and what happened without sharing keys or private conversations.
@@ -25,7 +29,9 @@ Export your data before upgrading the signed 0.5.0 app. Install over it without 
 
 The native app encrypts provider keys using Android Keystore. The remaining workspace uses local WebView storage. It is not a vault. Never paste keys into chats or shared context.
 
-Browsing models contacts a provider. Sending shares the agent instructions, shared context and up to 20 recent messages with the chosen provider. Team steps see earlier answers and can use different providers. Stop may not prevent charges. Start a new chat to separate sensitive topics.
+Browsing models contacts a provider. Sending a work chat shares the agent instructions, shared context and up to 20 recent messages with the chosen provider. Team steps see earlier answers and can use different providers. Stop may not prevent charges. Start a new chat to separate sensitive topics.
+
+A Lounge turn sends the speaker’s name and role and up to four recent Lounge excerpts of up to 600 characters each. A local post can be included in a later approved turn. The app does not send work history or project memory in Lounge requests.
 
 For older private builds, export a trusted JSON backup before installation. In GuildSwarmAI use Settings → Restore. This replaces the local workspace. Re-enter provider keys and choose your theme again. Backups contain readable text, exclude keys and artwork preferences, and are limited to 16 MiB. Keep the old installation until you have checked the transfer.
 
@@ -37,7 +43,7 @@ Use JDK 21, Android SDK platform 36, build-tools 36.0.0 on PATH, zip, Python 3 a
     bash check.sh
     bash compile.sh
 
-The tests use simulated provider messages and require no API keys. The Java fixture runner verifies its downloaded JSON dependency by SHA-256. The browser suite serves the app on localhost port 8765. The unsigned, aligned APK is written to tmp/aligned.apk.
+The tests use simulated provider messages and require no API keys. The Java fixture runner verifies its downloaded JSON dependency by SHA-256. The simulated Lounge checks cover call limits, interruptions, cancellation and rate limits. The browser suite serves the app on localhost port 8765. The unsigned, aligned APK is written to tmp/aligned.apk.
 
 See [Release guide](RELEASE.md) for protected signing. Do not distribute builds made with a temporary key as official updates.
 

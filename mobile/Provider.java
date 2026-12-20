@@ -88,7 +88,21 @@ final class Provider {
     try{
       int code=c.getResponseCode();
       if(code!=200)throw http(provider, code);
-      return modelIds(provider,new JSONObject(read(c.getInputStream(),8*1024*1024)));
+      JSONObject catalog=new JSONObject(read(c.getInputStream(),8*1024*1024));
+      String ids=modelIds(provider,catalog);
+      if(!provider.equals("OpenRouter"))return ids;
+      JSONArray rows=catalog.getJSONArray("data");
+      JSONObject rates=new JSONObject();
+      for(int i=0;i<rows.length();i++){
+        JSONObject row=rows.optJSONObject(i);
+        if(row==null)continue;
+        JSONObject price=row.optJSONObject("pricing");
+        if(price==null)continue;
+        double in=price.optDouble("prompt",-1)*1e6,out=price.optDouble("completion",-1)*1e6;
+        if(in>=0&&out>=0&&in<1e9&&out<1e9)
+          rates.put(row.optString("id"),new JSONArray().put(in).put(out));
+      }
+      return new JSONObject().put("ids",new JSONArray(ids)).put("rates",rates).toString();
     }finally{c.disconnect();}
   }
 
@@ -97,7 +111,7 @@ final class Provider {
     JSONArray turns=q.getJSONArray("messages"),messages=new JSONArray();
     JSONObject body=new JSONObject().put("model",model);
     int cap=q.optInt("maxTokens",0);
-    if(cap!=0 && cap!=512 && cap!=2048)throw new Failure("Invalid output limit.");
+    if(cap!=0 && cap!=32 && cap!=512 && cap!=2048)throw new Failure("Invalid output limit.");
     if(cap!=0)body.put(p.equals("OpenAI")?"max_completion_tokens":"max_tokens",cap);
     if(p.equals("Anthropic"))body.put("system",q.getString("system")).put("max_tokens",cap==0?4096:cap);
     else messages.put(new JSONObject().put("role","system").put("content",q.getString("system")));
@@ -119,7 +133,9 @@ final class Provider {
     }catch(Exception ignored){return false;}
   }
   static String chat(String p,String key,JSONObject q,Stream sink)throws Exception{
-    JSONObject body=body(p,q).put("stream",true);
+    JSONObject body=body(p,q);
+    boolean probe=q.optInt("maxTokens",0)==32;
+    if(!probe)body.put("stream",true);
     for(int i=0;i<2;i++){
       sink.check();
       HttpsURLConnection c=open(p,key,false);
@@ -133,7 +149,7 @@ final class Provider {
         int code=c.getResponseCode();
         sink.check();
         if(code!=200){
-          if(i==0&&rejectsStream(code,c.getErrorStream())){body.remove("stream");continue;}
+          if(!probe&&i==0&&rejectsStream(code,c.getErrorStream())){body.remove("stream");continue;}
           throw http(p,code);
         }
         String contentType=c.getContentType();

@@ -1,0 +1,16 @@
+.mic{display:inline-grid;place-items:center;width:42px;height:46px;padding:0;border:1px solid #71d6bb70;color:var(--mint)}
+.mic[aria-pressed=true]{background:#ffcf74;color:#172828;box-shadow:0 0 0 3px #ffcb7430}
+.listening{position:fixed;top:8px;left:50%;transform:translateX(-50%);background:#ffdc94;color:#172828;padding:9px 14px;border-radius:24px;z-index:10;white-space:nowrap;pointer-events:none}
+#compose{gap:5px}
+#compose #attach,#compose #photo{padding:6px;width:36px}
+@media(max-width:365px){#compose{gap:3px}#compose button{padding:5px}#compose #prompt{padding-inline:6px}}
+#care{border-top:1px solid #79e6c644;padding-top:12px;margin-top:12px}
+.needs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;font-size:.79rem}
+.needs progress,.needs button{display:block;width:100%;margin-top:6px;padding-inline:0}
+.needs progress{height:10px;margin-bottom:10px;accent-color:#f2bc6b}
+.needs div:nth-child(2) progress{accent-color:#6de5be}
+.needs div:last-child progress{accent-color:#cba3ff}
+.model-options button[data-price]::after{content:attr(data-price);display:block;color:#ffcf74;font-size:.78rem}
+#probeInfo,#preview,.delivery,#price{overflow-wrap:anywhere}
+.delivery{color:#ffdb87;margin-bottom:12px}
+#preview{max-height:30vh;overflow:auto}

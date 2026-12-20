@@ -18,6 +18,7 @@ window.openAgentMenu=function(id){
  const pending=waiting&&!run?'<button id="reviewStage" type="button" class="primary" data-guild-action="review">Review · '+escapeHTML(waiting.title.slice(0,50))+'</button>':'';
  sheet(a.name,heading+pending+'<div id="liveStages" data-member="'+escapeHTML(id)+'">'+memberStatus(id)+guildProgress()+'</div>'+'<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">'+
    button('chat','Chat')+button('inspect','Inspect')+button('assign','Assign task')+button('configure','Configure')+'</div>');
+ mountCare(id);
  for(const b of modal.querySelectorAll('[data-guild-action]'))b.onclick=()=>{
    modal.close();
    switch(b.dataset.guildAction){

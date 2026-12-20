@@ -26,6 +26,7 @@ function breakRoom(){
   if(social)social.interrupted=true;else if(round)round.interrupted=true;
   main.scrollTop=main.scrollHeight;
  };
+ mountMic($("#topic"));
  paintLounge();roundControls();
  requestAnimationFrame(()=>{if(view==='Lounge')main.scrollTop=main.scrollHeight});
 }

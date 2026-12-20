@@ -37,6 +37,15 @@ jobs:
           bash check.sh
           bash compile.sh
           zipalign -c 4 tmp/aligned.apk
+      - name: Save synthetic test screenshots
+        if: always() && github.ref == 'refs/heads/mobile/0.4.0'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mobile-review
+          path: |
+            tmp/station-*.png
+            beta-*.png
+          retention-days: 2
       - name: Check package and show unsigned APK fingerprint
         id: inspect
         env:

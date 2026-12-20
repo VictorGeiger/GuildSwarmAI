@@ -1,0 +1,28 @@
+'use strict';
+// All actions stay local until a user explicitly sends a chat or accepts a plan.
+window.openAgentMenu=function(id){
+ const a=db.crew.find(x=>x.id===id);
+ if(!a||modal.open||view!=='Station')return;
+ const {provider,model}=resolveAgent(a);
+ const heading='<p>'+escapeHTML(a.role)+' · '+escapeHTML(provider)+'</p>';
+ const button=(key,title)=>'<button type="button" data-guild-action="'+key+'">'+title+'</button>';
+ const inspect=()=>{
+   const tasks=db.tasks.filter(t=>t.agent===id&&!t.done);
+   sheet(a.name,heading+'<p class="muted">'+escapeHTML(model)+'</p>'+
+     '<p>'+escapeHTML(a.personality||a.prompt||'')+'</p>'+
+     '<h3>Open tasks · '+tasks.length+'</h3>'+
+     tasks.map(t=>'<p>'+escapeHTML(t.title)+'</p>').join('')+button('back','Back to actions'));
+   modal.querySelector('[data-guild-action]').onclick=()=>{modal.close();openAgentMenu(id)};
+ };
+ sheet(a.name,heading+'<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">'+
+   button('chat','Chat')+button('inspect','Inspect')+button('assign','Assign task')+button('configure','Configure')+'</div>');
+ for(const b of modal.querySelectorAll('[data-guild-action]'))b.onclick=()=>{
+   modal.close();
+   switch(b.dataset.guildAction){
+    case 'chat': if(run)return say('Finish or stop the current run first.');newChat(id);break;
+    case 'inspect':inspect();break;
+    case 'assign':entry(true,{agent:id,title:'',text:'',done:false});break;
+    case 'configure':if(run)return say('Finish or stop the current run first.');member(a);break;
+   }
+ };
+};

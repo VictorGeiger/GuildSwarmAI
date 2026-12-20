@@ -10,8 +10,8 @@
 <body>
 <nav>
 <label><span aria-hidden="true">⬡</span><select aria-label="Guild hall theme"></select></label>
-<div><button aria-label="Zoom out">−</button><button aria-label="Fit room">↺</button><button aria-label="Zoom in">+</button></div>
+<div><button id="sound" aria-label="Sound effects" aria-pressed="false">♫</button><button aria-label="Zoom out">−</button><button aria-label="Fit room">↺</button><button aria-label="Zoom in">+</button></div>
 </nav>
-<main aria-label="Guild hall with four workstations"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Four guild members beneath a glowing bee crest"></svg><aside>Opening the hall…</aside></main>
+<main aria-label="Living guild hall"><canvas aria-hidden="true"></canvas><div id="members" role="group" aria-label="Crew actions"></div><aside>Opening the hall…</aside></main>
 <script src="room.js"></script>
 </body></html>

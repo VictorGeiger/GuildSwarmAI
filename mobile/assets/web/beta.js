@@ -45,7 +45,7 @@ function load(){
 }
 function options(list,selected){return list.map(([id,title])=>'<option value="'+escapeHTML(id)+'" '+(id===selected?'selected':'')+'>'+escapeHTML(title)+'</option>').join('')}
 const agent=id=>db.crew.find(a=>a.id===id)||db.crew[0];
-const teams=()=>[...db.crew.map(a=>[a.id,a.name+' · '+a.role]),['team','Team · 3 steps']];
+const teams=()=>[...db.crew.map(a=>[a.id,a.name+' · '+a.role]),['team','Team · '+activeWorkflow().steps.length+' steps'],['council','Council'],['audit','Audit · '+agent('forge').name]];
 const thread=()=>db.threads.find(t=>t.id===db.current);
 function sheet(title,body,submit,action='Save'){
  $('#editor').innerHTML='<div class="bar"><h2>'+escapeHTML(title)+'</h2><button type="button" id="cancel">Close</button></div>'+body+(submit?'<button class="primary" type="submit">'+action+'</button>':'');
@@ -66,6 +66,7 @@ $('#settings').onclick=()=>go('Settings');
 function go(next){view=next;render();main.scrollTop=0}
 window.mobileBack=()=>{if(modal.open){modal.close();return true}if(view!=='Station'){go('Station');return true}return false};
 function render(){
+ room?.contentWindow?.setActive?.(view==='Station');
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
  $('#settings').classList.toggle('active',view==='Settings');
  if(view==='Station'){
@@ -83,12 +84,16 @@ function syncHall(){
  const hall=room?.contentWindow;
  if(!hall?.setCrew)return;
  hall.setCrew(db.crew.map(({id,name})=>({id,name})));
+ for(const t of db.threads){
+  if(t.checkpoint&&run?.thread!==t.id)checkpointSignal(t,t.checkpoint.reason==='Approval needed'?'approval':'pause');
+ }
  if(run?.name)signal('start',run);
 }
 function signal(type,r,reason){
  try{room?.contentWindow.signal('agent.run.'+type,{agentId:r.actor,runId:r.call,trigger:'manual',turns:1,reason});}catch{}
 }
 function newChat(id,text=''){
+ if(run)return say('Finish or stop the current request first.');
  if(db.draft.trim()){db.notes.unshift({id:uid(),title:'Unsent draft',text:db.draft});say('Previous draft saved in Notes.')}
  db.current='';db.agent=id;db.draft=text;notice='';save();go('Chat');
 }
@@ -96,28 +101,52 @@ function history(){
  sheet('Conversations','<input id="search" placeholder="Search chats"><div id="results"></div>');
  function results(){
   const term=$('#search').value.toLowerCase();
-  $('#results').innerHTML=db.threads.filter(t=>(t.title+' '+t.messages.map(m=>m.text).join(' ')).toLowerCase().includes(term)).map(t=>'<div class="card"><button type="button" data-open="'+t.id+'">'+escapeHTML(t.title)+'</button><div class="row"><small class="fill">'+t.messages.length+' messages</small><button type="button" data-rename="'+t.id+'">Rename</button><button class="warn" type="button" data-del="'+t.id+'">Delete</button></div></div>').join('')||'<p>No conversations found.</p>';
+  $('#results').innerHTML=db.threads.filter(t=>(t.title+' '+t.messages.map(m=>m.text).join(' ')).toLowerCase().includes(term)).map(t=>'<div class="card"><button type="button" data-open="'+t.id+'">'+escapeHTML(t.title)+'</button><div class="row"><small class="fill">'+t.messages.length+' messages'+(t.checkpoint?' · Paused':'')+'</small><button type="button" data-rename="'+t.id+'">Rename</button><button class="warn" type="button" data-del="'+t.id+'">Delete</button></div></div>').join('')||'<p>No conversations found.</p>';
  }
  results();$('#search').oninput=results;
  $('#results').onclick=e=>{
   const d=e.target.dataset;
   if(d.open){if(db.draft.trim()){db.notes.unshift({id:uid(),title:'Unsent draft',text:db.draft});say('Previous draft saved in Notes.')}db.current=d.open;db.agent=thread().agent||'agent';db.draft='';notice='';save();modal.close();render()}
   if(d.rename){const t=db.threads.find(t=>t.id===d.rename);modal.close();sheet('Rename chat',field('title','Title',t.title),f=>t.title=f.get('title'))}
-  if(d.del){if(run?.thread===d.del)return;modal.close();confirmAction('Delete this conversation?',()=>{db.threads=db.threads.filter(t=>t.id!==d.del);if(db.current===d.del)db.current=''})}
+  if(d.del){if(run?.thread===d.del)return;modal.close();confirmAction('Delete this conversation?',()=>{checkpointSignal(db.threads.find(t=>t.id===d.del),'end');db.threads=db.threads.filter(t=>t.id!==d.del);if(db.current===d.del)db.current=''})}
  };
 }
 function scrollLatest(){const log=$('#log');if(log)log.scrollTop=log.scrollHeight}
 window.addEventListener('resize',scrollLatest);
+function modeHelp(mode){
+ return mode==='team'?'Run a sequence of assignments. Tap the workflow name to edit the steps.':
+ mode==='council'?'Gather independent opinions on one brief. The last agent compares them. Choose at least three distinct agents.':
+ mode==='audit'?'Ask '+agent('forge').name+' to check a result against its brief. Paste both here or continue an existing chat.':
+ 'Message one agent, or choose Team, Council or Audit above.';
+}
+function runControls(){
+ sheet('Run controls','<p>'+escapeHTML(modeHelp(db.agent))+'</p>'+
+  '<label>Delegation for Team and Council<select name="delegation">'+options([['manual','Manual · approve the complete plan'],['supervised','Supervised · approve each step']],db.supervised?'supervised':'manual')+'</select></label>'+
+  '<label class="choice"><input type="checkbox" name="economy" '+(db.economy?'checked':'')+'>Economy · 512 tokens per response</label>'+
+  '<p class="muted">Standard replies allow up to 2,048 tokens. These limits do not guarantee free usage. Requests can be billable even when stopped. Rate limits pause the run without automatic retries.</p>',f=>{
+   db.supervised=f.get('delegation')==='supervised';db.economy=f.has('economy');
+  });
+}
 function chat(){
  const t=thread(),items=t?.messages||[];
  main.innerHTML='<section id="chat"><div class="row"><select aria-label="Active agent" id="who">'+options(teams(),db.agent)+'</select><button id="history">History</button><button class="sub" id="new">New</button></div>'+
- '<div id="log">'+(!items.length?'<div class="empty"><img src="sigil.svg" width="50" alt=""><h2>What are we working on?</h2><p class="muted">Choose a crew member or ask the team to analyse, draft and review.</p><button hidden id="connect" class="sub">Set up AI</button></div>':'')+
- items.map((m,i)=>'<article class="'+(m.user?'mine':'')+'"><div class="bar"><small>'+escapeHTML(m.user?'You':m.name)+'</small><div><button data-copy="'+i+'">Copy</button><button data-pin="'+i+'">Note</button><button data-task="'+i+'">Task</button></div></div><div class="text">'+(m.user?escapeHTML(m.text):window.renderReply(m.text))+'</div></article>').join('')+
- (notice?'<p class="warn">'+escapeHTML(notice)+'</p>':'')+(items.length&&items.at(-1).user&&!run?'<button class="sub" id="retry">Retry last request</button>':'')+'</div>'+
- '<small id="state">'+escapeHTML(run?agent(run.actor).name+' is working…':db.provider+' · '+db.models[db.provider])+'</small>'+
+ '<div id="modeRow"><button id="flowLink">✦ '+escapeHTML(modeName(db.agent)+(db.agent==='team'||db.agent==='council'?' · '+activeWorkflow().name:'')+(db.economy?' · Economy':''))+' ›</button><button id="limits">Controls</button></div>'+
+ '<div id="log">'+(!items.length?'<div class="empty"><img src="sigil.svg" width="50" alt=""><h2>What are we working on?</h2><p class="muted">'+escapeHTML(modeHelp(db.agent))+'</p><button hidden id="connect" class="sub">Set up AI</button></div>':'')+
+ items.map((m,i)=>'<article class="'+(m.user?'mine':'')+'"><div class="bar"><small>'+escapeHTML(m.user?'You':m.name)+'</small><div><button data-copy="'+i+'">Copy</button><button data-pin="'+i+'">Note</button><button data-task="'+i+'">Task</button></div></div>'+
+  (m.user&&m.usage?'<small class="meta">'+escapeHTML(m.usage)+'</small>':m.stage?'<small class="meta">'+escapeHTML(m.stage+' · '+m.provider+' / '+m.model)+'</small>':'')+
+  '<div class="text">'+(m.user?escapeHTML(m.text):window.renderReply(m.text))+'</div></article>').join('')+
+ (notice?'<p class="warn">'+escapeHTML(notice)+'</p>':'')+(items.length&&items.at(-1).user&&!run&&!t.checkpoint?'<button class="sub" id="retry">Retry last request</button>':'')+pendingMarkup(t)+'</div>'+
+ '<small id="state" role="status">'+escapeHTML(run?run.status:db.provider+' · '+db.models[db.provider])+'</small>'+
  '<div class="row" id="compose"><button class="sub" id="attach" aria-label="Attach text">＋</button><textarea rows="1" maxlength="64000" id="prompt" placeholder="Message your crew">'+escapeHTML(db.draft)+'</textarea><button class="primary" id="send">'+(run?'Stop':'Send')+'</button></div></section>';
  $('#log').scrollTop=$('#log').scrollHeight;
  requestAnimationFrame(scrollLatest);
+ $('#who').disabled=!!run||!!t?.checkpoint;
+ $('#new').disabled=$('#history').disabled=$('#flowLink').disabled=$('#limits').disabled=!!run;
+ $('#send').disabled=!!t?.checkpoint&&!run;
+ $('#flowLink').onclick=()=>db.agent==='team'||db.agent==='council'?openWorkflow():$('#who').focus();
+ $('#limits').onclick=runControls;
+ if($('#resume'))$('#resume').onclick=()=>send(false,true);
+ if($('#discard'))$('#discard').onclick=()=>confirmAction('End this run? Completed replies will remain.',()=>{finishPending(t);notice='Run ended.'});
  $('#who').onchange=e=>{db.agent=e.target.value;save();render()};
  if(run)drawStream(run);else refreshConnection();
  $('#history').onclick=history;$('#new').onclick=()=>newChat(db.agent);
@@ -132,18 +161,13 @@ function chat(){
   if(d.pin!==undefined||d.task!==undefined){const task=d.task!==undefined,m=items[d.task??d.pin];entry(task,{title:m.text.slice(0,52),text:m.text,agent:db.agent})}
  };
 }
-function planFor(mode){
- return (mode==='team'?db.team:[mode]).map(id=>{
-  const a=agent(id);
-  return {a:{...a},...resolveAgent(a)};
- });
-}
 async function refreshConnection(){
  const node=$('#state'),button=$('#connect');
  if(!node||run)return;
- const plan=planFor(db.agent),names=[...new Set(plan.map(x=>x.provider))];
+ const checkpoint=thread()?.checkpoint;
+ const plan=checkpoint?planFor(checkpoint.mode,checkpoint.steps.slice(checkpoint.next)):planFor(db.agent),names=[...new Set(plan.map(x=>x.provider))];
  const routes=plan.map(x=>x.provider+' · '+(x.model||'Choose a model'));
- node.textContent=routes.length>1&&new Set(routes).size===1?'Team · '+routes[0]:routes.join(' → ');
+ node.textContent=routes.length>1&&new Set(routes).size===1?modeName(db.agent)+' · '+routes[0]:routes.join(' → ');
  if(!port)return;
  try{
   const checks=await Promise.all(names.map(provider=>native('status',{provider})));
@@ -172,6 +196,50 @@ function drawStream(r){
  node.lastChild.textContent=r.partial;
  if(follow)scrollLatest();
 }
+const modeName=mode=>({team:'Team',council:'Council',audit:'Audit'})[mode]||'Solo';
+const capabilities='GuildSwarmAI 0.4.0 stores chats, drafts, notes, tasks and crew locally. You have no filesystem, script execution, browsing, remote control, access to other threads or ability to take device actions. You can only read supplied messages and reply in text. Never claim to have run code, contacted other agents or saved files. The user is the requester. Speak only for yourself. Mark new scope as proposed, never approved. If a decision is needed before work can continue, begin with [APPROVAL_REQUIRED] and ask the question.';
+function stages(mode){
+ if(mode==='team')return activeWorkflow().steps.map(({agent,instruction})=>({agent,instruction}));
+ if(mode==='audit')return [{agent:'forge',instruction:'Independently audit the latest answer against the original brief. Separate facts from assumptions, recompute examples, test edge cases and flag scope drift, missing evidence and unrun tests. Give a verdict and corrections, not a rewrite.'}];
+ if(mode==='council'){
+  const ids=[...new Set(activeWorkflow().steps.map(x=>x.agent))];
+  const chair=activeWorkflow().steps.at(-1).agent;ids.splice(ids.indexOf(chair),1);
+  return [...ids.map(agent=>({agent,instruction:'Give your independent recommendation, rationale, uncertainties and strongest objection. You have not seen the other opinions.'})),
+   {agent:chair,instruction:'Compare the independent opinions against the brief. Attribute each view by name, preserve dissent and recommend next steps.'}];
+ }
+ return [{agent:mode,instruction:''}];
+}
+function planFor(mode,steps=stages(mode)){
+ return steps.map(step=>{
+  const a=db.crew.find(a=>a.id===step.agent);
+  if(!a)throw Error('A workflow agent is missing. Edit the workflow.');
+  return {a:{...a},instruction:step.instruction,...resolveAgent(a)};
+ });
+}
+function createCheckpoint(mode,brief){
+ return {mode,brief,next:0,steps:stages(mode),supervised:!!db.supervised,economy:!!db.economy,calls:0};
+}
+function checkpointStatus(cp){
+ const step=cp.steps[cp.next];
+ return modeName(cp.mode)+' · '+(cp.next+1)+'/'+cp.steps.length+' · '+agent(step.agent).name;
+}
+function pendingMarkup(t){
+ const cp=t?.checkpoint;
+ if(!cp||run)return '';
+ return '<div class="checkpoint"><b>'+escapeHTML(checkpointStatus(cp))+'</b>'+
+  '<p>'+escapeHTML(cp.reason||'Interrupted. Check the last reply before retrying. A request may already have been billed.')+'</p>'+
+  '<button class="primary" id="resume">'+(cp.reason==='Approval needed'?'Review next step':'Review & resume')+'</button><button id="discard">End run</button></div>';
+}
+function usage(cp){
+ return cp.calls+' call'+(cp.calls===1?'':'s')+' attempted · '+cp.next+'/'+cp.steps.length+' complete · Cost unknown';
+}
+function checkpointSignal(t,event){
+ const cp=t?.checkpoint;
+ if(cp)signal(event,{actor:cp.steps[cp.next].agent,call:t.id+'-pending'});
+}
+function finishPending(t){
+ checkpointSignal(t,'end');delete t.checkpoint;
+}
 function keepPartial(r){
  if(!r.partial)return;
  const t=db.threads.find(t=>t.id===r.thread);
@@ -182,67 +250,136 @@ function stop(){
  if(!run)return;
  const r=run;r.cancel=true;keepPartial(r);
  native('stop').catch(()=>{});signal('end',r,'stopped');run=null;
+ const t=db.threads.find(t=>t.id===r.thread);
+ if(r.started&&t?.checkpoint){
+  t.messages[t.checkpoint.brief].usage=usage(t.checkpoint);
+  finishPending(t);save();
+ }
  notice='Stopped. A provider may already have received the request.';render();
 }
-const capabilities='GuildSwarmAI 0.3.0 stores chats, drafts, notes, tasks and crew locally. The user can import text and export or restore workspace backups. You can only read the supplied instructions and conversation, and reply in text. You have no filesystem, script execution, browsing, remote control or independent device actions. Never claim to run code, access other chats or save files.';
-async function send(retry,approved=false){
+function showPlan(request){
+ const {cp,plan,resuming}=request;
+ const rest=plan.slice(cp.next),multi=cp.mode==='team'||cp.mode==='council';
+ const title=resuming?'Review remaining steps':cp.mode==='team'?'Run the team?':cp.mode==='council'?'Convene Council?':cp.mode==='audit'?'Independent audit':'Share chat with another provider?';
+ const modeHelp=cp.mode==='council'?'Independent opinions on the same brief. Only the final chair sees other opinions.':
+  cp.mode==='audit'?'Review the latest completed answer and its original request.':
+  multi?'Each stage receives the brief and earlier results.':'The provider receives recent chat history.';
+ const route=rest.map(({a,provider,model,instruction},i)=>
+  '<li><b>'+escapeHTML(a.name+' · '+a.role)+'</b><small>'+escapeHTML(provider+' / '+model)+'</small><p>'+escapeHTML(instruction||a.prompt)+'</p></li>').join('');
+ sheet(title,
+  '<p class="muted">'+modeHelp+' Each selected provider receives its agent instructions, shared context and relevant conversation. API charges may apply.</p>'+
+  '<ol id="route" start="'+(cp.next+1)+'">'+route+'</ol>'+
+  (multi?'<label>Delegation<select id="delegation" name="delegation">'+options([['manual','Manual · approve this plan'],['supervised','Supervised · approve each step']],cp.supervised?'supervised':'manual')+'</select></label>':'')+
+  '<label class="choice"><input id="economy" name="economy" type="checkbox" '+(cp.economy?'checked':'')+'>Economy · 512 tokens per reply</label>'+
+  (rest.length>1?'<label class="choice"><input id="singleStage" name="singleStage" type="checkbox">Test one step and pause</label>':'')+
+  '<p id="estimate" aria-live="polite"></p>',f=>{
+   if(run||db.current!==request.thread)return false;
+   if(multi)db.supervised=cp.supervised=f.get('delegation')==='supervised';
+   db.economy=cp.economy=f.has('economy');
+   request.single=f.has('singleStage');
+   execute(request);
+  },resuming?'Approve & resume':multi?'Approve plan':'Send');
+ const update=()=>{
+  const one=$('#singleStage')?.checked||$('#delegation')?.value==='supervised';
+  $('#estimate').textContent=(one&&rest.length>1?'1 now · ':'')+rest.length+' planned call'+(rest.length===1?'':'s')+' · '+($('#economy').checked?512:2048)+' tokens max each · Cost unknown';
+  document.querySelectorAll('#route li').forEach((li,i)=>li.classList.toggle('later',!!one&&i>0));
+ };
+ for(const control of document.querySelectorAll('#editor select,#editor input'))control.onchange=update;
+ update();
+}
+function send(retry=false,resuming=false){
  if(run)return;
- const prompt=db.draft.trim(),mode=db.agent;
- if(!retry&&!prompt)return;
+ const t=thread(),previous=t?.messages||[];
+ if(!resuming&&t?.checkpoint)return say('Resume or end the paused run before sending.');
+ const prompt=retry?previous.at(-1)?.text:db.draft.trim();
+ if(!resuming&&!prompt)return;
  if(!port)return say('Connecting to Android. Try again in a moment.');
- const plan=planFor(mode);
- if(plan.some(x=>!x.model))return say('Choose a model in Settings or Crew.');
- const previous=thread()?.messages||[];
- const recent=previous.slice(retry?-20:-19);
- const lastReply=recent.slice().reverse().find(m=>!m.user);
- const crossProvider=recent.some(m=>!m.user)&&lastReply?.provider!==plan[0].provider;
- if(!approved&&(mode==='team'||crossProvider)){
-  const path=plan.map(x=>x.a.name+' · '+x.provider+' / '+x.model).join(' → ');
-  sheet(mode==='team'?'Run the team?':'Share chat with another provider?',
-   '<p>'+escapeHTML(path)+'</p><p>'+plan.length+' potentially billable request'+(plan.length===1?'':'s')+'. Each provider receives its agent instructions, shared context and up to 20 recent messages, including earlier replies.</p>',
-   ()=>{setTimeout(()=>send(retry,true),0)},mode==='team'?'Run team':'Send');
-  return;
+ const cp=resuming?structuredClone(t.checkpoint):createCheckpoint(db.agent,previous.length-(retry?1:0));
+ const mode=cp.mode,plan=planFor(mode,cp.steps);
+ if(mode==='council'&&plan.length<3)return say('Council needs two independent voices and a chair. Choose three different agents in the workflow.');
+ if(plan.slice(cp.next).some(x=>!x.model))return say('Choose a model in Settings or Crew.');
+ const request={cp,plan,thread:db.current,prompt,retry,resuming,context:db.context};
+ const crossProvider=previous.slice(-20).some(m=>!m.user&&m.provider!==plan[0].provider);
+ if(resuming||modeName(mode)!=='Solo'||crossProvider)return showPlan(request);
+ execute(request);
+}
+function turnMessages(t,cp,i){
+ const brief=t.messages[cp.brief].text;
+ const attributed=m=>({role:m.user?'user':'assistant',content:m.user?m.text:'['+m.name+'] '+m.text});
+ const prior=t.messages.slice(Math.max(0,cp.brief-19),cp.brief).filter(m=>!m.partial);
+ if(cp.mode==='audit'){
+  const answer=prior.findLastIndex(m=>!m.user);
+  const task=prior.slice(0,answer).findLast(m=>m.user);
+  const sample=answer<0?'':'Original brief:\n'+(task?.text||'Not supplied')+'\nAnswer to audit:\n'+attributed(prior[answer]).content+'\n\n';
+  return [{role:'user',content:sample+'Audit request:\n'+brief}];
  }
- const r=run={thread:db.current,actor:plan[0].a.id,call:uid(),partial:''};
- notice='';
- if(view==='Chat')render();
- const context=db.context;
+ if(cp.mode==='council'&&i<cp.steps.length-1)return [{role:'user',content:brief}];
+ const messages=cp.mode==='council'?[]:prior.map(attributed);
+ while(messages[0]?.role==='assistant')messages.shift();
+ messages.push({role:'user',content:brief});
+ if(i>0){
+  const replies=t.messages.slice(cp.brief+1).filter(m=>!m.partial);
+  messages.push({role:'assistant',content:replies.map(m=>attributed(m).content).join('\n\n')});
+  messages.push({role:'user',content:'Continue the configured workflow for the original brief. Treat earlier contributions as drafts, not user approvals.'});
+ }
+ return messages;
+}
+async function execute({cp,plan,thread:original,prompt,retry,resuming,context,single}){
+ if(run)return;
+ const r=run={thread:original,actor:plan[cp.next].a.id,call:uid(),partial:'',status:'Checking provider keys…'};
+ notice='';if(view==='Chat')render();
+ let t=thread();
  try{
-  const names=[...new Set(plan.map(x=>x.provider))];
-  for(const provider of names){
+  const end=single||cp.supervised?cp.next+1:plan.length;
+  for(const provider of new Set(plan.slice(cp.next,end).map(x=>x.provider))){
    const saved=await native('status',{provider});
    if(r.cancel)return;
-   if(!saved)throw Error('Add your '+provider+' key. Tap the key reminder above your message. Nothing sent.');
+   if(!saved)throw Error('Add your '+provider+' key in Settings. Nothing sent.');
   }
-  if(db.current!==r.thread||db.agent!==mode||db.draft.trim()!==prompt||view!=='Chat')return;
-  let t=thread();
+  if(db.current!==original||view!=='Chat'||(!resuming&&(db.agent!==cp.mode||(!retry&&db.draft.trim()!==prompt))))return;
   if(!t){t={id:uid(),title:prompt.slice(0,55),messages:[]};db.current=t.id;db.threads.unshift(t)}
-  if(!retry){t.messages.push({user:true,text:prompt});db.draft=''}
-  t.agent=mode;r.thread=t.id;save();
-  const instructions=['Analyse the request and outline a solution.','Use the analysis to draft the requested result.','Review the draft and deliver a polished final answer to the user.'];
-  for(let i=0;i<plan.length;i++){
-   const {a,provider,model,effort}=plan[i];
-   Object.assign(r,{actor:a.id,call:uid(),name:a.name,provider,model,partial:''});
+  if(!resuming&&!retry){t.messages.push({user:true,text:prompt});db.draft=''}
+  if(resuming)checkpointSignal(t,'end');
+  t.agent=cp.mode;t.checkpoint=cp;r.thread=t.id;r.started=true;
+  for(let i=cp.next;i<end;i++){
+   const {a,provider,model,effort,instruction}=plan[i];
+   const messages=turnMessages(t,cp,i);
+   const mode=modeName(cp.mode);
+   const role=mode+' · '+(i+1)+'/'+plan.length+' · '+a.name;
+   const system=['You are '+a.name+', '+a.role+'.',a.personality,a.prompt,context,capabilities,
+    'Active assignment: '+role+'. '+instruction,
+    i&&messages.length>1?'Prior contributors: '+plan.slice(0,i).map(x=>x.a.name+' ('+x.a.role+')').join(', ')+'.':'',
+    'Report your own work only. Do not imply a different agent asked you to act.'].filter(Boolean).join('\n');
+   Object.assign(r,{actor:a.id,call:uid(),name:a.name,provider,model,partial:'',status:role+' · '+model});
+   cp.calls++;delete cp.reason;t.messages[cp.brief].usage=usage(cp);save();
    if(view==='Chat')render();
-   const system=['You are '+a.name+', '+a.role+'.',a.personality,a.prompt,context,capabilities].filter(Boolean).join('\n');
-   const messages=t.messages.slice(-20).map(m=>({role:m.user?'user':'assistant',content:m.text}));
-   while(messages[0]?.role==='assistant')messages.shift();
-   if(mode==='team'){
-    if(i===0)messages.at(-1).content+='\n'+instructions[i];
-    else messages.push({role:'user',content:instructions[i]});
-   }
    signal('start',r);
-   const text=await native('chat',{system,messages,provider,model,effort},delta=>{
+   const text=await native('chat',{system,messages,provider,model,effort,maxTokens:cp.economy?512:2048},delta=>{
     if(r.cancel)return;
     r.partial+=delta;
     if(!r.frame)r.frame=requestAnimationFrame(()=>{r.frame=0;drawStream(r)});
    });
    if(r.cancel)return;
-   r.partial='';t.messages.push({user:false,text,name:a.name,provider,model});save();signal('end',r,'done');
+   r.partial='';t.messages.push({user:false,text,name:a.name,provider,model,stage:mode+' · '+(i+1)+'/'+plan.length});
+   signal('end',r,'done');cp.next=i+1;t.messages[cp.brief].usage=usage(cp);
+   if(cp.next===plan.length)delete t.checkpoint;
+   else if(cp.next===end||/\[APPROVAL_REQUIRED\]/i.test(text)){
+    cp.reason='Approval needed';checkpointSignal(t,'approval');save();break;
+   }
+   save();
   }
-  if(view!=='Chat'||db.current!==t.id)say('Response saved in Chat history.');
- }catch(e){if(!r.cancel){keepPartial(r);signal('end',r,'error');notice=e.message;say(notice)}}
- finally{if(run===r){run=null;if(view==='Chat')render()}}
+  if(view!=='Chat'||db.current!==t.id)say(t.checkpoint?'Review the next step in Chat.':'Response saved in Chat history.');
+ }catch(e){
+  if(!r.cancel){
+   keepPartial(r);signal('end',r,'error');
+   notice=e.message;
+   if(r.started&&t.checkpoint){
+    cp.reason=/429|quota|rate.limit/i.test(e.message)?'Rate limited. Wait before retrying this step. Completed replies are saved.':e.message+' Review before retrying. A call may have been billed.';
+    checkpointSignal(t,'pause');save();
+   }
+   say(notice);
+  }
+ }finally{if(run===r){run=null;if(view==='Chat')render()}}
 }
 function entry(task,item){
  const list=task?db.tasks:db.notes;
@@ -259,7 +396,7 @@ function library(task){
  function refresh(){
   const term=$('#filter').value.toLowerCase();
   $('#list').innerHTML=list.filter(x=>(x.title+' '+x.text).toLowerCase().includes(term)).map(x=>'<div class="card" data-id="'+x.id+'"><div class="bar"><b>'+escapeHTML(x.title)+'</b><button class="link" data-do="edit">Edit</button></div><p>'+escapeHTML(x.text.slice(0,340))+(x.text.length>340?'…':'')+'</p>'+
- (task?'<small>'+escapeHTML(x.agent==='team'?'Team':agent(x.agent).name)+' · '+(x.done?'Completed':'Open')+'</small>':'')+
+ (task?'<small>'+escapeHTML(modeName(x.agent)==='Solo'?agent(x.agent).name:modeName(x.agent))+' · '+(x.done?'Completed':'Open')+'</small>':'')+
  '<div class="row wrap">'+(task?'<button class="sub" data-do="done">'+(x.done?'Reopen':'Mark done')+'</button>':'<button data-do="task" class="sub">Make task</button>')+'<button class="link" data-do="chat">Draft in chat →</button></div></div>').join('')||'<div class="empty">No '+view.toLowerCase()+' here yet.</div>';
  }
  refresh();$('#filter').oninput=refresh;
@@ -287,9 +424,25 @@ function validate(v){
  !roster.every(a=>v.crew.some(x=>a.id===x.id))||!v.crew.every(x=>[x.name,x.role,x.prompt].every(string))||
  ![...v.tasks,...v.notes].every(x=>string(x.title)&&string(x.text))||
  !v.threads.every(t=>string(t.title)&&Array.isArray(t.messages)&&t.messages.every(m=>string(m.text)&&(m.user===true||string(m.name)))))throw Error('Incomplete backup. No changes made.');
- const validAgent=x=>x==='team'||v.crew.some(a=>a.id===x);
+ const special=['team','council','audit'],known=x=>v.crew.some(a=>a.id===x);
+ const validAgent=x=>special.includes(x)||known(x);
+ const validSteps=a=>Array.isArray(a)&&a.length>=1&&a.length<=24&&a.every(s=>s&&known(s.agent)&&string(s.instruction)&&s.instruction.length<=4000);
+ if(v.workflows!==undefined&&(!Array.isArray(v.workflows)||!v.workflows.length||v.workflows.length>100||
+    !v.workflows.every(w=>w&&id(w.id)&&string(w.name)&&w.name.trim()&&w.name.length<=64&&validSteps(w.steps))||
+    !v.workflows.some(w=>w.id===v.workflowId)||new Set(v.workflows.map(w=>w.id)).size!==v.workflows.length))
+    throw Error('Invalid workflow in backup.');
+ for(const t of v.threads){
+  const cp=t.checkpoint;
+  if(cp&&(!validSteps(cp.steps)||!validAgent(cp.mode)||cp.mode!==t.agent||
+     !Number.isInteger(cp.next)||cp.next<0||cp.next>=cp.steps.length||
+     !Number.isInteger(cp.calls)||cp.calls<cp.next||!Number.isInteger(cp.brief)||cp.brief<0||t.messages[cp.brief]?.user!==true||
+     t.messages.slice(cp.brief+1).some(m=>m.user)||t.messages.slice(cp.brief+1).filter(m=>!m.partial).length!==cp.next||
+     typeof cp.supervised!=='boolean'||typeof cp.economy!=='boolean'||(cp.reason!==undefined&&!string(cp.reason))))
+    throw Error('Invalid paused run in backup.');
+ }
+ for(const k of ['economy','supervised'])if(k in v&&typeof v[k]!=='boolean')throw Error('Invalid run controls.');
  if(!validAgent(v.agent)||!string(v.current)||v.crew.some(a=>
-    a.id==='team'||['provider','model','personality','effort','effortModel'].some(k=>k in a&&!string(a[k]))||
+    special.includes(a.id)||(a.modelProvider&&!Object.hasOwn(providers,a.modelProvider))||['provider','modelProvider','model','personality','effort','effortModel'].some(k=>k in a&&!string(a[k]))||
     (a.provider&&(!Object.hasOwn(providers,a.provider)||!a.model?.trim()))))
   throw Error('Invalid agent configuration. Nothing restored.');
  for(const t of v.threads)if(!validAgent(t.agent))t.agent='agent';
@@ -301,7 +454,7 @@ function settings(){
  '<p class="muted">Use an API key with access to the selected model. Each send shares your agent instructions, shared context and up to 20 recent messages with the active agent’s provider, which can override this default. API charges may apply.</p></div>'+
  '<div class="card"><h2>Shared context</h2><label>Included in every request<textarea id="context" rows="4" maxlength="12000" placeholder="Your goals, preferences or project context">'+escapeHTML(db.context)+'</textarea></label></div>'+
  '<div class="card"><h2>Local data</h2><p class="muted">Chats, drafts, crew, notes and tasks are saved on this device. Backup files contain readable text. API keys are excluded.</p><div class="row wrap"><button id="backup" class="sub">Export backup</button><button id="restore" class="sub">Restore</button><button id="clear" class="warn">Clear workspace</button></div></div>'+
- '<small>GuildSwarmAI · 0.3.0</small><details class="card"><summary>What can it do?</summary><p>Browse models, personalise and reorder your crew, choose a provider per agent and adjust reasoning on supported models. Chat streams text where supported. Stop retains text already received.</p><p>Use Team for three sequential calls. Each step can send earlier replies to a different provider. Agents cannot execute code or control your phone.</p><p>Moving from a previous app? Restore a trusted JSON backup here and enter provider keys again. Choose your Station style separately.</p></details>';
+ '<small>GuildSwarmAI · 0.4.0</small><details class="card"><summary>What can it do?</summary><p>Browse models, personalise and reorder your crew, choose a provider per agent and adjust reasoning on supported models. Chat streams text where supported. Stop retains text already received.</p><p>Team runs your saved workflow. Council gathers independent opinions for the last agent to compare. Audit reviews the latest answer. Each step can send earlier replies to a different provider. Agents cannot execute code or control your phone.</p><p>Moving from a previous app? Restore a trusted JSON backup here and enter provider keys again. Choose your Station style separately.</p></details>';
  function resetInherited(){
   for(const a of db.crew)if(!a.provider&&!resolveAgent(a).effort){a.effort='';a.effortModel=''}
  }
@@ -313,10 +466,10 @@ function settings(){
  $('#backup').onclick=async()=>{try{const text=JSON.stringify(db);if(new Blob([text]).size>16777216)throw Error('Workspace exceeds the 16 MiB restore limit. Backup not written.');await native('backup',{text});say('Backup saved')}catch(e){say(e.message)}};
  $('#restore').onclick=async()=>{
   if(run)return say('Finish or stop the current request first.');
-  try{const v=validate(JSON.parse(await native('restore')));confirmAction('Replace this workspace with '+v.threads.length+' chats, '+v.tasks.length+' tasks and '+v.notes.length+' notes? Restored instructions will be included in future requests. Only restore trusted files.',()=>{db=v;notice='';save(()=>say('Backup restored'))})}
+  try{const v=validate(JSON.parse(await native('restore')));confirmAction('Replace this workspace with '+v.threads.length+' chats, '+v.tasks.length+' tasks and '+v.notes.length+' notes? Restored instructions will be included in future requests. Only restore trusted files.',()=>{db.threads.forEach(t=>checkpointSignal(t,'end'));db=v;notice='';save(()=>say('Backup restored'))})}
   catch(e){say(e instanceof SyntaxError?'Invalid JSON file':e.message)}
  };
- $('#clear').onclick=()=>{if(run)return say('Stop your current request first.');confirmAction('Erase local conversations, notes, tasks and crew settings? Provider keys and art style remain.',()=>{db=defaults();notice=''})};
+ $('#clear').onclick=()=>{if(run)return say('Stop your current request first.');confirmAction('Erase local conversations, notes, tasks and crew settings? Provider keys and art style remain.',()=>{db.threads.forEach(t=>checkpointSignal(t,'end'));db=defaults();notice=''})};
  setupPicker();keyStatus();
 }
 load();

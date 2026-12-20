@@ -10,22 +10,13 @@ button{width:42px;font-size:20px}
 button:active{background:#366661}
 button:disabled{opacity:.5}
 main{position:relative;flex:1;min-height:0;touch-action:none;overflow:hidden;user-select:none}
-svg{width:100%;height:100%;display:block}
+main{-webkit-touch-callout:none;cursor:grab;isolation:isolate}
+main:active{cursor:grabbing}
+canvas{position:absolute;inset:0;width:100%;height:100%}
 aside{position:absolute;inset:42% 0 auto;text-align:center}
-.idle,.pen,.star,.blink,.light,.work{transform-box:fill-box;transform-origin:center}
-.idle{animation:breathe 4.5s ease-in-out infinite}
-.blink{animation:blink 6.1s linear infinite}
-.star{animation:spark 3.5s ease-in-out infinite}
-.light{animation:spark 2s ease infinite alternate}
-.work{display:none}
-.busy .work{display:inline;animation:spark 1.5s infinite}
-.busy .pen{animation:write .6s infinite alternate;transform-origin:bottom left}
-.busy .idle{animation-duration:1s}
-.busy .tablet{fill:#815117;stroke:#fff29d}
-.busy .label{fill:white}
-@keyframes breathe{50%{transform:translateY(-2.5px)}}
-@keyframes blink{0%,42%,46%,100%{transform:scaleY(1)}44%{transform:scaleY(.05)}}
-@keyframes spark{50%{opacity:.35;transform:scale(.88)}}
-@keyframes write{to{transform:rotate(-16deg)}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important}}
-@media(max-height:220px){nav{position:absolute;top:4px;z-index:1;opacity:.93;border-radius:12px;max-width:100%}nav button,select{height:32px}}
+#sound{position:relative}
+#sound[aria-pressed=false]:after{content:"";position:absolute;left:18%;right:18%;height:2px;top:50%;background:currentColor;box-shadow:0 2px #183438;transform:rotate(-45deg)}
+#sound[aria-pressed=true]{background:#ecce8c;color:#163432}
+#members button{position:absolute;top:0;left:0;opacity:0;pointer-events:none}
+#members button:focus-visible{opacity:1;background:transparent;outline:3px solid white}
+@media(max-height:220px),(max-width:360px){nav{gap:0;padding:4px}nav button,select{height:36px;font-size:13px}button{width:34px}label{padding:0}label span{display:none}}

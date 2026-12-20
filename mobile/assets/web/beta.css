@@ -85,3 +85,20 @@ input:focus,select:focus,textarea:focus{outline-color:#ffcf75}
 #log button:focus-visible{outline:2px solid var(--mint)}
 @media(max-width:330px){header{padding:0 8px}header b{font-size:16px}}
 header em{font-size:11px;letter-spacing:.4px;font-style:normal;margin-left:5px;border:1px solid #70ddbb70;padding:2px 4px;color:#96f1cf;border-radius:5px}
+
+/* Workflow context stays above the transcript, with consent in a separate sheet. */
+#modeRow{display:flex;align-items:center;justify-content:space-between;min-width:0;background:#102c2d;border-radius:11px}
+#modeRow button{min-height:36px;font-size:13px;color:#a7dbcd}
+#modeRow #flowLink{color:var(--mint);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+#log .meta{display:block;color:#a1dbca;overflow-wrap:anywhere;margin-bottom:8px;font-size:12px}
+#log .checkpoint{padding:14px;background:#173939;border:1px solid #37635d;border-radius:14px;overflow-wrap:anywhere}
+.checkpoint b,#estimate{color:var(--mint)}
+.checkpoint p{margin:6px 0 10px}
+#route{padding-left:26px;overflow-wrap:anywhere}
+#route li::marker{color:var(--mint);font-weight:700}
+#route small{display:block;color:#8fe6cd}
+#route p{font-size:13px;color:#bfd3d4;white-space:pre-wrap;max-height:7em;overflow:auto}
+#route li.later{opacity:.65}
+.choice{display:flex;align-items:center;gap:12px;color:#e4f6f4;min-height:36px;margin-block:6px}
+.choice input[type=checkbox]{width:20px;height:20px;accent-color:var(--mint)}
+@media(max-height:420px){#modeRow{display:none}}

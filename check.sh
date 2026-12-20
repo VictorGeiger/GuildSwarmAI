@@ -6,6 +6,9 @@ python3 -m http.server 8765 --bind 127.0.0.1 --directory mobile/assets/web >tmp/
 pid=$!
 trap 'kill "$pid"' EXIT
 sleep 0.4
-node beta-test.cjs
-node mobile-ui-test.cjs
-node workspace-test.cjs
+failed=0
+for suite in station-test builder-test collaboration-test beta-test mobile-ui-test workspace-test; do
+  echo "Testing $suite"
+  node "$suite.cjs" || failed=1
+done
+exit "$failed"

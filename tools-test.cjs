@@ -65,6 +65,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  assert.equal(await p.textContent('#preview h1'),'Café');
  await click('#download');await p.waitForFunction(()=>window.downloaded);
  await click('#editor button[type=submit]');
+ assert.deepEqual(await p.evaluate(()=>[db.files.length,downloaded.name,downloaded.text]),[1,"guild.md","# Café\n\n- Tea"]);
+ await p.evaluate(()=>new Promise(resolve=>{const tx=conn.transaction("state","readonly");tx.objectStore("state").get("data");tx.oncomplete=()=>resolve(true)}));
  await p.reload();await p.waitForSelector('#space');
  assert.deepEqual(await p.evaluate(()=>[db.files[0].title,db.files[0].text,db.files[0].origin,Math.round(stats(db,'scout')[0])]),['guild.md','# Café\n\n- Tea','Chat',100]);
  assert.deepEqual(errors,[]);

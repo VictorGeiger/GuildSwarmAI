@@ -22,10 +22,14 @@ function modelPicker(input,provider){
  input.closest('label').after(picker);
  const search=picker.querySelector('input'),refresh=picker.querySelector('button'),
    status=picker.querySelector('p'),list=picker.querySelector('.model-options');
+ const filter=document.createElement('select');
+ filter.setAttribute('aria-label','Model filter');
+ filter.innerHTML=options([['all','All models'],['free','Free or free tier'],['paid','Paid rates'],['local','Local'],['vision','Vision'],['tools','Tools']],'all');
+ status.before(filter);filter.onchange=show;
  let ids=[],loaded=false,loading=false;
  function show(){
   const term=search.value.trim().toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
-  const matches=ids.filter(id=>term.every(t=>id.toLowerCase().includes(t)));
+  const matches=ids.filter(id=>passesFilter(provider,id,filter.value)&&term.every(t=>id.toLowerCase().includes(t)));
   const out=document.createDocumentFragment();
   for(const id of matches){
    const option=document.createElement('button');
@@ -48,6 +52,8 @@ function modelPicker(input,provider){
   try{
    let result=JSON.parse(await native('models',{provider}));
    if(!picker.isConnected)return;
+   if(result.features)features.set(provider,result.features);
+   if(provider==='Ollama')result=result.ids;
    if(provider==="OpenRouter"&&result.rates){prices.OpenRouter=result.rates;routerDate=new Date().toISOString().slice(0,10);result=result.ids;if($("#price"))$("#price").textContent=priceInfo(db.provider,$("#model").value.trim())}
    if(!Array.isArray(result))throw Error();
    ids=[...new Set(result.filter(id=>typeof id==='string'&&id.length<=180&&/^[^\s\x00-\x1f]+$/.test(id)))].sort();
@@ -99,7 +105,7 @@ function crew(){
 function member(a){
  const removable=a.id&&!roster.some(r=>r.id===a.id);
  const cfg=resolveAgent(a);
- sheet('Agent profile','<label>Use template<select id="template">'+options([['','Current profile'],...initWorkspace(db).templates.map((x,i)=>[String(i),x.name])],'')+'</select></label><label>Avatar<select name="avatar">'+options([['','Automatic'],['0','Coordinator'],['1','Scout'],['2','Scribe'],['3','Smith']],a.avatar||'')+'</select></label><div id="avatarPreview"></div>'+field('name','Name',a.name)+field('role','Role',a.role)+
+ sheet('Agent profile','<label>Use template<select id="template">'+options([['',a.id?'Current profile':'Blank profile'],...recruits.map((x,i)=>['r'+i,x.name+' · '+x.role]),...initWorkspace(db).templates.map((x,i)=>[String(i),x.name])],'')+'</select></label><label>Avatar<select name="avatar">'+options([['','Automatic'],['0','Coordinator'],['1','Scout'],['2','Scribe'],['3','Smith']],a.avatar||'')+'</select></label><div id="avatarPreview"></div>'+field('name','Name',a.name)+field('role','Role',a.role)+
   '<label>Personality<textarea rows="2" name="personality" maxlength="2000" placeholder="For example, direct and curious">'+escapeHTML(a.personality||'')+'</textarea></label>'+
   field('prompt','Instructions sent to your provider',a.prompt,true)+
   '<div class="route-card"><div class="bar"><b>AI connection</b><button class="link" type="button" id="agentReset">Use defaults</button></div>'+
@@ -131,7 +137,9 @@ function member(a){
   });
  previewAvatar();
  $('#template').onchange=e=>{
-  const x=db.templates[e.target.value];if(!x)return;
+  const v=e.target.value;
+  if(!v&&!a.id)return member({name:'',role:'',prompt:''});
+  const x=v.startsWith('r')?recruits[Number(v.slice(1))]:db.templates[v];if(!x)return;
   member({...x,id:a.id});
  };
  const selector=$('#agentProvider'),route=$('#agentRoute'),effort=$('#agentEffort'),choice=effort.querySelector('select');

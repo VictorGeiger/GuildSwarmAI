@@ -106,6 +106,24 @@ public class ProviderTest {
     Fixture probe=new Fixture(200,json,"{\"choices\":[{\"message\":{\"content\":\"OK\"}}]}");
     expect("OK".equals(Provider.chat("OpenAI","test",new JSONObject(request).put("maxTokens",32),new Listener())));
     expect(!new JSONObject(probe.sent.toString("UTF-8")).has("stream"));
+    String pc="https://host.network.ts.net";
+    expect(Provider.tailnet(pc));
+    for(String bad:new String[]{"http://host.network.ts.net",pc+"/foo",pc+".org",pc+"@x.org","https://192.168.1.1"})
+      expect(!Provider.tailnet(bad));
+    String list="{\"models\":[{\"name\":\"local:4b\",\"size\":700,\"capabilities\":[\"completion\",\"vision\"]},{\"name\":\"x:cloud\",\"size\":100},{\"name\":\"y\",\"size\":400,\"remote_host\":\"a\"}]}";
+    new Fixture(200,json,list);
+    JSONObject local=new JSONObject(Provider.models("Ollama",pc));
+    expect(local.getJSONArray("ids").length()==1&&local.getJSONArray("ids").getString(0).equals("local:4b"));
+    new Fixture(200,json,list);
+    try{Provider.chat("Ollama",pc,q,new Listener());throw new AssertionError();}
+    catch(Provider.Failure expected){expect(expected.getMessage().contains("local model"));}
+    new Fixture(200,json,list);
+    Fixture streamLocal=new Fixture(200,sse,chunk+"data: [DONE]\n\n");
+    expect(Provider.chat("Ollama",pc,new JSONObject(request).put("model","local:4b"),new Listener()).equals("Hi 😀"));
+    expect(streamLocal.getRequestProperty("Authorization")==null);
+    expect(Provider.endpoint("Groq",false).equals("https://api.groq.com/openai/v1/chat/completions"));
+    new Fixture(200,json,full);
+    expect(Provider.chat("Groq","demo",q,new Listener()).equals("Complete"));
     expect(queue.isEmpty());
     System.out.println("PASS "+checks+" provider checks");
   }

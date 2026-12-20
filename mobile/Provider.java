@@ -18,6 +18,7 @@ final class Provider {
   }
   static String endpoint(String name, boolean catalog) {
     switch(name){
+      case "Groq": return "https://api.groq.com/openai/v1/"+(catalog?"models":"chat/completions");
       case "OpenAI": return "https://api.openai.com/v1/"+(catalog?"models":"chat/completions");
       case "OpenRouter": return "https://openrouter.ai/api/v1/"+(catalog?"models":"chat/completions");
       case "Gemini": return "https://generativelanguage.googleapis.com/v1beta/"+(catalog?"models?pageSize=1000":"openai/chat/completions");
@@ -26,8 +27,31 @@ final class Provider {
     }
   }
 
+  static boolean tailnet(String address){
+    return address.matches("https://[a-z0-9][a-z0-9-]{0,62}[.][a-z0-9][a-z0-9-]{0,62}[.]ts[.]net");
+  }
+  static JSONObject localCatalog(JSONObject data)throws Exception{
+    JSONArray rows=data.getJSONArray("models"),ids=new JSONArray();
+    JSONObject features=new JSONObject();
+    for(int i=0;i<rows.length();i++){
+      JSONObject m=rows.getJSONObject(i);
+      String name=m.optString("name","");
+      JSONArray caps=m.optJSONArray("capabilities");
+      if(!name.matches("[a-zA-Z0-9_./:-]{1,180}")||name.toLowerCase(Locale.ROOT).contains("cloud")
+        ||m.has("remote_host")||m.has("remote_model")||m.has("remote")||m.optLong("size",0)<=0
+        ||(caps!=null&&!has(caps,"completion")))continue;
+      ids.put(name);
+      if(caps!=null)features.put(name,caps);
+    }
+    if(ids.length()==0)throw new Failure("No local chat models installed on the PC.");
+    return new JSONObject().put("ids",ids).put("features",features);
+  }
+
   static HttpsURLConnection open(String name,String key,boolean catalog) throws IOException {
-    HttpsURLConnection c=(HttpsURLConnection)new URL(endpoint(name,catalog)).openConnection();
+    boolean local="Ollama".equals(name);
+    if(local&&!tailnet(key))throw new IOException("Invalid PC address");
+    String target=local?key+(catalog?"/api/tags":"/v1/chat/completions"):endpoint(name,catalog);
+    HttpsURLConnection c=(HttpsURLConnection)new URL(target).openConnection();
     c.setInstanceFollowRedirects(false);
     c.setUseCaches(false);
     c.setConnectTimeout(15000);
@@ -37,7 +61,7 @@ final class Provider {
       c.setRequestProperty("anthropic-version","2023-06-01");
     } else if(catalog && name.equals("Gemini")){
       c.setRequestProperty("x-goog-api-key",key);
-    } else if (!key.isEmpty()) c.setRequestProperty("Authorization","Bearer "+key);
+    } else if (!local&&!key.isEmpty()) c.setRequestProperty("Authorization","Bearer "+key);
     return c;
   }
 
@@ -77,6 +101,7 @@ final class Provider {
       }
       String lower=id.toLowerCase(Locale.ROOT);
       if(lower.matches(".*(embedding|tts|realtime|transcribe|whisper|moderation|dall-e|audio|image|imagen|veo-|sora-|native-audio|robotics|computer-use|deep-research|codex).*"))continue;
+      if(provider.equals("Groq")&&lower.matches(".*(guard|safeguard|orpheus).*"))continue;
       if(provider.equals("OpenAI")&&!lower.matches("(ft:)?(gpt-|chatgpt-|o[134]).*"))continue;
       ids.add(id);
     }
@@ -89,20 +114,26 @@ final class Provider {
       int code=c.getResponseCode();
       if(code!=200)throw http(provider, code);
       JSONObject catalog=new JSONObject(read(c.getInputStream(),8*1024*1024));
+      if(provider.equals("Ollama"))return localCatalog(catalog).toString();
       String ids=modelIds(provider,catalog);
       if(!provider.equals("OpenRouter"))return ids;
       JSONArray rows=catalog.getJSONArray("data");
-      JSONObject rates=new JSONObject();
+      JSONObject rates=new JSONObject(),features=new JSONObject();
       for(int i=0;i<rows.length();i++){
         JSONObject row=rows.optJSONObject(i);
         if(row==null)continue;
+        JSONArray flags=new JSONArray();
+        JSONObject arch=row.optJSONObject("architecture");
+        if(arch!=null&&has(arch.optJSONArray("input_modalities"),"image"))flags.put("vision");
+        if(has(row.optJSONArray("supported_parameters"),"tools"))flags.put("tools");
+        features.put(row.optString("id"),flags);
         JSONObject price=row.optJSONObject("pricing");
         if(price==null)continue;
         double in=price.optDouble("prompt",-1)*1e6,out=price.optDouble("completion",-1)*1e6;
         if(in>=0&&out>=0&&in<1e9&&out<1e9)
           rates.put(row.optString("id"),new JSONArray().put(in).put(out));
       }
-      return new JSONObject().put("ids",new JSONArray(ids)).put("rates",rates).toString();
+      return new JSONObject().put("ids",new JSONArray(ids)).put("rates",rates).put("features",features).toString();
     }finally{c.disconnect();}
   }
 
@@ -133,6 +164,12 @@ final class Provider {
     }catch(Exception ignored){return false;}
   }
   static String chat(String p,String key,JSONObject q,Stream sink)throws Exception{
+    if(p.equals("Ollama")){
+      sink.check();
+      JSONArray ids=new JSONObject(models(p,key)).getJSONArray("ids");
+      if(!has(ids,q.getString("model")))throw new Failure("Choose an installed local model. No cloud fallback.");
+      sink.check();
+    }
     JSONObject body=body(p,q);
     boolean probe=q.optInt("maxTokens",0)==32;
     if(!probe)body.put("stream",true);
@@ -149,7 +186,7 @@ final class Provider {
         int code=c.getResponseCode();
         sink.check();
         if(code!=200){
-          if(!probe&&i==0&&rejectsStream(code,c.getErrorStream())){body.remove("stream");continue;}
+          if(!probe&&!p.equals("Ollama")&&i==0&&rejectsStream(code,c.getErrorStream())){body.remove("stream");continue;}
           throw http(p,code);
         }
         String contentType=c.getContentType();

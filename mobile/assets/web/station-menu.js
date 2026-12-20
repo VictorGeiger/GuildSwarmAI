@@ -19,6 +19,18 @@ window.openAgentMenu=function(id){
  sheet(a.name,heading+pending+'<div id="liveStages" data-member="'+escapeHTML(id)+'">'+memberStatus(id)+guildProgress()+'</div>'+'<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">'+
    button('chat','Chat')+button('inspect','Inspect')+button('assign','Assign task')+button('configure','Configure')+'</div>');
  mountCare(id);
+ // A touch released in the iframe can dispatch a second click in the newly opened dialog.
+ // Any new press inside the dialog is intentional. Keyboard activation has detail zero.
+ const opened=performance.now();
+ let pressed=false;
+ modal.onpointerdown=()=>{pressed=true};
+ const guard=e=>{
+  if(!pressed&&e.detail>0&&performance.now()-opened<650){
+   e.stopImmediatePropagation();e.preventDefault();
+  }
+ };
+ modal.addEventListener('click',guard,true);
+ modal.addEventListener('close',()=>{modal.removeEventListener('click',guard,true);modal.onpointerdown=null},{once:true});
  for(const b of modal.querySelectorAll('[data-guild-action]'))b.onclick=()=>{
    modal.close();
    switch(b.dataset.guildAction){

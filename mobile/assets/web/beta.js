@@ -1,7 +1,7 @@
 'use strict';
 const $=s=>document.querySelector(s), main=$('main'), modal=$('dialog');
 const escapeHTML=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
-const uid=()=>crypto.randomUUID(), providers={OpenRouter:'openai/gpt-4o-mini',OpenAI:'gpt-4o-mini',Gemini:'gemini-2.5-flash',Anthropic:'claude-sonnet-4-6'};
+const uid=()=>crypto.randomUUID(), providers={Groq:'openai/gpt-oss-20b',Ollama:'gemma3:4b',OpenRouter:'openai/gpt-4o-mini',OpenAI:'gpt-4o-mini',Gemini:'gemini-2.5-flash',Anthropic:'claude-sonnet-4-6'};
 const roster=[
  ['agent','Nova','Coordinator','Organise the work and give clear, practical answers.'],
  ['scout','Scout','Analyst','Examine claims, assumptions, missing evidence and tradeoffs.'],
@@ -41,7 +41,14 @@ function load(){
  open.onupgradeneeded=()=>open.result.createObjectStore('state');
  open.onerror=()=>main.textContent='Storage unavailable. Reopen the app.';
  open.onsuccess=()=>{conn=open.result;const r=conn.transaction('state').objectStore('state').get('data');
- r.onsuccess=()=>{db=r.result||db;go(db.threads.length?'Chat':'Station')};};
+ r.onsuccess=()=>{db=r.result||db;upgradeGuild(db);go(db.threads.length?'Chat':'Station');
+ if(localStorage.getItem('guild.news')!=='8'){
+  localStorage.setItem('guild.news','8');
+  const banner=document.createElement('button');banner.id='welcome';banner.textContent='✦ 0.8.0 · What’s new';
+  banner.onpointerdown=e=>e.stopPropagation();document.addEventListener('pointerdown',()=>banner.remove(),{once:true});banner.onclick=()=>{banner.remove();news()};document.querySelector('header').after(banner);
+  setTimeout(()=>banner.remove(),11000);
+ }
+ };};
 }
 function options(list,selected){return list.map(([id,title])=>'<option value="'+escapeHTML(id)+'" '+(id===selected?'selected':'')+'>'+escapeHTML(title)+'</option>').join('')}
 const agent=id=>db.crew.find(a=>a.id===id)||db.crew[0];
@@ -62,7 +69,7 @@ function field(name,title,value='',long=false){
  return '<label>'+title+(long?'<textarea rows="5" maxlength="64000" name="'+name+'">'+escapeHTML(value)+'</textarea>':'<input required maxlength="160" name="'+name+'" value="'+escapeHTML(value)+'">')+'</label>';
 }
 const tabs=[['Station','✦'],['Chat','◌'],['Crew','♙'],['Tasks','✓'],['Notes','▤'],['Lounge','☕']];
-$('nav').innerHTML=tabs.map(([name,icon])=>'<button data-view="'+name+'"><span>'+icon+'</span>'+name+'</button>').join('');
+$('nav').innerHTML=tabs.map(([name,icon])=>'<button data-view="'+name+'"><span>'+icon+'</span>'+(name==='Station'?'Guild':name)+'</button>').join('');
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.view)};
 $('#settings').onclick=()=>go('Settings');
 $('#project').onclick=projectMenu;
@@ -215,7 +222,7 @@ function drawStream(r){
  if(follow)scrollLatest();
 }
 const modeName=mode=>({team:'Team',council:'Council',audit:'Audit'})[mode]||'Solo';
-const capabilities='GuildSwarmAI 0.7.0 stores chats, drafts, notes, tasks and crew locally. You have no filesystem, script execution, browsing, remote control, access to other threads or ability to take device actions. When asked for a TXT or Markdown file, return only one fenced code block with opening line ```file:hello.txt or ```file:notes.md using the requested filename. Put only the exact file content inside. GuildSwarmAI provides editing, project save and download. You can only read supplied messages and reply in text. Never claim to have run code, contacted other agents or saved files. The user is the requester. Speak only for yourself. Mark new scope as proposed, never approved. If a decision is needed before work can continue, begin with [APPROVAL_REQUIRED] and ask the question.';
+const capabilities='GuildSwarmAI 0.8.0 stores chats, drafts, notes, tasks and crew locally. You have no filesystem, script execution, browsing, remote control, access to other threads or ability to take device actions. When asked for a TXT or Markdown file, return only one fenced code block with opening line ```file:hello.txt or ```file:notes.md using the requested filename. Put only the exact file content inside. GuildSwarmAI provides editing, project save and download. You can only read supplied messages and reply in text. Never claim to have run code, contacted other agents or saved files. The user is the requester. Speak only for yourself. Mark new scope as proposed, never approved. If a decision is needed before work can continue, begin with [APPROVAL_REQUIRED] and ask the question.';
 function stages(mode){
  if(mode==='team')return activeWorkflow().steps.map(({agent,instruction})=>({agent,instruction}));
  if(mode==='audit')return [{agent:'forge',instruction:'Independently audit the latest answer against the original brief. Separate facts from assumptions, recompute examples, test edge cases and flag scope drift, missing evidence and unrun tests. Give a verdict and corrections, not a rewrite.'}];
@@ -297,7 +304,7 @@ function showPlan(request){
    const before=cp.steps.map(x=>x.instruction);
    const trial=structuredClone(cp);
    if(!adjustment(trial,plan,f)){say('Shorten instructions to 4000 characters');return false}
-   if(image&&plan.slice(cp.next).some(x=>!supportsPhoto(x.model))){$('#estimate').textContent='Choose a supported vision model for every recipient, such as Gemini Flash or GPT-4o.';return false}
+   if(image&&plan.slice(cp.next).some(x=>!passesFilter(x.provider,x.model,'vision'))){$('#estimate').textContent='Choose a supported vision model for every recipient, such as Gemini Flash or GPT-4o.';return false}
    cp.steps=trial.steps;
    request.change=cp.steps.flatMap((x,i)=>x.instruction===before[i]?[]:['Step '+(i+1)+' · '+x.instruction]).join(' / ');
    if(multi)db.supervised=cp.supervised=f.get('delegation')==='supervised';
@@ -362,7 +369,7 @@ async function execute({cp,plan,thread:original,prompt,retry,resuming,context,si
   for(const provider of new Set(plan.slice(cp.next,end).map(x=>x.provider))){
    const saved=await native('status',{provider});
    if(r.cancel)return;
-   if(!saved)throw Error('Add your '+provider+' key in Settings. Nothing sent.');
+   if(!saved)throw Error(provider==='Ollama'?'Set your PC address in Settings.':'Add your '+provider+' key in Settings. Nothing sent.');
   }
   if(db.current!==original||view!=='Chat'||(!resuming&&(db.agent!==cp.mode||(!retry&&db.draft.trim()!==prompt))))return;
   if(!t){t={id:uid(),title:prompt.slice(0,55),messages:[]};db.current=t.id;db.threads.unshift(t)}
@@ -442,10 +449,13 @@ function library(task){
 async function keyStatus(){
  const p=db.provider;try{
  const status=await native('status',{provider:p});
- if($('#key')&&db.provider===p)$('#key').textContent=status?'Manage saved key':'Add API key';
+ if($('#key')&&db.provider===p)$('#key').textContent=p==='Ollama'?(status?'Manage PC':'Set PC address'):status?'Manage saved key':'Add API key';
  }catch{if($('#key'))$('#key').textContent='Add API key'}
 }
 function validate(v,nested=false){
+ if(v?.models&&typeof v.models==='object')for(const k of ['Groq','Ollama'])v.models[k]??=providers[k];
+ if(v?.bonds&&(typeof v.bonds!=='object'||Array.isArray(v.bonds)||Object.values(v.bonds).some(b=>!b||!Number.isFinite(b.points)||b.points<0||!Array.isArray(b.gifts)||!b.gifts.every(g=>typeof g==='string')||!Array.isArray(b.known)||!Array.isArray(b.likes)||b.likes.length!==2||!b.likes.every(n=>Number.isInteger(n)&&n>=0&&n<4))))throw Error('Invalid friendship data');
+ if(v?.innRoutes&&Object.values(v.innRoutes).some(r=>!r||!Object.hasOwn(providers,r.provider)||typeof r.model!=='string'||!r.model.trim()))throw Error('Invalid Lounge routing');
  if(v?.others!==undefined){
  if(nested||!Array.isArray(v.others))throw Error('Invalid projects');
  v.others.forEach(o=>validate(o,true));
@@ -485,12 +495,12 @@ function validate(v,nested=false){
  v.format='guildswarmai-1';return v;
 }
 function settings(){
- $('#content').innerHTML='<div class="card"><h2>AI connection</h2><label>Provider<select id="provider">'+options(Object.keys(providers).map(x=>[x,x]),db.provider)+'</select></label>'+
+ $('#content').innerHTML='<div class="card"><h2>AI Connections</h2><label>Provider<select id="provider">'+options(Object.keys(providers).map(x=>[x,x]),db.provider)+'</select></label>'+
  '<label>Model ID<input id="model" maxlength="180" value="'+escapeHTML(db.models[db.provider])+'"></label><button class="primary" id="key">Manage key</button> <button id="reset">Reset model</button>'+
  '<p class="muted">Use an API key with access to the selected model. Each send shares your agent instructions, shared context and up to 20 recent messages with the active agent’s provider, which can override this default. API charges may apply.</p></div>'+
  '<div class="card"><h2>Shared context</h2><label>Included in every request<textarea id="context" rows="4" maxlength="12000" placeholder="Your goals, preferences or project context">'+escapeHTML(db.context)+'</textarea></label></div>'+
  '<div class="card"><h2>Local data</h2><p class="muted">Chats, drafts, crew, notes and tasks are saved on this device. Backup files contain readable text. API keys are excluded.</p><div class="row wrap"><button id="backup" class="sub">Export backup</button><button id="restore" class="sub">Restore</button><button id="clear" class="warn">Clear workspace</button></div></div>'+
- '<small>GuildSwarmAI · 0.7.0</small><details class="card"><summary>What can it do?</summary><p>Browse models, personalise and reorder your crew, choose a provider per agent and adjust reasoning on supported models. Chat streams text where supported. Stop retains text already received.</p><p>Team runs your saved workflow. Council gathers independent opinions for the last agent to compare. Audit reviews the latest answer. Each step can send earlier replies to a different provider. Agents cannot execute code or control your phone.</p><p>Moving from a previous app? Restore a trusted JSON backup here and enter provider keys again. Choose your Station style separately.</p></details>';
+ '<small>GuildSwarmAI · 0.8.0</small><details class="card"><summary>What can it do?</summary><p>Browse models, personalise and reorder your crew, choose a provider per agent and adjust reasoning on supported models. Chat streams text where supported. Stop retains text already received.</p><p>Team runs your saved workflow. Council gathers independent opinions for the last agent to compare. Audit reviews the latest answer. Each step can send earlier replies to a different provider. Agents cannot execute code or control your phone.</p><p>Moving from a previous app? Restore a trusted JSON backup here and enter provider keys again. Choose your Station style separately.</p></details>';
  function resetInherited(){
   for(const a of db.crew)if(!a.provider&&!resolveAgent(a).effort){a.effort='';a.effortModel=''}
  }
@@ -498,7 +508,7 @@ function settings(){
  $('#model').oninput=e=>{db.models[db.provider]=e.target.value.trim();resetInherited();save()};
  $('#reset').onclick=()=>{db.models[db.provider]=providers[db.provider];resetInherited();save();settings()};
  $('#context').oninput=e=>{db.context=e.target.value;save()};
- $('#key').onclick=async()=>{try{await native('key',{provider:db.provider});keyStatus()}catch(e){say(e.message)}};
+ $('#key').onclick=async()=>{try{await native('key',{provider:db.provider});if(view==='Settings')settings()}catch(e){say(e.message)}};
  $('#backup').onclick=async()=>{try{const text=JSON.stringify(db);if(new Blob([text]).size>16777216)throw Error('Workspace exceeds the 16 MiB restore limit. Backup not written.');await native('backup',{text});say('Backup saved')}catch(e){say(e.message)}};
  $('#restore').onclick=async()=>{
   if(run)return say('Finish or stop the current request first.');
@@ -506,6 +516,6 @@ function settings(){
   catch(e){say(e instanceof SyntaxError?'Invalid JSON file':e.message)}
  };
  $('#clear').onclick=()=>{if(run)return say('Stop your current request first.');confirmAction('Erase local conversations, notes, tasks and crew settings? Provider keys and art style remain.',()=>{db.threads.forEach(t=>checkpointSignal(t,'end'));db=defaults();notice=''})};
- setupPicker();priceControls();careSettings();keyStatus();
+ setupPicker();priceControls();careSettings();connections();keyStatus();
 }
 load();

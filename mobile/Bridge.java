@@ -56,6 +56,7 @@ final class Bridge {
   }
   String fileId,export;
   final Dictation voice;
+  RouterLogin login;
   Bridge(Main a){app=a;voice=new Dictation(this);prefs=a.getSharedPreferences("providers",0);}
   void attach(WebView web){
     cancel();if(port!=null)port.close();
@@ -114,7 +115,14 @@ final class Bridge {
       catch(Exception ex){fileId=null;reply(id,"","File picker unavailable");}
       return;
     }
-    if(Provider.endpoint(p,false)==null){reply(id,"","Choose a provider");return;}
+    boolean local=p.equals("Ollama");
+    if(op.equals("routerCancel")){if(login!=null)login.cancel();reply(id,"","");return;}
+    if(op.equals("routerLogin")&&p.equals("OpenRouter")){
+      if(login!=null){reply(id,"","Sign-in already pending");return;}
+      login=new RouterLogin(this,id);
+      network.execute(login);return;
+    }
+    if(!local&&Provider.endpoint(p,false)==null){reply(id,"","Choose a provider");return;}
     if(op.equals("link")){
       boolean price="pricing".equals(q.optString("kind"));
       String address;
@@ -122,6 +130,7 @@ final class Bridge {
         case "Gemini": address=price?"https://ai.google.dev/gemini-api/docs/pricing":"https://aistudio.google.com/apikey";break;
         case "OpenAI": address=price?"https://developers.openai.com/api/docs/pricing/":"https://platform.openai.com/api-keys";break;
         case "Anthropic": address=price?"https://platform.claude.com/docs/en/about-claude/pricing":"https://platform.claude.com/settings/keys";break;
+        case "Groq": address=price?"https://groq.com/pricing":"https://console.groq.com/keys";break;
         case "OpenRouter": address=price?"https://openrouter.ai/models":"https://openrouter.ai/settings/keys";break;
         default: return;
       }
@@ -131,34 +140,38 @@ final class Bridge {
     }
     if(op.equals("status")){reply(id,prefs.contains(p)?"saved":"","");return;}
     if(op.equals("key")){
-      EditText field=new EditText(app);field.setHint("Paste your API key");field.setSingleLine();
-      field.setInputType(129);field.setImportantForAutofill(8);
-      AlertDialog d=new AlertDialog.Builder(app).setTitle(p+" API key")
-        .setMessage("Saved encrypted on this device. Requests to "+p+" may cost money.")
+      if("OpenRouter".equals(p)&&login!=null){reply(id,"","Cancel the pending sign-in first.");return;}
+      EditText field=new EditText(app);field.setHint(local?"https://pc.network.ts.net":"Paste your API key");field.setSingleLine();
+      field.setInputType(local?17:129);field.setImportantForAutofill(8);
+      if(local&&prefs.contains(p)){try{field.setText(key(p,null));}catch(Exception ignored){}}
+      AlertDialog d=new AlertDialog.Builder(app).setTitle(local?"Ollama · private Tailscale Serve":p+" API key")
+        .setMessage(local?"Enter your own PC HTTPS address only. Keep Funnel off. Restrict access to trusted devices and disable cloud on the PC. This server receives your prompts.":"Saved encrypted on this device. Requests to "+p+" may cost money.")
         .setView(field).setPositiveButton("Save",(dialog,which)->{
           String k=field.getText().toString().trim();field.setText("");
+          final String value=local?k.toLowerCase(java.util.Locale.ROOT).replaceFirst("/$",""):k;
+          if(local&&!Provider.tailnet(value)){reply(id,"","Use https://machine.network.ts.net without /api/tags");return;}
           if(k.isEmpty()){reply(id,"","Key was empty");return;}
-          io.execute(()->{try{reply(id,key(p,k),"");}catch(Exception e){reply(id,"","Could not save key");}});
+          io.execute(()->{try{reply(id,key(p,value),"");}catch(Exception e){reply(id,"","Could not save key");}});
         }).setNegativeButton("Cancel",(d1,w)->reply(id,"","Cancelled"))
         .setNeutralButton("Remove",(d2,w)->{prefs.edit().remove(p).apply();reply(id,"","");})
         .setOnCancelListener(d3->reply(id,"","Cancelled")).create();
       d.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);d.show();return;
     }
     if(op.equals("models")){
-      if(!prefs.contains(p)&&!"OpenRouter".equals(p)){reply(id,"","Save a key first or enter a model ID manually.");return;}
+      if(!prefs.contains(p)&&!"OpenRouter".equals(p)){reply(id,"",local?"Set your PC address first.":"Save a key first or enter a model ID manually.");return;}
       catalog.execute(()->{
         try{reply(id,Provider.models(p,"OpenRouter".equals(p)?"":key(p,null)),"");}
-        catch(Exception e){reply(id,"",e instanceof Failure?e.getMessage():"Could not list models. Enter the ID manually.");}
+        catch(Exception e){reply(id,"",e instanceof Failure?e.getMessage():local?"Cannot reach PC. Check Tailscale and Ollama.":"Could not list models. Enter the ID manually.");}
       });
       return;
     }
-    if(!op.equals("chat")||!prefs.contains(p)){reply(id,"","Add your "+p+" API key in Settings first.");return;}
+    if(!op.equals("chat")||!prefs.contains(p)){reply(id,"",local?"Set your PC address in Settings.":"Add your "+p+" API key in Settings first.");return;}
     if(active!=null){reply(id,"","A reply is already in progress.");return;}
     Chat task=new Chat(id);
     active=task;
     network.execute(()->{
       try{task.check();task.finish(Provider.chat(p,key(p,null),q,task),"");}
-      catch(Exception e){task.finish("",e instanceof Failure?e.getMessage():"Request failed. Check your connection, key and model.");}
+      catch(Exception e){task.finish("",e instanceof Failure?e.getMessage():local?"PC unavailable. Check Tailscale, Serve and Ollama. No cloud fallback.":"Request failed. Check your connection, key and model.");}
     });
   }
   void fileResult(int code,int result,Intent data){
@@ -191,5 +204,5 @@ final class Bridge {
       else reply(id,Provider.read(app.getContentResolver().openInputStream(uri),code==53?64000:16777216),"");
     }catch(Exception e){reply(id,"",e instanceof Failure?e.getMessage():"Could not open file");}});
   }
-  void close(){cancel();if(port!=null)port.close();port=null;io.shutdownNow();network.shutdownNow();catalog.shutdownNow();}
+  void close(){if(login!=null)login.cancel();cancel();if(port!=null)port.close();port=null;io.shutdownNow();network.shutdownNow();catalog.shutdownNow();}
 }

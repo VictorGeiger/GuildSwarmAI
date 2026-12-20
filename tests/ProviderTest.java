@@ -99,8 +99,13 @@ public class ProviderTest {
     expect(Provider.models("OpenAI","test").equals("[\"gpt-5\"]"));
     new Fixture(200,json,"{\"data\":[{\"id\":\"claude-sonnet\"}]}");
     expect(Provider.models("Anthropic","test").equals("[\"claude-sonnet\"]"));
-    new Fixture(200,json,"{\"data\":[{\"id\":\"model-a\",\"architecture\":{\"output_modalities\":[\"text\"]}},{\"id\":\"model-b\",\"architecture\":{\"output_modalities\":[\"video\"]}}]}");
-    expect(Provider.models("OpenRouter","").equals("[\"model-a\"]"));
+    new Fixture(200,json,"{\"data\":[{\"id\":\"model-a\",\"pricing\":{\"prompt\":\"0.000001\",\"completion\":\"0.000002\"},\"architecture\":{\"output_modalities\":[\"text\"]}},{\"id\":\"model-b\",\"architecture\":{\"output_modalities\":[\"video\"]}}]}");
+    JSONObject catalog=new JSONObject(Provider.models("OpenRouter",""));
+    expect(catalog.getJSONArray("ids").toString().equals("[\"model-a\"]"));
+    expect(catalog.getJSONObject("rates").getJSONArray("model-a").getDouble(1)==2);
+    Fixture probe=new Fixture(200,json,"{\"choices\":[{\"message\":{\"content\":\"OK\"}}]}");
+    expect("OK".equals(Provider.chat("OpenAI","test",new JSONObject(request).put("maxTokens",32),new Listener())));
+    expect(!new JSONObject(probe.sent.toString("UTF-8")).has("stream"));
     expect(queue.isEmpty());
     System.out.println("PASS "+checks+" provider checks");
   }

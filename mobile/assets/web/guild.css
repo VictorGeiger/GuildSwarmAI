@@ -1,0 +1,15 @@
+#welcome{position:fixed;top:56px;left:50%;transform:translateX(-50%);white-space:nowrap;z-index:15;background:#ffda8e;color:#341d23;box-shadow:0 3px 18px #140810aa;border:2px solid #573139;min-height:35px;font-size:12px;animation:fadeNews 6s forwards}
+@keyframes fadeNews{85%{opacity:1}100%{opacity:0;visibility:hidden}}
+#connections{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#connections small{padding:6px;background:#071d20;border-radius:7px;font-size:11px;color:#a3e2cd}
+#picks{display:flex;gap:6px}#picks label{flex:1;min-width:0}#picks select{font-size:13px}
+#care{padding-inline:0}#care .needs button{background:#24474a;font-size:12px}#bond{color:#ffbf89}
+#tavern{position:sticky;top:0;z-index:2;background:#251620;border:1px solid #996142;border-radius:14px;overflow:hidden;box-shadow:0 5px 13px #0005}
+#tavern summary{padding:7px 13px;color:#ffda88;cursor:pointer;font-weight:bold;letter-spacing:.4px}
+#scene{display:block;width:100%;image-rendering:pixelated;max-height:28vh;object-fit:contain}
+#fireside b{display:flex;align-items:center;gap:9px;color:#ffda98}
+#fireside article{background:linear-gradient(115deg,#38212b,#201b29);border-color:#704031;padding:11px 14px}
+#fireside p{margin:6px 0 0}#fireside .face{width:35px;height:35px;border:1px solid #d49a4a;border-radius:9px;image-rendering:pixelated;background:#1a1421}
+#actions:has(#music){display:flex;flex-wrap:wrap;justify-content:end}
+#actions:has(#music) button{padding-inline:6px;font-size:13px}
+@media(max-height:510px){#tavern{position:relative}#scene{max-height:110px}}

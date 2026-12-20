@@ -31,6 +31,7 @@ function mountMic(input){
   badge.textContent=system?'Listening · Android service':'Listening · on device';
   document.body.append(badge);
   const s=dictation={button:b,badge};
+  quietEffects();
   b.setAttribute('aria-pressed','true');b.setAttribute('aria-label','Pause dictation');
   voiceVolume(true);
   function partial(words){

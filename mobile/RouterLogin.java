@@ -1,0 +1,96 @@
+package io.github.victorgeiger.guildswarmai;
+
+import android.content.Intent;
+import android.net.Uri;
+import android.os.SystemClock;
+import android.util.Base64;
+import java.io.*;
+import java.net.*;
+import java.nio.charset.StandardCharsets;
+import java.security.*;
+import javax.net.ssl.HttpsURLConnection;
+import org.json.JSONObject;
+
+/** One browser authorisation, with a short-lived callback on the phone's loopback only. */
+final class RouterLogin implements Runnable {
+  final Bridge host;
+  final String request;
+  volatile ServerSocket server;
+  volatile boolean cancelled;
+  RouterLogin(Bridge b,String id){host=b;request=id;}
+  void cancel(){
+    cancelled=true;
+    try{if(server!=null)server.close();}catch(IOException ignored){}
+  }
+  static String encode(byte[] data){
+    return Base64.encodeToString(data,Base64.NO_WRAP|Base64.NO_PADDING|Base64.URL_SAFE);
+  }
+  static String nonce(){
+    byte[] data=new byte[32];new SecureRandom().nextBytes(data);return encode(data);
+  }
+  String callback(ServerSocket listener,String state)throws Exception{
+    long until=SystemClock.elapsedRealtime()+120000;
+    while(!cancelled&&SystemClock.elapsedRealtime()<until){
+      listener.setSoTimeout((int)Math.max(1,until-SystemClock.elapsedRealtime()));
+      try(Socket socket=listener.accept()){
+        socket.setSoTimeout(2000);
+        InputStream in=socket.getInputStream();
+        StringBuilder line=new StringBuilder();
+        for(int i=0;i<8192&&SystemClock.elapsedRealtime()<until;i++){
+          int ch=in.read();if(ch<0||ch==13||ch==10)break;line.append((char)ch);
+        }
+        String[] parts=line.toString().split(" ");
+        if(parts.length!=3||!"GET".equals(parts[0])||!parts[1].startsWith("/guild?"))continue;
+        Uri query=Uri.parse("http://localhost"+parts[1]);
+        if(!state.equals(query.getQueryParameter("state")))continue;
+        String code=query.getQueryParameter("code");
+        socket.getOutputStream().write(Bridge.rawBytes("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n\r\nReturn to GuildSwarmAI to check the connection."));
+        if(code==null||code.isEmpty())throw new IOException();
+        return code;
+      }catch(SocketTimeoutException ignored){}
+    }
+    throw new IOException();
+  }
+  String exchange(String code,String verifier)throws Exception{
+    HttpsURLConnection c=(HttpsURLConnection)new URL("https://openrouter.ai/api/v1/auth/keys").openConnection();
+    try{
+      c.setInstanceFollowRedirects(false);c.setConnectTimeout(8000);c.setReadTimeout(15000);
+      c.setRequestMethod("POST");c.setDoOutput(true);c.setRequestProperty("Content-Type","application/json");
+      byte[] payload=Bridge.rawBytes(new JSONObject().put("code",code).put("code_verifier",verifier).put("code_challenge_method","S256").toString());
+      c.setFixedLengthStreamingMode(payload.length);
+      try(OutputStream stream=c.getOutputStream()){stream.write(payload);}
+      if(c.getResponseCode()!=200)throw new IOException();
+      String key=new JSONObject(Provider.read(c.getInputStream(),65536)).getString("key");
+      if(!key.startsWith("sk-or-"))throw new IOException();
+      return key;
+    }finally{c.disconnect();}
+  }
+  public void run(){
+    String result=null;
+    try{
+      String verifier=nonce(),state=nonce();
+      String challenge=encode(MessageDigest.getInstance("SHA-256").digest(verifier.getBytes(StandardCharsets.US_ASCII)));
+      String code;
+      try(ServerSocket listener=new ServerSocket(0,4,InetAddress.getByName("127.0.0.1"))){
+        server=listener;
+        Uri url=Uri.parse("https://openrouter.ai/auth").buildUpon()
+          .appendQueryParameter("callback_url","http://localhost:"+listener.getLocalPort()+"/guild")
+          .appendQueryParameter("state",state).appendQueryParameter("key_label","GuildSwarmAI")
+          .appendQueryParameter("code_challenge",challenge).appendQueryParameter("code_challenge_method","S256").build();
+        host.app.runOnUiThread(()->{
+          if(!cancelled)try{host.app.startActivity(new Intent(Intent.ACTION_VIEW,url));}catch(Exception e){cancel();}
+        });
+        if(cancelled)throw new IOException();
+        code=callback(listener,state);
+      }
+      if(!cancelled)result=exchange(code,verifier);
+    }catch(Exception ignored){}
+    final String received=result;
+    host.app.runOnUiThread(()->{
+      host.login=null;
+      if(cancelled||received==null){host.reply(request,"",cancelled?"Sign-in cancelled":"Sign-in incomplete or expired. Retry or use a manual key.");return;}
+      try{host.reply(request,host.key("OpenRouter",received),"");}
+      catch(Exception e){host.reply(request,"","Could not save key.");}
+    });
+  }
+}

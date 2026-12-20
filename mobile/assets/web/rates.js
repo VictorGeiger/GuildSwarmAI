@@ -4,10 +4,11 @@ const prices={
  OpenAI:{'gpt-4o-mini':[.15,.6],'gpt-4.1-mini':[.4,1.6],'gpt-4.1':[2,8]},
  Anthropic:{'claude-haiku-4-5':[1,5],'claude-sonnet-4-5':[3,15],'claude-sonnet-4-6':[3,15],'claude-opus-4-5':[5,25]},
  Gemini:{'gemini-2.5-flash-lite':[.1,.4,true],'gemini-3.1-flash-lite':[.25,1.5,true],'gemini-2.5-flash':[.3,2.5,true]},
- OpenRouter:{}
+ Groq:{'openai/gpt-oss-20b':[.17,.36,true]},Ollama:{},OpenRouter:{}
 };
 let routerDate,testingModel=false;
 function priceInfo(provider,id,short=false){
+ if(provider==='Ollama')return 'Local PC · no API fee';
  const ref=prices[provider];
  const rate=Object.hasOwn(ref,id)?ref[id]:null;
  const cost=([a,b])=>2*a+b;
@@ -30,7 +31,7 @@ function priceControls(){
   revision++;
   result.textContent='';
   $('#price').textContent=priceInfo(p,input.value.trim());
-  $('#probeInfo').textContent=p+' · '+input.value.trim()+' · One “OK?” request, up to 32 output tokens. Uses quota and may cost money.';
+  $('#probeInfo').textContent=p+' · '+input.value.trim()+(p==='Ollama'?' · One local test, up to 32 tokens.':' · One “OK?” request, up to 32 output tokens. Uses quota and may cost money.');
  }
  input.addEventListener('input',update);
  $('#key').addEventListener('click',update);
@@ -43,7 +44,7 @@ function priceControls(){
   try{
    const reply=await native('chat',{provider:p,model,system:'Reply OK',messages:[{role:'user',content:'OK?'}],maxTokens:32});
    if(rev===revision)result.textContent=reply.trim()?'Connected · text received':'No text returned';
-  }catch(e){if(rev===revision)result.textContent=e.message}
+  }catch(e){if(rev===revision)result.textContent='Test failed · '+e.message}
   finally{testingModel=test.disabled=false}
  };
 }

@@ -4,7 +4,7 @@ const crew=Array.from({length:10},(_,i)=>({name:'Guest '+i,role:'Scout'}));
 async function test(){
  let now=0,serial=0,events=new Map(),calls=[],errors=[],blocked=false,failed=false;
  const env={document:{hidden:false,addEventListener(){}},view:'Lounge',run:null,db:{lounge:[],rules:'secret'},
-  save(){},say:s=>errors.push(s),uid:()=>String(++serial),resolveAgent:()=>({provider:'fake',model:'test'}),
+  save(){},say:s=>errors.push(s),uid:()=>String(++serial),loungeRoute:()=>({provider:'fake',model:'test'}),
   $:()=>({matches:()=>true}),Date:{now:()=>now},
   setTimeout(fn,n){events.set(++serial,{fn,t:now+n});return serial},clearTimeout(id){events.delete(id)},
   native:async(op,data)=>{if(op==='stop')return;calls.push(data);if(failed)throw Error('429');if(blocked)return new Promise(()=>{});return 'Hi'}

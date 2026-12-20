@@ -37,7 +37,20 @@ window.setProject=key=>{
  const saved=localStorage.getItem('guildswarmai.hall'+scope);
  select.selectedIndex=Math.max(0,styles.findIndex(s=>s[1]===saved));theme();
 };
+function visit(a){
+ const i=parent.careTarget?.(a.id)??-1;
+ if(i<0)return null;
+ const prop=props.find(p=>p.type===['desk','bed','hearth'][i]);
+ if(!prop)return null;
+ for(const offset of [48,-48]){
+  const goal={x:prop.x+offset,y:prop.y+8};
+  if(inside(goal)&&props.every(p=>Math.hypot(p.x-goal.x,p.y-goal.y)>39)){
+   a.visit={prop,i,goal};return goal;
+  }
+ }
+}
 function workstation(a){
+ a.visit=null;
  const desks=props.filter(p=>p.type==='desk');
  if(!desks.length)return home(a.index);
  const base=home(a.index);
@@ -82,7 +95,13 @@ function furniture(p){
  if(p===held){ellipse(0,0,42,17,null,clearSpot(p)?glow:'#ff6060',4);c.translate(0,-16)}
  if(type==='desk')sprite(kind==='spire'?2:kind==='forge'?14:6,0,7,s,s*.8);
  else if(type==='tree')sprite(kind==='spire'?6:kind==='forge'?15:7,0,10,s);
- else if(type==='lamp'){
+ else if(type==='bed'){
+  diamond(0,-7,42,23,oak,gold);diamond(0,-12,37,18,'#883454',gold);
+  diamond(-18,-19,14,7,'#ffe2b0',gold);
+ }else if(type==='hearth'){
+  diamond(0,-2,36,20,ink,gold);aura(0,-26,48,'#ff8634');
+  for(const i of [-1,1,0])diamond(i*9,-21,9,i?14:24,i?'#fa6a24':'#ffde63',gold);
+ }else if(type==='lamp'){
   diamond(0,0,24,12,oak,gold);line([0,0,0,-52],gold,5);
   aura(0,-54,43);diamond(0,-54,13,22,glow,gold);diamond(0,-54,5,13,'#fff6dc');
  }else{
@@ -98,10 +117,11 @@ function furnish(){
  $('#expand').textContent=wide?'Expanded ✓':'Expand floor';
  $('#expand').disabled=wide;
  const labels=kind==='forest'?['Firefly lamp','Bloom bed']:kind==='forge'?['Brazier','Ember altar']:['Star lamp','Crystal altar'];
+ labels.push('Rest bed','Hearth');
  $('#choices').innerHTML=labels.map((s,i)=>'<button data-add="'+i+'">＋ '+s+'</button>').join('')+'<button id="undo">Remove last extra</button>';
  for(const b of panel.querySelectorAll('[data-add]'))b.onclick=()=>{
   for(let y=0;y<300;y+=62)for(let sign of [1,-1])for(let x=-240;x<=240;x+=60){
-   const p={type:b.dataset.add==='0'?'lamp':'altar',x,y:y*sign,size:66,extra:true};
+   const p={type:['lamp','altar','bed','hearth'][b.dataset.add],x,y:y*sign,size:66,extra:true};
    if(clearSpot(p)){props.push(p);storeLayout();panel.close();return}
   }
   $('#tip').textContent='Make more space first.';
@@ -298,12 +318,17 @@ function loop(now){
   if(a===held)continue;
   if(!a.goal&&!jobs.has(a.id)&&!reduced.matches&&(a.wait-=dt)<=0){
    const p=home(a.index);a.place=(a.place+1)%3;
-   a.goal=a.place===1?{x:p.x*.42,y:p.y*.6}:a.place===2?{x:p.x*1.15,y:p.y*.18}:p;
+   a.visit=null;a.goal=visit(a)??(a.place===1?{x:p.x*.42,y:p.y*.6}:a.place===2?{x:p.x*1.15,y:p.y*.18}:p);
   }
   if(a.goal&&(!inside(a.goal)||props.some(o=>Math.hypot(o.x-a.goal.x,o.y-a.goal.y)<38)))a.goal=null;
   if(a.goal){
    const vx=a.goal.x-a.x,vy=a.goal.y-a.y,d=Math.hypot(vx,vy),step=dt*(jobs.has(a.id)?140:42);
-   if(d<=step||reduced.matches){Object.assign(a,a.goal);a.goal=null;a.wait=3+rand(a.index+time)*5}
+   if(d<=step||reduced.matches){Object.assign(a,a.goal);
+    const v=a.visit;a.visit=null;
+    if(v&&v.goal===a.goal&&!jobs.has(a.id)&&props.includes(v.prop)&&Math.hypot(a.x-v.prop.x,a.y-v.prop.y)<55&&parent.recover?.(a.id,v.i)){
+     a.status=['Snack','Nap','By the fire'][v.i];a.until=time+2;
+    }
+    a.goal=null;a.wait=3+rand(a.index+time)*5}
    else{
     const heading=Math.atan2(vy,vx);
     const next=[0,.55,-.55,1,-1,1.54,-1.54].map(turn=>({x:a.x+step*Math.cos(heading+turn),y:a.y+step*Math.sin(heading+turn)})).find(p=>inside(p)&&props.every(o=>Math.hypot(o.x-p.x,o.y-p.y)>37));

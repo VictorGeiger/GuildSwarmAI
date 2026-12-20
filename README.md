@@ -2,7 +2,7 @@
 
 A personal AI crew for Android. Pick an agent to work with, or build a workflow, compare independent recommendations or audit an answer. See who is working in the Guild Hall and keep your notes and tasks on your own phone.
 
-**0.4.0 • Android 9 and later • Bring your own API key**
+**0.5.0 • Android 9 and later • Bring your own API key**
 
 ## Using the app
 

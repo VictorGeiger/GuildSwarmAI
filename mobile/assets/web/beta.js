@@ -59,13 +59,16 @@ function confirmAction(text,fn){
 function field(name,title,value='',long=false){
  return '<label>'+title+(long?'<textarea rows="5" maxlength="64000" name="'+name+'">'+escapeHTML(value)+'</textarea>':'<input required maxlength="160" name="'+name+'" value="'+escapeHTML(value)+'">')+'</label>';
 }
-const tabs=[['Station','✦'],['Chat','◌'],['Crew','♙'],['Tasks','✓'],['Notes','▤']];
+const tabs=[['Station','✦'],['Chat','◌'],['Crew','♙'],['Tasks','✓'],['Notes','▤'],['Lounge','☕']];
 $('nav').innerHTML=tabs.map(([name,icon])=>'<button data-view="'+name+'"><span>'+icon+'</span>'+name+'</button>').join('');
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.view)};
 $('#settings').onclick=()=>go('Settings');
-function go(next){view=next;render();main.scrollTop=0}
+$('#project').onclick=projectMenu;
+function go(next){if(social&&next!=='Lounge')stopSocial();view=next;render();main.scrollTop=0}
 window.mobileBack=()=>{if(modal.open){modal.close();return true}if(view!=='Station'){go('Station');return true}return false};
 function render(){
+ $('#project').textContent=initWorkspace(db).project+' ▾';
+ $('#project').disabled=!!run||!!social;
  room?.contentWindow?.setActive?.(view==='Station');
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
  $('#settings').classList.toggle('active',view==='Settings');
@@ -78,12 +81,12 @@ function render(){
  main.hidden=false;
  if(view==='Chat')return chat();
  main.innerHTML='<section><div class="bar"><h1>'+view+'</h1><div id="actions"></div></div><div id="content"></div></section>';
- if(view==='Settings')settings();else if(view==='Crew')crew();else library(view==='Tasks');
+ if(view==='Lounge')return breakRoom();if(view==='Settings')settings();else if(view==='Crew')crew();else library(view==='Tasks');
 }
 function syncHall(){
  const hall=room?.contentWindow;
  if(!hall?.setCrew)return;
- hall.setCrew(db.crew.map(({id,name})=>({id,name})));
+ hall.setCrew(db.crew.map(({id,name,avatar})=>({id,name,avatar})));
  for(const t of db.threads){
   if(t.checkpoint&&run?.thread!==t.id)checkpointSignal(t,t.checkpoint.reason==='Approval needed'?'approval':'pause');
  }
@@ -95,18 +98,18 @@ function signal(type,r,reason){
 function newChat(id,text=''){
  if(run)return say('Finish or stop the current request first.');
  if(db.draft.trim()){db.notes.unshift({id:uid(),title:'Unsent draft',text:db.draft});say('Previous draft saved in Notes.')}
- db.current='';db.agent=id;db.draft=text;notice='';save();go('Chat');
+ delete db.image;db.current='';db.agent=id;db.draft=text;notice='';save();go('Chat');
 }
 function history(){
  sheet('Conversations','<input id="search" placeholder="Search chats"><div id="results"></div>');
  function results(){
   const term=$('#search').value.toLowerCase();
-  $('#results').innerHTML=db.threads.filter(t=>(t.title+' '+t.messages.map(m=>m.text).join(' ')).toLowerCase().includes(term)).map(t=>'<div class="card"><button type="button" data-open="'+t.id+'">'+escapeHTML(t.title)+'</button><div class="row"><small class="fill">'+t.messages.length+' messages'+(t.checkpoint?' · Paused':'')+'</small><button type="button" data-rename="'+t.id+'">Rename</button><button class="warn" type="button" data-del="'+t.id+'">Delete</button></div></div>').join('')||'<p>No conversations found.</p>';
+  $('#results').innerHTML=db.threads.filter(t=>(t.title+' '+t.messages.map(m=>m.text).join(' ')).toLowerCase().includes(term)).map(t=>'<div class="card"><button type="button" data-open="'+t.id+'">'+escapeHTML(t.title)+'</button><small>'+escapeHTML(chatPeople(t))+'</small><div class="row"><small class="fill">'+t.messages.length+' messages'+(t.checkpoint?' · Paused':'')+'</small><button type="button" data-rename="'+t.id+'">Rename</button><button class="warn" type="button" data-del="'+t.id+'">Delete</button></div></div>').join('')||'<p>No conversations found.</p>';
  }
  results();$('#search').oninput=results;
  $('#results').onclick=e=>{
   const d=e.target.dataset;
-  if(d.open){if(db.draft.trim()){db.notes.unshift({id:uid(),title:'Unsent draft',text:db.draft});say('Previous draft saved in Notes.')}db.current=d.open;db.agent=thread().agent||'agent';db.draft='';notice='';save();modal.close();render()}
+  if(d.open){if(db.draft.trim()){db.notes.unshift({id:uid(),title:'Unsent draft',text:db.draft});say('Previous draft saved in Notes.')}delete db.image;db.current=d.open;db.agent=thread().agent||'agent';db.draft='';notice='';save();modal.close();render()}
   if(d.rename){const t=db.threads.find(t=>t.id===d.rename);modal.close();sheet('Rename chat',field('title','Title',t.title),f=>t.title=f.get('title'))}
   if(d.del){if(run?.thread===d.del)return;modal.close();confirmAction('Delete this conversation?',()=>{checkpointSignal(db.threads.find(t=>t.id===d.del),'end');db.threads=db.threads.filter(t=>t.id!==d.del);if(db.current===d.del)db.current=''})}
  };
@@ -132,12 +135,12 @@ function chat(){
  main.innerHTML='<section id="chat"><div class="row"><select aria-label="Active agent" id="who">'+options(teams(),db.agent)+'</select><button id="history">History</button><button class="sub" id="new">New</button></div>'+
  '<div id="modeRow"><button id="flowLink">✦ '+escapeHTML(modeName(db.agent)+(db.agent==='team'||db.agent==='council'?' · '+activeWorkflow().name:'')+(db.economy?' · Economy':''))+' ›</button><button id="limits">Controls</button></div>'+
  '<div id="log">'+(!items.length?'<div class="empty"><img src="sigil.svg" width="50" alt=""><h2>What are we working on?</h2><p class="muted">'+escapeHTML(modeHelp(db.agent))+'</p><button hidden id="connect" class="sub">Set up AI</button></div>':'')+
- items.map((m,i)=>'<article class="'+(m.user?'mine':'')+'"><div class="bar"><small>'+escapeHTML(m.user?'You':m.name)+'</small><div><button data-copy="'+i+'">Copy</button><button data-pin="'+i+'">Note</button><button data-task="'+i+'">Task</button></div></div>'+
+ items.map((m,i)=>'<article class="'+(m.user?'mine':'')+'"><div class="bar"><small>'+escapeHTML(m.user?'You':m.name)+'</small><div><button data-file="'+i+'">File</button><button data-copy="'+i+'">Copy</button><button data-pin="'+i+'">Note</button><button data-task="'+i+'">Task</button></div></div>'+
   (m.user&&m.usage?'<small class="meta">'+escapeHTML(m.usage)+'</small>':m.stage?'<small class="meta">'+escapeHTML(m.stage+' · '+m.provider+' / '+m.model)+'</small>':'')+
-  '<div class="text">'+(m.user?escapeHTML(m.text):window.renderReply(m.text))+'</div></article>').join('')+
+  picture(m.image)+(m.changes||[]).map(x=>'<small>Approved · '+escapeHTML(x)+'</small>').join('')+'<div class="text">'+(m.user?escapeHTML(m.text):window.renderReply(m.text))+'</div></article>').join('')+
  (notice?'<p class="warn">'+escapeHTML(notice)+'</p>':'')+(items.length&&items.at(-1).user&&!run&&!t.checkpoint?'<button class="sub" id="retry">Retry last request</button>':'')+pendingMarkup(t)+'</div>'+
  '<small id="state" role="status">'+escapeHTML(run?run.status:db.provider+' · '+db.models[db.provider])+'</small>'+
- '<div class="row" id="compose"><button class="sub" id="attach" aria-label="Attach text">＋</button><textarea rows="1" maxlength="64000" id="prompt" placeholder="Message your crew">'+escapeHTML(db.draft)+'</textarea><button class="primary" id="send">'+(run?'Stop':'Send')+'</button></div></section>';
+ '<div class="row" id="compose"><button id="photo" aria-label="Attach or remove photo" class="sub">'+(db.image?picture(db.image)+' ×':'▧')+'</button><button class="sub" id="attach" aria-label="Attach text">＋</button><textarea rows="1" maxlength="64000" id="prompt" placeholder="Message your crew">'+escapeHTML(db.draft)+'</textarea><button class="primary" id="send">'+(run?'Stop':'Send')+'</button></div></section>';
  $('#log').scrollTop=$('#log').scrollHeight;
  requestAnimationFrame(scrollLatest);
  $('#who').disabled=!!run||!!t?.checkpoint;
@@ -154,10 +157,18 @@ function chat(){
  $('#send').onclick=()=>run?stop():send(false);
  
  if($('#retry'))$('#retry').onclick=()=>send(true);
+ $('#photo').disabled=!!run||!!t?.checkpoint;
+ $('#photo').onclick=async()=>{
+ if(db.image){delete db.image;save();render();return}
+ const w=db,id=db.current;
+ try{const img=await native('image');if(w!==db||id!==db.current||run)return;
+ if(!validImage(img))throw Error('Choose a smaller image');
+ db.image=img;save();render();say('Photo will go to all selected models. Tap thumbnail to remove.')}
+ catch(e){say(e.message)}};
  $('#attach').onclick=async()=>{try{const text=await native('attach');if(db.draft.length+text.length>63960)throw Error('Text too long');db.draft+='\n\nAttached text:\n'+text;save();render();say('Review the text before sending.')}catch(e){say(e.message)}};
  $('#log').onclick=async e=>{
   const d=e.target.dataset;
-  if(d.copy!==undefined){try{await navigator.clipboard.writeText(items[d.copy].text);say('Copied')}catch{say('Long press the text to copy.')}}
+  if(d.file!==undefined)saveFile(items[d.file].text);if(d.copy!==undefined){try{await navigator.clipboard.writeText(items[d.copy].text);say('Copied')}catch{say('Long press the text to copy.')}}
   if(d.pin!==undefined||d.task!==undefined){const task=d.task!==undefined,m=items[d.task??d.pin];entry(task,{title:m.text.slice(0,52),text:m.text,agent:db.agent})}
  };
 }
@@ -197,7 +208,7 @@ function drawStream(r){
  if(follow)scrollLatest();
 }
 const modeName=mode=>({team:'Team',council:'Council',audit:'Audit'})[mode]||'Solo';
-const capabilities='GuildSwarmAI 0.4.0 stores chats, drafts, notes, tasks and crew locally. You have no filesystem, script execution, browsing, remote control, access to other threads or ability to take device actions. You can only read supplied messages and reply in text. Never claim to have run code, contacted other agents or saved files. The user is the requester. Speak only for yourself. Mark new scope as proposed, never approved. If a decision is needed before work can continue, begin with [APPROVAL_REQUIRED] and ask the question.';
+const capabilities='GuildSwarmAI 0.5.0 stores chats, drafts, notes, tasks and crew locally. You have no filesystem, script execution, browsing, remote control, access to other threads or ability to take device actions. You can only read supplied messages and reply in text. Never claim to have run code, contacted other agents or saved files. The user is the requester. Speak only for yourself. Mark new scope as proposed, never approved. If a decision is needed before work can continue, begin with [APPROVAL_REQUIRED] and ask the question.';
 function stages(mode){
  if(mode==='team')return activeWorkflow().steps.map(({agent,instruction})=>({agent,instruction}));
  if(mode==='audit')return [{agent:'forge',instruction:'Independently audit the latest answer against the original brief. Separate facts from assumptions, recompute examples, test edge cases and flag scope drift, missing evidence and unrun tests. Give a verdict and corrections, not a rewrite.'}];
@@ -213,7 +224,7 @@ function planFor(mode,steps=stages(mode)){
  return steps.map(step=>{
   const a=db.crew.find(a=>a.id===step.agent);
   if(!a)throw Error('A workflow agent is missing. Edit the workflow.');
-  return {a:{...a},instruction:step.instruction,...resolveAgent(a)};
+  return {a:{...a},instruction:step.instruction,...resolveAgent(a),...(step.override?{model:step.override,effort:''}:{})};
  });
 }
 function createCheckpoint(mode,brief){
@@ -265,15 +276,21 @@ function showPlan(request){
   cp.mode==='audit'?'Review the latest completed answer and its original request.':
   multi?'Each stage receives the brief and earlier results.':'The provider receives recent chat history.';
  const route=rest.map(({a,provider,model,instruction},i)=>
-  '<li><b>'+escapeHTML(a.name+' · '+a.role)+'</b><small>'+escapeHTML(provider+' / '+model)+'</small><p>'+escapeHTML(instruction||a.prompt)+'</p></li>').join('');
+  '<li><b>'+escapeHTML(a.name+' · '+a.role)+'</b><small>'+escapeHTML(provider+' / '+model)+'</small><p>'+escapeHTML(instruction||a.prompt)+'</p><small>'+advice(model,a.role+' '+instruction+' '+request.prompt)+'</small><label>Model for this step<input required maxlength="180" pattern="[^ ]+" name="route'+(cp.next+i)+'" value="'+escapeHTML(model)+'"></label></li>').join('');
  sheet(title,
   '<p class="muted">'+modeHelp+' Each selected provider receives its agent instructions, shared context and relevant conversation. API charges may apply.</p>'+
   '<ol id="route" start="'+(cp.next+1)+'">'+route+'</ol>'+
   (multi?'<label>Delegation<select id="delegation" name="delegation">'+options([['manual','Manual · approve this plan'],['supervised','Supervised · approve each step']],cp.supervised?'supervised':'manual')+'</select></label>':'')+
   '<label class="choice"><input id="economy" name="economy" type="checkbox" '+(cp.economy?'checked':'')+'>Economy · 512 tokens per reply</label>'+
   (rest.length>1?'<label class="choice"><input id="singleStage" name="singleStage" type="checkbox">Test one step and pause</label>':'')+
+  (resuming?field('revision','Next step instructions',rest[0].instruction,true)+field('note','Approve with changes · optional',db.draft,true)+'<label class="choice"><input name="all" type="checkbox">Apply note to all remaining steps</label>':'')+
   '<p id="estimate" aria-live="polite"></p>',f=>{
    if(run||db.current!==request.thread)return false;
+   const before=cp.steps.map(x=>x.instruction);
+   const trial=structuredClone(cp);
+   if(!adjustment(trial,plan,f)){say('Shorten instructions to 4000 characters');return false}
+   cp.steps=trial.steps;
+   request.change=cp.steps.flatMap((x,i)=>x.instruction===before[i]?[]:['Step '+(i+1)+' · '+x.instruction]).join(' / ');
    if(multi)db.supervised=cp.supervised=f.get('delegation')==='supervised';
    db.economy=cp.economy=f.has('economy');
    request.single=f.has('singleStage');
@@ -298,7 +315,7 @@ function send(retry=false,resuming=false){
  const mode=cp.mode,plan=planFor(mode,cp.steps);
  if(mode==='council'&&plan.length<3)return say('Council needs two independent voices and a chair. Choose three different agents in the workflow.');
  if(plan.slice(cp.next).some(x=>!x.model))return say('Choose a model in Settings or Crew.');
- const request={cp,plan,thread:db.current,prompt,retry,resuming,context:db.context};
+ const request={cp,plan,thread:db.current,prompt,retry,resuming,context:[db.context,db.rules,db.share&&db.memory].filter(Boolean).join("\n")};
  const crossProvider=previous.slice(-20).some(m=>!m.user&&m.provider!==plan[0].provider);
  if(resuming||modeName(mode)!=='Solo'||crossProvider)return showPlan(request);
  execute(request);
@@ -324,7 +341,7 @@ function turnMessages(t,cp,i){
  }
  return messages;
 }
-async function execute({cp,plan,thread:original,prompt,retry,resuming,context,single}){
+async function execute({cp,plan,thread:original,prompt,retry,resuming,context,single,change}){
  if(run)return;
  const r=run={thread:original,actor:plan[cp.next].a.id,call:uid(),partial:'',status:'Checking provider keys…'};
  notice='';if(view==='Chat')render();
@@ -338,12 +355,14 @@ async function execute({cp,plan,thread:original,prompt,retry,resuming,context,si
   }
   if(db.current!==original||view!=='Chat'||(!resuming&&(db.agent!==cp.mode||(!retry&&db.draft.trim()!==prompt))))return;
   if(!t){t={id:uid(),title:prompt.slice(0,55),messages:[]};db.current=t.id;db.threads.unshift(t)}
-  if(!resuming&&!retry){t.messages.push({user:true,text:prompt});db.draft=''}
+  if(!resuming&&!retry){t.messages.push({user:true,text:prompt,image:db.image,mode:modeName(cp.mode)});delete db.image;db.draft=''}
   if(resuming)checkpointSignal(t,'end');
+  if(change){(t.messages[cp.brief].changes??=[]).push(change);db.draft=''}
   t.agent=cp.mode;t.checkpoint=cp;r.thread=t.id;r.started=true;
   for(let i=cp.next;i<end;i++){
    const {a,provider,model,effort,instruction}=plan[i];
    const messages=turnMessages(t,cp,i);
+   addVision(messages,t.messages[cp.brief].image,provider);
    const mode=modeName(cp.mode);
    const role=mode+' · '+(i+1)+'/'+plan.length+' · '+a.name;
    const system=['You are '+a.name+', '+a.role+'.',a.personality,a.prompt,context,capabilities,
@@ -415,7 +434,13 @@ async function keyStatus(){
  if($('#key')&&db.provider===p)$('#key').textContent=status?'Manage saved key':'Add API key';
  }catch{if($('#key'))$('#key').textContent='Add API key'}
 }
-function validate(v){
+function validate(v,nested=false){
+ if(v?.others!==undefined){
+ if(nested||!Array.isArray(v.others))throw Error('Invalid projects');
+ v.others.forEach(o=>validate(o,true));
+ }
+ for(const key of ['files','templates','lounge'])if(v?.[key]!==undefined&&(!Array.isArray(v[key])||v[key].some(x=>!x||typeof x!=='object'||(key!=='templates'&&typeof x.text!=='string'))))throw Error('Invalid project data');
+
  if(!v||typeof v.provider!=='string'||!['guildswarmai-1','starnet-mobile-2'].includes(v.format)||!Object.hasOwn(providers,v.provider)||!v.models)throw Error('Choose a GuildSwarmAI backup.');
  const string=s=>typeof s==='string',id=s=>string(s)&&/^[a-zA-Z0-9-]{1,64}$/.test(s);
  if(![v.tasks,v.notes,v.crew,v.threads].every(a=>Array.isArray(a)&&a.every(x=>x&&id(x.id))&&new Set(a.map(x=>x.id)).size===a.length)||
@@ -423,7 +448,7 @@ function validate(v){
  !Array.isArray(v.team)||v.team.length!==3||!v.team.every(id=>v.crew.some(a=>a.id===id))||
  !roster.every(a=>v.crew.some(x=>a.id===x.id))||!v.crew.every(x=>[x.name,x.role,x.prompt].every(string))||
  ![...v.tasks,...v.notes].every(x=>string(x.title)&&string(x.text))||
- !v.threads.every(t=>string(t.title)&&Array.isArray(t.messages)&&t.messages.every(m=>string(m.text)&&(m.user===true||string(m.name)))))throw Error('Incomplete backup. No changes made.');
+ !v.threads.every(t=>string(t.title)&&Array.isArray(t.messages)&&t.messages.every(m=>string(m.text)&&(!m.changes||Array.isArray(m.changes))&&(m.user===true||string(m.name)))))throw Error('Incomplete backup. No changes made.');
  const special=['team','council','audit'],known=x=>v.crew.some(a=>a.id===x);
  const validAgent=x=>special.includes(x)||known(x);
  const validSteps=a=>Array.isArray(a)&&a.length>=1&&a.length<=24&&a.every(s=>s&&known(s.agent)&&string(s.instruction)&&s.instruction.length<=4000);
@@ -454,7 +479,7 @@ function settings(){
  '<p class="muted">Use an API key with access to the selected model. Each send shares your agent instructions, shared context and up to 20 recent messages with the active agent’s provider, which can override this default. API charges may apply.</p></div>'+
  '<div class="card"><h2>Shared context</h2><label>Included in every request<textarea id="context" rows="4" maxlength="12000" placeholder="Your goals, preferences or project context">'+escapeHTML(db.context)+'</textarea></label></div>'+
  '<div class="card"><h2>Local data</h2><p class="muted">Chats, drafts, crew, notes and tasks are saved on this device. Backup files contain readable text. API keys are excluded.</p><div class="row wrap"><button id="backup" class="sub">Export backup</button><button id="restore" class="sub">Restore</button><button id="clear" class="warn">Clear workspace</button></div></div>'+
- '<small>GuildSwarmAI · 0.4.0</small><details class="card"><summary>What can it do?</summary><p>Browse models, personalise and reorder your crew, choose a provider per agent and adjust reasoning on supported models. Chat streams text where supported. Stop retains text already received.</p><p>Team runs your saved workflow. Council gathers independent opinions for the last agent to compare. Audit reviews the latest answer. Each step can send earlier replies to a different provider. Agents cannot execute code or control your phone.</p><p>Moving from a previous app? Restore a trusted JSON backup here and enter provider keys again. Choose your Station style separately.</p></details>';
+ '<small>GuildSwarmAI · 0.5.0</small><details class="card"><summary>What can it do?</summary><p>Browse models, personalise and reorder your crew, choose a provider per agent and adjust reasoning on supported models. Chat streams text where supported. Stop retains text already received.</p><p>Team runs your saved workflow. Council gathers independent opinions for the last agent to compare. Audit reviews the latest answer. Each step can send earlier replies to a different provider. Agents cannot execute code or control your phone.</p><p>Moving from a previous app? Restore a trusted JSON backup here and enter provider keys again. Choose your Station style separately.</p></details>';
  function resetInherited(){
   for(const a of db.crew)if(!a.provider&&!resolveAgent(a).effort){a.effort='';a.effortModel=''}
  }
@@ -466,7 +491,7 @@ function settings(){
  $('#backup').onclick=async()=>{try{const text=JSON.stringify(db);if(new Blob([text]).size>16777216)throw Error('Workspace exceeds the 16 MiB restore limit. Backup not written.');await native('backup',{text});say('Backup saved')}catch(e){say(e.message)}};
  $('#restore').onclick=async()=>{
   if(run)return say('Finish or stop the current request first.');
-  try{const v=validate(JSON.parse(await native('restore')));confirmAction('Replace this workspace with '+v.threads.length+' chats, '+v.tasks.length+' tasks and '+v.notes.length+' notes? Restored instructions will be included in future requests. Only restore trusted files.',()=>{db.threads.forEach(t=>checkpointSignal(t,'end'));db=v;notice='';save(()=>say('Backup restored'))})}
+  try{const v=validate(JSON.parse(await native('restore')));confirmAction('Replace all projects with this backup? Active project contains '+v.threads.length+' chats, '+v.tasks.length+' tasks and '+v.notes.length+' notes? Restored instructions will be included in future requests. Only restore trusted files.',()=>{db.threads.forEach(t=>checkpointSignal(t,'end'));db=v;notice='';save(()=>say('Backup restored'))})}
   catch(e){say(e instanceof SyntaxError?'Invalid JSON file':e.message)}
  };
  $('#clear').onclick=()=>{if(run)return say('Stop your current request first.');confirmAction('Erase local conversations, notes, tasks and crew settings? Provider keys and art style remain.',()=>{db.threads.forEach(t=>checkpointSignal(t,'end'));db=defaults();notice=''})};

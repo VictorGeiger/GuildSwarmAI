@@ -22,3 +22,8 @@ aside{position:absolute;inset:42% 0 auto;text-align:center}
 @media(max-height:220px),(max-width:360px){nav{gap:0;padding:4px}nav button,select{height:36px;font-size:13px}button{width:34px}label{padding:0}label span{display:none}}
 @media(max-width:410px){nav label span{display:none}nav select{font-size:13px}nav div{gap:3px}}
 @media(max-width:360px){nav select{font-size:12px}nav div{gap:1px}}
+#decor{position:absolute;bottom:8px;right:8px;height:36px;font-size:12px;padding:0 12px;border:1px solid #ffda8960}
+dialog{max-width:min(85vw,360px);background:#11292c;color:#ffedcd;border-radius:18px;border:1px solid #a18a52;padding:18px}
+dialog::backdrop{background:#020913aa}
+dialog button{margin:3px;padding:0 12px}
+#choices button,#done{color:#162c2d;background:#ffd889}

@@ -97,13 +97,14 @@ final class Bridge {
   void receive(JSONObject q)throws Exception{
     String id=q.getString("id"),op=q.getString("op"),p=q.optString("provider");
     if(op.equals("stop")){cancel();reply(id,"","");return;}
-    if(op.equals("backup")||op.equals("restore")||op.equals("attach")){
+    boolean photo=op.equals("image"),doc=op.equals("document");
+    if(photo||doc||op.equals("backup")||op.equals("restore")||op.equals("attach")){
       if(fileId!=null){reply(id,"","File picker busy");return;}
-      fileId=id;export=q.optString("text");boolean save=op.equals("backup");
+      fileId=id;export=q.optString("text");boolean save=doc||op.equals("backup");
       Intent i=new Intent(save?Intent.ACTION_CREATE_DOCUMENT:Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE);
-      i.setType(op.equals("attach")?"text/*":"application/json");
-      if(save)i.putExtra(Intent.EXTRA_TITLE,"GuildSwarmAI-backup.json");
-      try{app.startActivityForResult(i,save?51:op.equals("attach")?53:52);}
+      i.setType(photo?"image/*":doc?"text/plain":op.equals("attach")?"text/*":"application/json");
+      if(save)i.putExtra(Intent.EXTRA_TITLE,doc?"GuildSwarmAI-deliverable.txt":"GuildSwarmAI-backup.json");
+      try{app.startActivityForResult(i,save?51:photo?54:op.equals("attach")?53:52);}
       catch(Exception ex){fileId=null;reply(id,"","File picker unavailable");}
       return;
     }
@@ -148,6 +149,25 @@ final class Bridge {
     if(!"content".equals(uri.getScheme())){reply(id,"","Unsupported file");return;}
     io.execute(()->{try{
       if(code==51){try(OutputStream o=app.getContentResolver().openOutputStream(uri,"wt")){o.write(rawBytes(payload));}reply(id,"ok","");}
+      else if(code==54){
+        android.graphics.BitmapFactory.Options opts=new android.graphics.BitmapFactory.Options();
+        opts.inJustDecodeBounds=true;
+        try(InputStream stream=app.getContentResolver().openInputStream(uri)){
+          android.graphics.BitmapFactory.decodeStream(stream,null,opts);
+        }
+        if(opts.outWidth<=0||opts.outHeight<=0)throw new Failure("Unsupported image");
+        opts.inJustDecodeBounds=false;opts.inSampleSize=1;
+        while(Math.max(opts.outWidth,opts.outHeight)/opts.inSampleSize>1280)opts.inSampleSize*=2;
+        try(InputStream stream=app.getContentResolver().openInputStream(uri)){
+          android.graphics.Bitmap bitmap=android.graphics.BitmapFactory.decodeStream(stream,null,opts);
+          if(bitmap==null)throw new Failure("Image unavailable");
+          ByteArrayOutputStream bytes=new ByteArrayOutputStream();
+          try{if(!bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG,83,bytes))throw new Failure("Image conversion failed");}
+          finally{bitmap.recycle();}
+          if(bytes.size()>890000)throw new Failure("Choose a smaller image");
+          reply(id,"data:image/jpeg;base64,"+Base64.encodeToString(bytes.toByteArray(),Base64.NO_WRAP),"");
+        }
+      }
       else reply(id,Provider.read(app.getContentResolver().openInputStream(uri),code==53?64000:16777216),"");
     }catch(Exception e){reply(id,"",e instanceof Failure?e.getMessage():"Could not open file");}});
   }

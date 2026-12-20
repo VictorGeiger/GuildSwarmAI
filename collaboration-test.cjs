@@ -37,7 +37,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  await tab('Crew');await click('#activeFlow');await p.fill('#workflowName','Research');
  await click('[data-repeat="1"]');await click('[data-raise="2"]');await click('[data-delete="1"]');
  await click('#stepAdd');await p.locator('[name=step]').last().selectOption('forge');
- await click('[data-raise="3"]');await submit();await p.reload();await p.waitForSelector('#space');
+ await click('[data-raise="3"]');await submit();await p.evaluate(()=>new Promise((resolve,reject)=>{
+  const check=conn.transaction('state').objectStore('state').get('data');
+  check.onsuccess=()=>JSON.stringify(check.result)===JSON.stringify(db)?resolve():reject(Error('Workspace save mismatch'));
+  check.onerror=()=>reject(check.error);
+ }));await p.reload();await p.waitForSelector('#space');
  assert.deepEqual(await p.evaluate(()=>activeWorkflow().steps.map(x=>x.agent)),['scout','quill','forge','agent']);
  assert.deepEqual(await p.evaluate(()=>{const w=activeWorkflow();w.steps.push({...w.steps[0]});try{return stages('council').map(s=>s.agent)}finally{w.steps.pop()}}),['quill','forge','agent','scout']);
  await start('team','Do not dispatch');await click('#cancel');assert.equal(await p.evaluate(()=>chats.length),0);
@@ -49,7 +53,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  for(let i=1;i<=3;i++)assert(JSON.stringify(q[3]).includes('unique-answer-'+i));
  await start('team','Recover');await p.evaluate(()=>window.failAt=6);await submit();
  await p.waitForSelector('#resume');assert.equal(await p.evaluate(()=>chats.length),6);
- await p.reload();await p.waitForSelector('#resume');await click('#resume');await submit();
+ await p.evaluate(()=>new Promise((resolve,reject)=>{
+  const check=conn.transaction('state').objectStore('state').get('data');
+  check.onsuccess=()=>JSON.stringify(check.result)===JSON.stringify(db)?resolve():reject(Error('Workspace save mismatch'));
+  check.onerror=()=>reject(check.error);
+ }));await p.reload();await p.waitForSelector('#resume');await click('#resume');await submit();
  await p.waitForFunction(()=>chats.length===3&&!run);
  assert.equal(await p.evaluate(()=>chats[0].model),'beta');
  await start('audit','Check maths');await submit();await p.waitForFunction(()=>chats.length===4&&!run);

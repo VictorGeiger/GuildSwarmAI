@@ -25,7 +25,11 @@ for(const [id,model] of [['scout','custom-1'],['quill','custom-2']]){
 
  await save();
 }
-await p.reload();await p.waitForSelector('#space');await tab('Crew');
+await p.evaluate(()=>new Promise((resolve,reject)=>{
+  const check=conn.transaction('state').objectStore('state').get('data');
+  check.onsuccess=()=>JSON.stringify(check.result)===JSON.stringify(db)?resolve():reject(Error('Workspace save mismatch'));
+  check.onerror=()=>reject(check.error);
+ }));await p.reload();await p.waitForSelector('#space');await tab('Crew');
 assert.deepEqual(await p.evaluate(()=>['scout','quill'].map(id=>resolveAgent(agent(id)).model)),['custom-1','custom-2']);
 assert.equal(await p.evaluate(()=>activeWorkflow().name),'My workflow');
 assert(await p.evaluate(()=>validate(JSON.parse(JSON.stringify(db))).workflows.length===2));

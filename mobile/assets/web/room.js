@@ -27,7 +27,30 @@ window.setActive=value=>{active=value;active?wake():suspend()};
 document.addEventListener('visibilitychange',()=>document.hidden?suspend():wake());
 const heroIds=['agent','scout','quill','forge'];
 let props=[],wide=false,editing=false;
-function layoutKey(){return 'guild.layout.'+kind}
+let scope='';
+function layoutKey(){return 'guild.layout.'+kind+scope}
+window.setProject=key=>{
+ const next=key?'.'+key:'';
+ if(next===scope)return;
+ cancel();panel.close();editing=false;$('#decor').textContent='✧ Furnish';
+ scope=next;jobs.clear();cast=[];dx=dy=0;zoom=1;
+ const saved=localStorage.getItem('guildswarmai.hall'+scope);
+ select.selectedIndex=Math.max(0,styles.findIndex(s=>s[1]===saved));theme();
+};
+function workstation(a){
+ const desks=props.filter(p=>p.type==='desk');
+ if(!desks.length)return home(a.index);
+ const base=home(a.index);
+ const dist=p=>Math.hypot(p.x-base.x,p.y-base.y);
+ for(const desk of desks.sort((a,b)=>dist(a)-dist(b))){
+  for(const turn of [0,.75,-.75,1.5,-1.5,3]){
+   const angle=Math.atan2(base.y-desk.y,base.x-desk.x)+turn;
+   const point={x:desk.x+54*Math.cos(angle),y:desk.y+54*Math.sin(angle)};
+   if(inside(point)&&props.every(p=>Math.hypot(p.x-point.x,p.y-point.y)>39))return point;
+  }
+ }
+ return base;
+}
 function storeLayout(){
  localStorage.setItem(layoutKey(),JSON.stringify({props,wide}));invalidate();
 }
@@ -41,7 +64,7 @@ function loadLayout(){
 }
 function resizeFloor(){
  scale=Math.min(W/617,H/720)/(wide?1.42:1);
- for(const a of cast){if(!inside(a)){Object.assign(a,home(a.index))}a.goal=null}
+ for(const a of cast){if(!inside(a)){Object.assign(a,home(a.index))}a.goal=jobs.has(a.id)?workstation(a):null}
  invalidate();
 }
 function inside({x,y}){
@@ -115,10 +138,10 @@ window.signal=(event,{agentId:id,runId,reason})=>{
  if(event==='agent.run.end'){
   if(jobs.get(id)?.runId!==runId)return;
   jobs.delete(id);
-  if(a){a.wait=3;a.status=reason==='error'?'Error':reason==='stopped'?'Stopped':'Complete';a.until=time+1.7}
+  if(a){a.goal=a.origin||home(a.index);a.origin=null;a.wait=3;a.status=reason==='error'?'Error':reason==='stopped'?'Stopped':'Complete';a.until=time+1.7}
  }else{
   const text=event.endsWith('approval')?'Approval':event.endsWith('pause')?'Paused':'Working';
-  jobs.set(id,{runId,text});if(a){a.goal=home(a.index);a.wait=1;a.until=0}
+  jobs.set(id,{runId,text});if(a){a.origin??={x:a.x,y:a.y};a.goal=workstation(a);a.wait=1;a.until=0}
  }
  wake();
 };
@@ -127,7 +150,7 @@ try{const id=localStorage.getItem('guildswarmai.hall');if(styles.some(s=>s[1]===
 function theme(){
  const [title,id,...colors]=styles[select.selectedIndex];kind=id;loadLayout();
  [sky,dawn,hill,ink,gold,oak,glow]=colors.map(v=>'#'+v);
- try{localStorage.setItem('guildswarmai.hall',id)}catch{}
+ try{localStorage.setItem('guildswarmai.hall'+scope,id)}catch{}
  invalidate();
 }
 select.onchange=theme;
@@ -359,7 +382,7 @@ viewport.onpointerup=e=>{
    !cast.some(b=>a!==b&&Math.hypot(a.x-b.x,a.y-b.y)<66)&&
    !props.some(p=>Math.hypot(a.x-p.x,a.y-p.y)<42);
   if(!safe){a.x=g.ox;a.y=g.oy}
-  a.goal=jobs.has(a.id)?home(a.index):null;a.wait=5;
+  a.goal=jobs.has(a.id)?workstation(a):null;a.wait=5;
   held=null;tone(245+a.skin*50,true);
  }else if(!editing&&!g.pan&&g.a)parent.openAgentMenu?.(g.a.id);
  cancel();

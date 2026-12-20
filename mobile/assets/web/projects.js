@@ -1,6 +1,6 @@
 'use strict';
 function initWorkspace(w){
- w.project??='Home';w.others??=[];w.files??=[];w.templates??=[];w.lounge??=[];
+ w.hallKey??='';w.project??='Home';w.others??=[];w.files??=[];w.templates??=[];w.lounge??=[];
  return w;
 }
 function projectMenu(){
@@ -20,14 +20,14 @@ function projectMenu(){
  },'Save project');
  function activate(next){
  if(run||social||db!==w)return;
- const {others,...old}=w;
+ for(const o of w.others)o.hallKey??=uid();const {others,...old}=w;
  db=initWorkspace({...next,others:[old,...others.filter(x=>x!==next)]});
  modal.close();notice='';save();go('Chat');
  }
  $('#createProject').onclick=()=>sheet('New project',field('project','Name')+'<p>Starts with empty chats and default crew. Provider settings are copied. Device keys are shared.</p>',f=>{
  const name=f.get('project').trim();
  if(!name||[w,...w.others].some(x=>x.project===name)){say('Choose a unique name');return false}
- activate({...defaults(),project:name,provider:w.provider,models:{...w.models},economy:w.economy});
+ activate({...defaults(),hallKey:uid(),project:name,provider:w.provider,models:{...w.models},economy:w.economy});
  });
  $('#origin').onchange=e=>modal.querySelectorAll('[data-origin]').forEach(el=>el.hidden=!!e.target.value&&el.dataset.origin!==e.target.value);
  $('#importText').onclick=async()=>{try{const t=await native('attach');if(db===w)saveFile(t,"Imported")}catch(e){say(e.message)}};
@@ -68,44 +68,6 @@ function addVision(messages,img,p){
  m.content=[{type:'text',text:m.content},p==='Anthropic'?{type:'image',source:{type:'base64',media_type:'image/jpeg',data:img.split(',')[1]}}:{type:'image_url',image_url:{url:img}}];
 }
 let social=null;
-function breakRoom(){
- const draft=$('#topic')?.value||'';const w=initWorkspace(db),name=({forest:'Willowvale Inn',spire:'Moonlit Library',forge:'Ember Hearth',snow:'Winter Lodge',sea:'Tidepool',flower:'Ink Garden',gear:'Sun Workshop',cosmos:'Orbit Lounge'})[localStorage.getItem('guildswarmai.hall')]||'Willowvale Inn';
- $('#content').innerHTML='<div class="hearth"><h2>☕ '+name+'</h2><p>Private to this project. Only your topic and recent room messages go to the speakers. Nothing flows back to work chats.</p></div>'+
- w.lounge.slice(-24).map(m=>'<article><b>'+escapeHTML(m.name)+'</b><p>'+escapeHTML(m.text)+'</p></article>').join('')+
- '<label>Join the conversation<textarea id="topic" maxlength="600" placeholder="Share a short update or say hello"></textarea></label><button id="join">Post locally</button> <button class="primary" id="talk">'+(social?'Stop session':'Invite crew')+'</button>';
- $('.hearth').dataset.hall=localStorage.getItem('guildswarmai.hall')||'forest';
- $('#topic').value=draft;$('#join').onclick=()=>{const text=$('#topic').value.trim();if(text){$('#topic').value='';w.lounge.push({name:'You',text});save();render();main.scrollTop=main.scrollHeight}};
- $('#talk').onclick=()=>{
- if(social)return stopSocial();
- if(run)return say('Finish your workflow first');
- const menu=options(w.crew.map(a=>[a.id,a.name]),w.crew[0].id);
- sheet('Start a conversation?', ['First','Second'].map((s,i)=>'<label>'+s+' speaker<select name="who'+i+'">'+menu+'</select></label>').join('')+
- '<p>Two calls, up to 512 output tokens each, 15 seconds apart. Each speaker receives the last four short room excerpts, including any message you post. Leaving stops the session. API charges may apply.</p><small id="speakers"></small>',f=>{
- const pair=[0,1].map(i=>agent(f.get('who'+i)));
- if(pair[0]===pair[1]){say('Choose different speakers');return false}
- const session=social={};converse(session,w,pair);
- },'Approve two calls');
- const choices=modal.querySelectorAll('select');choices[1].selectedIndex=1;
- const labels=()=>$('#speakers').textContent=[...choices].map(c=>{const a=resolveAgent(agent(c.value));return a.provider+' / '+a.model}).join(' → ');
- choices.forEach(c=>c.onchange=labels);labels();
- };
-}
-function stopSocial(){
- const s=social;social=null;if(s?.call)native('stop',{call:s.call}).catch(()=>{});if(view==='Lounge')render();
-}
-async function converse(s,w,pair){
- try{
- for(const [i,a] of pair.entries()){
- if(i)await new Promise(resolve=>setTimeout(resolve,15000));
- if(s!==social||document.hidden||view!=='Lounge'||db!==w)return;
- const {provider,model}=resolveAgent(a);
- const text=await native('chat',{provider,model,maxTokens:512,call:s.call=uid(),system:'You are '+a.name+', '+a.role+' at a guild break. Respond casually in under 35 words. No work actions.',messages:[{role:'user',content:w.lounge.slice(-4).map(m=>m.name+': '+m.text.slice(0,300)).join('\n')||'Say hello.'}]});
- if(s!==social)return;
- s.call=null;w.lounge.push({name:a.name,text});save();render();main.scrollTop=main.scrollHeight;
- }
- }catch(e){if(s===social)say(e.message)}finally{if(s===social)stopSocial()}
-}
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&social)stopSocial()});
 function supportsPhoto(id){
  return !/embedding|text-only|instruct|gpt-3|tts|audio|image-gen/i.test(id)&&/gemini-(?:[2-9]|1\.5)|gpt-4(?:o|\.1|\.5|[-/]vision)|gpt-5|claude-(?:3|[a-z]+-4)|vision|llava|pixtral/i.test(id);
 }

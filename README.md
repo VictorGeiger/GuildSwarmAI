@@ -2,7 +2,7 @@
 
 A personal AI crew for Android. Pick an agent to work with, or build a workflow, compare independent recommendations or audit an answer. See who is working in the Guild Hall and keep your notes and tasks on your own phone.
 
-**0.5.0 • Android 9 and later • Bring your own API key**
+**0.6.0 • Android 9 and later • Bring your own API key**
 
 ## Using the app
 
@@ -13,9 +13,13 @@ A personal AI crew for Android. Pick an agent to work with, or build a workflow,
 5. In the Station, tap a character for actions. Hold to lift, drag to move and release to drop. Pinch to zoom, drag to pan and use ↻ to reset. Sound effects are optional. Assign task saves a local task. It does not initiate AI calls.
 6. Try Willowvale, Moonspire Guild and Ashfang Hold first. The other five styles use a shared scene until their individual artwork is ready.
 
+7. Tap a working avatar to inspect the current stage. Each project remembers its hall and furniture on this device.
+8. In Lounge, Post locally adds a message without starting a call. During an approved round the next speaker sees recent messages. Invite crew lets you pick up to ten speakers and a separate call budget. Endless Lounge pauses after two minutes or the approved limit, whichever comes first. Leaving stops the round. Calls in progress may still be billed.
+9. Tap a revealing reply to read it immediately. The music toggle plays an original loop, Candlelight at Willowvale. Music starts off and is independent of Station sounds.
+
 ## Testing the update
 
-Export your data before upgrading the signed 0.3.0 app. Install over it without uninstalling. Check your chats, saved key status, agent profiles and tasks. Confirm the Station stays responsive in landscape, after backgrounding and during a real team run. Use a one-step test to limit provider usage. Report the theme, mode, expected result and what happened without sharing keys or private conversations.
+Export your data before upgrading the signed 0.5.0 app. Install over it without uninstalling. Check your chats, saved key status, agent profiles and tasks. Confirm the Station stays responsive in landscape, after backgrounding and during a real team run. Use a one-step test to limit provider usage. Report the theme, mode, expected result and what happened without sharing keys or private conversations.
 
 ## Privacy and migration
 

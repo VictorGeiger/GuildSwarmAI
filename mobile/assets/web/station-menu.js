@@ -16,7 +16,7 @@ window.openAgentMenu=function(id){
  };
  const waiting=db.threads.find(t=>t.checkpoint?.steps[t.checkpoint.next]?.agent===id);
  const pending=waiting&&!run?'<button id="reviewStage" type="button" class="primary" data-guild-action="review">Review · '+escapeHTML(waiting.title.slice(0,50))+'</button>':'';
- sheet(a.name,heading+pending+'<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">'+
+ sheet(a.name,heading+pending+'<div id="liveStages" data-member="'+escapeHTML(id)+'">'+memberStatus(id)+guildProgress()+'</div>'+'<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">'+
    button('chat','Chat')+button('inspect','Inspect')+button('assign','Assign task')+button('configure','Configure')+'</div>');
  for(const b of modal.querySelectorAll('[data-guild-action]'))b.onclick=()=>{
    modal.close();
@@ -34,3 +34,28 @@ window.openAgentMenu=function(id){
    }
  };
 };
+
+function memberStatus(id){
+ const pending=db.threads.find(t=>t.checkpoint?.steps[t.checkpoint.next]?.agent===id);
+ const state=run?.actor===id?run.status:pending?.checkpoint.reason||'Idle';
+ const tasks=db.tasks.filter(t=>!t.done&&t.agent===id);
+ return '<p>'+escapeHTML(state)+'</p>'+tasks.map(t=>'<p>◇ '+escapeHTML(t.title)+'</p>').join('');
+}
+function guildProgress(){
+ return db.threads.filter(t=>t.checkpoint).map(t=>{
+  const cp=t.checkpoint, working=run?.thread===t.id;
+  return '<div class="card"><b>'+escapeHTML(t.title)+'</b><p>'+escapeHTML(working?'Working':cp.reason||'Paused')+' · '+(cp.next+1)+'/'+cp.steps.length+'</p>'+
+   cp.steps.map((s,i)=>'<p>'+(i<cp.next?'✓ ':i===cp.next?'◆ ':'○ ')+escapeHTML(agent(s.agent)?.name||s.agent)+' · '+escapeHTML(s.instruction||'')+'</p>').join('')+'</div>';
+ }).join('');
+}
+function refreshProgress(){
+ const b=$('#activity');
+ if(!b)return;
+ const active=db.threads.find(t=>t.id===run?.thread&&t.checkpoint)||db.threads.find(t=>t.checkpoint);
+ const cp=active?.checkpoint;
+ b.hidden=!cp;
+ if(cp)b.textContent=(run?.thread===active.id?'◆ '+agent(cp.steps[cp.next]?.agent)?.name:cp.reason||'Paused')+' · '+(cp.next+1)+'/'+cp.steps.length;
+ const stages=$('#liveStages');
+ if(modal.open&&stages)stages.innerHTML=(stages.dataset.member?memberStatus(stages.dataset.member):'')+guildProgress()||'No active runs';
+ if(cp&&view==='Station')b.parentElement.scrollLeft=b.parentElement.scrollWidth;
+}

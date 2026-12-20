@@ -17,3 +17,10 @@ nav button{min-width:0;font-size:11px}
 .hearth[data-hall=forest]{background:linear-gradient(115deg,#123529,#4e693a)}
 article details{font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
 .photo{cursor:zoom-in}
+.innActions{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+#round:not(:empty){padding:12px;border:1px solid #bf995456;border-radius:14px;background:#322817;color:#ffe2a1;margin:12px 0}
+#music[aria-pressed=true],#stationRoster #activity{color:#ffdb90;background:#332913}
+#fireside p{white-space:pre-wrap;overflow-wrap:anywhere}
+#fireside [role=button] p:after{content:' ✦';color:#ffdb90}
+#speakers{display:block;overflow-wrap:anywhere}
+#liveStages{max-height:34vh;overflow:auto}

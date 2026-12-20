@@ -17,8 +17,14 @@ Use the GitHub account VictorGeiger. Complete the environment setup above first.
 
 Install GitHub CLI and sign in with gh auth login. Run Signing.cmd with configure. It compares the offline copy, checks the selected repository and environment, then offers to store the key, password and certificate fingerprint in GitHub environment secrets. The key is base64 encoded for transport, not protected by that encoding. Access to the signing job is sensitive. Retain independent backups. Never send secrets in chat or issues.
 
+## Routine mobile updates
+
+Keep the existing release key for upgrades. The setup steps above are for initial provisioning. For each requested version, open a pull request from a public development branch. Merge after the checks pass and verify the resulting main build. The owner starts signing and decides when to publish.
+
 ## Sending an update
 
 Pull requests and main pushes run tests without signing credentials. For a release, manually dispatch Android checks and beta on main with the manifest version. Check the workflow, commit and unsigned APK fingerprint in the run summary before approving android-release. The signing job checks the downloaded APK against that fingerprint and rechecks the package ID and version. Signing uses a separate runner with no repository checkout. It verifies package ID and signing fingerprint before creating a draft prerelease. Test the signed ZIP on Android, including an update from the last public release. Publish only after approval.
+
+For 0.6.0 the manifest version code is 6. In [Actions](https://github.com/VictorGeiger/GuildSwarmAI/actions/workflows/android.yml) enter `0.6.0` without a leading v. After signing, open [Releases](https://github.com/VictorGeiger/GuildSwarmAI/releases) while signed in as a maintainer. Download `GuildSwarmAI.zip` and `SHA256SUMS.txt` from the draft. Check the matching hashes, extract the APK and follow the [device checklist](docs/Android-0.6.0.md). If the draft already exists, use that build for testing.
 
 For local signing set KEYSTORE and PASSFILE to full paths outside the repository and run bash sign.sh after compilation. Never use the preview signing key for production.

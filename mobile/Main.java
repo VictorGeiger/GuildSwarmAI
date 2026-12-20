@@ -85,7 +85,12 @@ public final class Main extends Activity {
   @Override protected void onActivityResult(int code,int result,android.content.Intent data){
     super.onActivityResult(code,result,data);bridge.fileResult(code,result,data);
   }
-  protected void onPause(){web.onPause();super.onPause();}
+  @Override public void onRequestPermissionsResult(int code,String[] names,int[] grants){
+    super.onRequestPermissionsResult(code,names,grants);
+    if(code==701)bridge.voice.permission(grants.length>0&&grants[0]==0);
+  }
+  @Override protected void onStop(){bridge.voice.cancel();super.onStop();}
+  protected void onPause(){if(bridge.voice.engine!=null)bridge.voice.cancel();web.onPause();super.onPause();}
   protected void onResume(){super.onResume();web.onResume();}
   protected void onDestroy(){bridge.close();web.destroy();super.onDestroy();}
 }

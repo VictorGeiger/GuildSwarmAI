@@ -55,7 +55,8 @@ final class Bridge {
     if(old!=null)new Thread(old::disconnect).start();
   }
   String fileId,export;
-  Bridge(Main a){app=a;prefs=a.getSharedPreferences("providers",0);}
+  final Dictation voice;
+  Bridge(Main a){app=a;voice=new Dictation(this);prefs=a.getSharedPreferences("providers",0);}
   void attach(WebView web){
     cancel();if(port!=null)port.close();
     WebMessagePort[] pair=web.createWebMessageChannel();
@@ -96,19 +97,38 @@ final class Bridge {
   static byte[] rawBytes(String s){return s.getBytes(StandardCharsets.UTF_8);}
   void receive(JSONObject q)throws Exception{
     String id=q.getString("id"),op=q.getString("op"),p=q.optString("provider");
+    if(op.equals("listen")){voice.start(id,q.optBoolean("system"));return;}
+    if(op.equals("pauseSpeech")){voice.pause();reply(id,"","");return;}
+    if(op.equals("silence")){voice.cancel();reply(id,"","");return;}
     if(op.equals("stop")){cancel();reply(id,"","");return;}
     boolean photo=op.equals("image"),doc=op.equals("document");
     if(photo||doc||op.equals("backup")||op.equals("restore")||op.equals("attach")){
       if(fileId!=null){reply(id,"","File picker busy");return;}
       fileId=id;export=q.optString("text");boolean save=doc||op.equals("backup");
       Intent i=new Intent(save?Intent.ACTION_CREATE_DOCUMENT:Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE);
-      i.setType(photo?"image/*":doc?"text/plain":op.equals("attach")?"text/*":"application/json");
-      if(save)i.putExtra(Intent.EXTRA_TITLE,doc?"GuildSwarmAI-deliverable.txt":"GuildSwarmAI-backup.json");
+      String name=q.optString("name","");
+      if(!name.matches("[A-Za-z0-9_-][A-Za-z0-9 _.-]{0,110}[.](txt|md)"))name="GuildSwarmAI-deliverable.txt";
+      i.setType(doc&&name.endsWith(".md")?"text/markdown":photo?"image/*":doc?"text/plain":op.equals("attach")?"text/*":"application/json");
+      if(save)i.putExtra(Intent.EXTRA_TITLE,doc?name:"GuildSwarmAI-backup.json");
       try{app.startActivityForResult(i,save?51:photo?54:op.equals("attach")?53:52);}
       catch(Exception ex){fileId=null;reply(id,"","File picker unavailable");}
       return;
     }
     if(Provider.endpoint(p,false)==null){reply(id,"","Choose a provider");return;}
+    if(op.equals("link")){
+      boolean price="pricing".equals(q.optString("kind"));
+      String address;
+      switch(p){
+        case "Gemini": address=price?"https://ai.google.dev/gemini-api/docs/pricing":"https://aistudio.google.com/apikey";break;
+        case "OpenAI": address=price?"https://developers.openai.com/api/docs/pricing/":"https://platform.openai.com/api-keys";break;
+        case "Anthropic": address=price?"https://platform.claude.com/docs/en/about-claude/pricing":"https://platform.claude.com/settings/keys";break;
+        case "OpenRouter": address=price?"https://openrouter.ai/models":"https://openrouter.ai/settings/keys";break;
+        default: return;
+      }
+      try{app.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(address)));reply(id,"","");}
+      catch(Exception e){reply(id,"","Browser unavailable");}
+      return;
+    }
     if(op.equals("status")){reply(id,prefs.contains(p)?"saved":"","");return;}
     if(op.equals("key")){
       EditText field=new EditText(app);field.setHint("Paste your API key");field.setSingleLine();

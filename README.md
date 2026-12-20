@@ -2,7 +2,7 @@
 
 A personal AI crew for Android. Pick an agent to work with, or build a workflow, compare independent recommendations or audit an answer. See who is working in the Guild Hall and keep your notes and tasks on your own phone.
 
-**0.6.0 • Android 9 and later • Bring your own API key**
+**0.7.0 • Android 9 and later • Bring your own API key**
 
 ## Using the app
 
@@ -16,6 +16,12 @@ A personal AI crew for Android. Pick an agent to work with, or build a workflow,
 7. Tap a working avatar to inspect the current stage. Each project remembers its hall and furniture on this device.
 8. In Lounge, Post locally adds a message without starting a call. During an approved round the next speaker sees recent messages. Invite crew lets you pick up to ten speakers and a separate call budget. Endless Lounge pauses after two minutes or the approved limit, whichever comes first. Leaving stops the round. Calls in progress may still be billed.
 9. Tap a revealing reply to read it immediately. The music toggle plays an original loop, Candlelight at Willowvale. Music starts off and is independent of Station sounds.
+
+## What changed in 0.7.0
+
+[Tools and Companions · device checklist](docs/Android-0.7.0.md) covers editable voice drafts, provider setup and price comparisons, editable TXT and Markdown files and optional Guild Care.
+
+Dictation requests microphone permission on use. It tries on-device recognition first. If that is unavailable, Android’s system recogniser may send audio online and requires a separate opt-in for each recording. GuildSwarmAI keeps the draft text and does not store audio. Testing a model sends one tiny request using your saved key and can incur charges.
 
 ## What changed in 0.6.0
 

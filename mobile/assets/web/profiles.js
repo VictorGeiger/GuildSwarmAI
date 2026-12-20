@@ -29,7 +29,7 @@ function modelPicker(input,provider){
   const out=document.createDocumentFragment();
   for(const id of matches){
    const option=document.createElement('button');
-   option.type='button';option.textContent=id;
+   option.type='button';option.textContent=id;option.dataset.price=priceInfo(provider,id,true);
    option.classList.toggle('active',id===input.value.trim());
    option.onclick=()=>{
     input.value=id;
@@ -46,8 +46,9 @@ function modelPicker(input,provider){
   if(loading)return;
   loading=true;refresh.disabled=true;status.textContent='Looking up models…';
   try{
-   const result=JSON.parse(await native('models',{provider}));
+   let result=JSON.parse(await native('models',{provider}));
    if(!picker.isConnected)return;
+   if(provider==="OpenRouter"&&result.rates){prices.OpenRouter=result.rates;routerDate=new Date().toISOString().slice(0,10);result=result.ids;if($("#price"))$("#price").textContent=priceInfo(db.provider,$("#model").value.trim())}
    if(!Array.isArray(result))throw Error();
    ids=[...new Set(result.filter(id=>typeof id==='string'&&id.length<=180&&/^[^\s\x00-\x1f]+$/.test(id)))].sort();
    if(!ids.length)throw Error();modelLists.set(provider,ids);

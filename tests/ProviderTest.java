@@ -51,7 +51,7 @@ public class ProviderTest {
     String request="{\"model\":\"gpt-5-mini\",\"system\":\"brief\",\"messages\":[{\"role\":\"user\",\"content\":\"hello\"}],\"effort\":\"low\"}";
     JSONObject q=new JSONObject(request);
     for(String provider:new String[]{"OpenAI","Gemini","Anthropic","OpenRouter"}){
-      for(int limit:new int[]{512,2048}){
+      for(int limit:new int[]{32,512,2048}){
         JSONObject capped=Provider.body(provider,new JSONObject(request).put("maxTokens",limit));
         expect(capped.getInt(provider.equals("OpenAI")?"max_completion_tokens":"max_tokens")==limit);
       }
@@ -99,8 +99,13 @@ public class ProviderTest {
     expect(Provider.models("OpenAI","test").equals("[\"gpt-5\"]"));
     new Fixture(200,json,"{\"data\":[{\"id\":\"claude-sonnet\"}]}");
     expect(Provider.models("Anthropic","test").equals("[\"claude-sonnet\"]"));
-    new Fixture(200,json,"{\"data\":[{\"id\":\"model-a\",\"architecture\":{\"output_modalities\":[\"text\"]}},{\"id\":\"model-b\",\"architecture\":{\"output_modalities\":[\"video\"]}}]}");
-    expect(Provider.models("OpenRouter","").equals("[\"model-a\"]"));
+    new Fixture(200,json,"{\"data\":[{\"id\":\"model-a\",\"pricing\":{\"prompt\":\"0.000001\",\"completion\":\"0.000002\"},\"architecture\":{\"output_modalities\":[\"text\"]}},{\"id\":\"model-b\",\"architecture\":{\"output_modalities\":[\"video\"]}}]}");
+    JSONObject catalog=new JSONObject(Provider.models("OpenRouter",""));
+    expect(catalog.getJSONArray("ids").toString().equals("[\"model-a\"]"));
+    expect(catalog.getJSONObject("rates").getJSONArray("model-a").getDouble(1)==2);
+    Fixture probe=new Fixture(200,json,"{\"choices\":[{\"message\":{\"content\":\"OK\"}}]}");
+    expect("OK".equals(Provider.chat("OpenAI","test",new JSONObject(request).put("maxTokens",32),new Listener())));
+    expect(!new JSONObject(probe.sent.toString("UTF-8")).has("stream"));
     expect(queue.isEmpty());
     System.out.println("PASS "+checks+" provider checks");
   }

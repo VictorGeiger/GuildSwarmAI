@@ -12,13 +12,14 @@ function projectMenu(){
  '<h3>Switch project</h3>'+w.others.map((o,i)=>'<button type="button" data-switch="'+i+'">'+escapeHTML(o.project)+'</button>').join('')+
  '<button type="button" id="createProject">＋ New project</button><h3>Project files</h3><button type="button" id="importText">Import text</button>'+
  '<label>Filter by origin<select id="origin"><option value="">All files</option><option>Imported</option><option>Chat</option></select></label>'+
- w.files.map((o,i)=>'<div class="card" data-origin="'+escapeHTML(o.origin)+'">' +escapeHTML(o.title)+'<details><summary>Preview</summary><p>'+escapeHTML(o.text)+'</p></details><button type="button" data-insert="'+i+'">Draft in chat</button><button type="button" data-export="'+i+'">Export</button></div>').join(''),
+ w.files.map((o,i)=>'<div class="card" data-origin="'+escapeHTML(o.origin)+'">' +escapeHTML(o.title)+'<details><summary>Preview</summary><p>'+filePreview(o.title,o.text)+'</p></details><button type="button" data-insert="'+i+'">Draft in chat</button><button type="button" data-export="'+i+'">Export</button></div>').join(''),
  f=>{
  const name=f.get('title').trim();
  if(!name||w.others.some(x=>x.project===name)){say('Choose a unique name');return false}
  Object.assign(w,{project:name,rules:f.get('rules'),memory:f.get('memory'),share:f.has('share')});
  },'Save project');
  function activate(next){
+ careTick();lastCare=null;
  if(run||social||db!==w)return;
  for(const o of w.others)o.hallKey??=uid();const {others,...old}=w;
  db=initWorkspace({...next,others:[old,...others.filter(x=>x!==next)]});
@@ -33,10 +34,7 @@ function projectMenu(){
  $('#importText').onclick=async()=>{try{const t=await native('attach');if(db===w)saveFile(t,"Imported")}catch(e){say(e.message)}};
  for(const b of modal.querySelectorAll('[data-switch]'))b.onclick=()=>activate(w.others[b.dataset.switch]);
  for(const b of modal.querySelectorAll('[data-insert]'))b.onclick=()=>{const f=w.files[b.dataset.insert];modal.close();newChat(db.agent,f.title+'\n'+f.text)};
- for(const b of modal.querySelectorAll('[data-export]'))b.onclick=()=>native('document',{text:w.files[b.dataset.export].text}).catch(e=>say(e.message));
-}
-function saveFile(text,origin='Chat'){
- sheet('Save deliverable',field('title','Filename','Draft')+field('text','Content',text,true),f=>initWorkspace(db).files.push({id:uid(),origin,title:f.get('title'),text:f.get('text')}));
+ for(const b of modal.querySelectorAll('[data-export]'))b.onclick=()=>native('document',{name:fileName(w.files[b.dataset.export].title),text:w.files[b.dataset.export].text}).catch(e=>say(e.message));
 }
 function chatPeople(t){
  return [...new Set([...(t.messages||[]).filter(m=>!m.user).map(m=>m.name),...(t.messages||[]).map(m=>m.mode).filter(x=>['Team','Audit','Council'].includes(x)),modeName(t.agent)==='Solo'?'':modeName(t.agent)])].filter(Boolean).join(' · ')||agent(t.agent).name;
@@ -84,4 +82,41 @@ function previewAvatar(){
   preview.hidden=!pick.value;
  };
  pick.onchange=draw;draw();
+}
+function fileName(title){
+ const ext=/\.md$/i.test(title)?'.md':'.txt';
+ const stem=String(title).replace(/\.(md|txt)$/i,'').replace(/[^a-zA-Z0-9_. -]/g,'_').replace(/^[. ]+/,'').trim().slice(0,104);
+ return (stem||'Draft')+ext;
+}
+function filePreview(title,text){
+ return /\.md$/i.test(title)?window.renderReply(text):'<span style="white-space:pre-wrap">'+escapeHTML(text)+'</span>';
+}
+function attachment(m,i,items){
+ if(m.user)return null;
+ const block=m.text.match(/^\x60{3,}(?:file:\s*([^\n\r]{1,110}\.(?:txt|md))|txt|text|markdown|md)?[ \t]*\r?\n([\s\S]*)\r?\n\x60{3,}[ \t]*$/im);
+ let ask='';
+ for(let j=i-1;j>=0;j--)if(items[j].user){ask=items[j].text;break}
+ const requested=ask.match(/\b([\w-]+\.(?:md|txt))\b/i)?.[1];
+ if(!block?.[1]&&!requested&&!/\.(txt|md)\b|markdown file/i.test(ask))return null;
+ const name=fileName(block?.[1]||requested||(/\.md\b|markdown/i.test(ask)?'notes.md':'document.txt'));
+ return {name,text:block?block[2].replace(/\r$/,''):m.text};
+}
+function attachmentView(m,i,items){
+ const f=attachment(m,i,items);
+ if(!f)return window.renderReply(m.text);
+ return '<button class="delivery" data-file="'+i+'">▤ '+escapeHTML(f.name)+' · Edit &amp; download</button>'+filePreview(f.name,f.text);
+}
+function openFile(items,i){
+ const f=attachment(items[i],i,items);
+ saveFile(f?.text??items[i].text,'Chat',f?.name);
+}
+function saveFile(text,origin='Chat',title='Draft'){
+ sheet('Save deliverable',field('title','Filename',title)+field('text','Content',text,true)+
+ '<details open><summary>Preview</summary><div id="preview"></div></details><button type="button" id="download">Download</button>',f=>{
+  initWorkspace(db).files.push({id:uid(),origin,title:fileName(f.get('title')),text:f.get('text')});
+ },'Save to project');
+ const titleBox=$('#editor [name=title]'),body=$('#editor [name=text]');
+ const update=()=>$('#preview').innerHTML=filePreview(titleBox.value,body.value);
+ titleBox.oninput=body.oninput=update;update();
+ $('#download').onclick=()=>native('document',{name:fileName(titleBox.value),text:body.value}).catch(e=>say(e.message));
 }

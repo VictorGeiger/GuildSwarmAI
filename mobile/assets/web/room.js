@@ -22,7 +22,7 @@ for(const name of ['realms','peoples','atlas','night']){
 }
 function invalidate(){dirty=true;wake()}
 function wake(){if(!frame&&active&&!document.hidden&&W&&H)frame=requestAnimationFrame(loop)}
-function suspend(){cancelAnimationFrame(frame);frame=0;last=0;cancel()}
+function suspend(){cancel();cancelAnimationFrame(frame);frame=0;last=0}
 window.setActive=value=>{active=value;active?wake():suspend()};
 document.addEventListener('visibilitychange',()=>document.hidden?suspend():wake());
 const heroIds=['agent','scout','quill','forge'];
@@ -105,7 +105,7 @@ function sprite(n,x,y,w,h=w,moon=kind==='spire'){
  c.drawImage(img,n%cols*s+4,Math.floor(n/cols)*s+4,s-8,s-8,x-w/2,y-h,w,h);
 }
 function background(){
- bg.width=canvas.width;bg.height=canvas.height;c=bg;
+ bg.width=canvas.width;bg.height=canvas.height;c=bg.getContext('2d');
  c.setTransform(dpr,0,0,dpr,W*dpr/2,H*dpr/2);
  const forest=kind==='forest',forge=kind==='forge',moon=kind==='spire',fancy=moon||forest||forge;
  const img=moon?images.night:images.realms;
@@ -210,7 +210,7 @@ function label(a,z){
 }
 function loop(now){
  frame=0;if(!active||document.hidden||!W||!H)return;
- if(!dirty&&now-last<33&&!held){wake();return}
+ if(!reduced.matches&&!dirty&&now-last<33&&!held){wake();return}
  const dt=last?Math.min(.1,(now-last)/1000):0;last=now;time+=dt;
  if(dirty)background();
  c.setTransform(1,0,0,1,0,0);c.drawImage(bg,0,0);

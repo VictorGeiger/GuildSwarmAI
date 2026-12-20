@@ -1,18 +1,21 @@
 # GuildSwarmAI
 
-A personal AI crew for Android. Pick an agent to work with, or ask three specialists to analyse, draft and review a request in sequence. See who is working in the Guild Hall and keep your notes and tasks on your own phone.
+A personal AI crew for Android. Pick an agent to work with, or build a workflow, compare independent recommendations or audit an answer. See who is working in the Guild Hall and keep your notes and tasks on your own phone.
 
-**0.3.0 • Android 9 and later • Bring your own API key**
-
-<img src="docs/Willowvale.png" width="300" alt="GuildSwarmAI Willowvale hall with Nova, Scout, Quill and Forge">
+**0.4.0 • Android 9 and later • Bring your own API key**
 
 ## Using the app
 
 1. Open Settings. Choose Gemini, OpenAI, Anthropic or OpenRouter. Add a limited API key, then browse models or enter an ID. A model listing does not guarantee access.
-2. Edit your crew to give each agent a personality, instructions and optional model override. Otherwise the agent uses the default in Settings.
-3. Choose a name in Chat for a solo request. To use the whole workflow, configure Crew → Team, then pick Team · 3 steps in Chat and review the proposed recipients. Each step can incur charges.
-4. Copy an answer, turn it into a note or task, or stop a stream to keep the text already received. The assistant cannot run scripts or control your phone.
-5. Choose one of eight scenes in the Guild Hall. The four founding crew have animated workstations. Use the shortcuts beneath the scene to chat with any crew member.
+2. In Crew, edit a profile to choose a model even when the provider follows Settings. Choose Use defaults to clear the override.
+3. In Crew → Team, save a named workflow with up to 24 stages. Choose Team to pass work along in sequence. Council asks each distinct member for a separate opinion and gives the final member the comparison. Use at least three distinct members for Council. Audit asks Forge to check the previous answer or an example you paste.
+4. Review the recipients and planned calls before sending. Manual approves the plan once. Supervised pauses for approval between stages. Economy requests up to 512 output tokens per reply instead of 2,048. Actual charges depend on your provider. A failed request may already have incurred charges.
+5. In the Station, tap a character for actions. Hold to lift, drag to move and release to drop. Pinch to zoom, drag to pan and use ↻ to reset. Sound effects are optional. Assign task saves a local task. It does not initiate AI calls.
+6. Try Willowvale, Moonspire Guild and Ashfang Hold first. The other five styles use a shared scene until their individual artwork is ready.
+
+## Testing the update
+
+Export your data before upgrading the signed 0.3.0 app. Install over it without uninstalling. Check your chats, saved key status, agent profiles and tasks. Confirm the Station stays responsive in landscape, after backgrounding and during a real team run. Use a one-step test to limit provider usage. Report the theme, mode, expected result and what happened without sharing keys or private conversations.
 
 ## Privacy and migration
 

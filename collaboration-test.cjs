@@ -39,6 +39,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  await click('#stepAdd');await p.locator('[name=step]').last().selectOption('forge');
  await click('[data-raise="3"]');await submit();await p.reload();await p.waitForSelector('#space');
  assert.deepEqual(await p.evaluate(()=>activeWorkflow().steps.map(x=>x.agent)),['scout','quill','forge','agent']);
+ assert.deepEqual(await p.evaluate(()=>{const w=activeWorkflow();w.steps.push({...w.steps[0]});try{return stages('council').map(s=>s.agent)}finally{w.steps.pop()}}),['quill','forge','agent','scout']);
  await start('team','Do not dispatch');await click('#cancel');assert.equal(await p.evaluate(()=>chats.length),0);
  await start('council','Compare');await p.check('#economy');await submit();
  await p.waitForFunction(()=>chats.length===4&&!run);

@@ -1,0 +1,19 @@
+#project{min-width:0;max-width:38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#ffda89;background:#163737;border:1px solid #386261;border-radius:20px;padding:6px 10px}
+header{padding-inline:9px;gap:5px}
+@media(max-width:410px){header b{font-size:13px;letter-spacing:0}header b em{display:none}header button{padding-inline:5px;font-size:13px}}
+nav button{min-width:0;font-size:11px}
+.photo{display:block;max-width:100%;max-height:38vh;border-radius:12px}
+#photo .photo{width:28px;height:27px;object-fit:cover}
+#compose{gap:4px}#compose button{padding-inline:9px}
+#compose textarea{min-width:0}
+.hearth{padding:15px;border-radius:18px;background:radial-gradient(at top right,#bf843e60,transparent 75%),#153532;border:1px solid #987749}
+.hearth h2,.hearth~article b{color:#ffda89}
+#editor .card p{white-space:pre-wrap;overflow-wrap:anywhere}
+#editor [data-switch]{margin:4px}
+#route input{max-width:100%}
+#avatarPreview{width:76px;height:76px;border-radius:14px;margin:auto}
+.hearth[data-hall=spire]{background:linear-gradient(115deg,#332654,#72456c)}
+.hearth[data-hall=forge]{background:linear-gradient(115deg,#421d24,#88381e)}
+.hearth[data-hall=forest]{background:linear-gradient(115deg,#123529,#4e693a)}
+article details{font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+.photo{cursor:zoom-in}

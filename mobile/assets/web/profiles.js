@@ -50,7 +50,7 @@ function modelPicker(input,provider){
    if(!picker.isConnected)return;
    if(!Array.isArray(result))throw Error();
    ids=[...new Set(result.filter(id=>typeof id==='string'&&id.length<=180&&/^[^\s\x00-\x1f]+$/.test(id)))].sort();
-   if(!ids.length)throw Error();
+   if(!ids.length)throw Error();modelLists.set(provider,ids);
    loaded=true;show();
   }catch{
    loaded=false;list.replaceChildren();
@@ -98,7 +98,7 @@ function crew(){
 function member(a){
  const removable=a.id&&!roster.some(r=>r.id===a.id);
  const cfg=resolveAgent(a);
- sheet('Agent profile',field('name','Name',a.name)+field('role','Role',a.role)+
+ sheet('Agent profile','<label>Use template<select id="template">'+options([['','Current profile'],...initWorkspace(db).templates.map((x,i)=>[String(i),x.name])],'')+'</select></label><label>Avatar<select name="avatar">'+options([['','Automatic'],['0','Coordinator'],['1','Scout'],['2','Scribe'],['3','Smith']],a.avatar||'')+'</select></label><div id="avatarPreview"></div>'+field('name','Name',a.name)+field('role','Role',a.role)+
   '<label>Personality<textarea rows="2" name="personality" maxlength="2000" placeholder="For example, direct and curious">'+escapeHTML(a.personality||'')+'</textarea></label>'+
   field('prompt','Instructions sent to your provider',a.prompt,true)+
   '<div class="route-card"><div class="bar"><b>AI connection</b><button class="link" type="button" id="agentReset">Use defaults</button></div>'+
@@ -106,6 +106,7 @@ function member(a){
   '<div id="agentRoute"></div><div id="agentEffort"><label>Reasoning effort<select name="effort">'+options([['','Model default'],['low','Low'],['medium','Medium'],['high','High']],cfg.effort)+'</select></label>'+
   '<p class="muted">Higher effort may increase response time and API charges.</p></div></div>'+
   '<p class="muted">The selected provider receives this profile, shared context and recent messages. Manage keys in Settings.</p>'+
+  '<label class="choice"><input type="checkbox" name="reuse">Save as reusable profile template</label>'+
   (removable?'<button type="button" class="warn" id="remove">Remove</button>':''),f=>{
    const values=Object.fromEntries(f);
    values.name=values.name.trim();values.role=values.role.trim();
@@ -124,8 +125,14 @@ function member(a){
    const selected=resolveAgent(values);
    values.effort=selected.effort;
    values.effortModel=selected.effort?selected.model:'';
-   Object.assign(a,values);if(!a.id){a.id=uid();db.crew.push(a)}
+   if(values.reuse){delete values.reuse;db.templates.push({...values})}
+   Object.assign(a,values);if(a.id)Object.assign(agent(a.id),values);if(!a.id){a.id=uid();db.crew.push(a)}
   });
+ previewAvatar();
+ $('#template').onchange=e=>{
+  const x=db.templates[e.target.value];if(!x)return;
+  member({...x,id:a.id});
+ };
  const selector=$('#agentProvider'),route=$('#agentRoute'),effort=$('#agentEffort'),choice=effort.querySelector('select');
  let override=false,reset=false;
  function updateRoute(initial){
@@ -136,11 +143,13 @@ function member(a){
   const updateEffort=id=>{effort.hidden=!effortSupported(p,id);choice.disabled=effort.hidden};
   updateEffort(model);
   route.innerHTML='<label>Model ID<input id="agentModel" name="model" maxlength="180" value="'+escapeHTML(model)+'" autocomplete="off" spellcheck="false" autocapitalize="off"></label>'+
-   '<p class="muted" id="routeHint" role="status"></p>';
+   '<small id="fit"></small><p class="muted" id="routeHint" role="status"></p>';
   const input=$('#agentModel');
   modelPicker(input,p);
   function hint(){
    input.required=override;
+   $('#fit').textContent=advice(input.value,$('#editor').elements.role.value,p);
+   $('#editor').elements.role.oninput=hint;
    $('#routeHint').textContent=selector.value?'This agent always uses this provider and model.':
      override?'Custom model for '+p+'. Changing providers in Settings uses the new provider’s default model.':
      'Follows Settings. Choose another model above to customise this agent.';

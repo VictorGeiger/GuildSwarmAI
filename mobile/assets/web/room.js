@@ -189,7 +189,7 @@ function actor(a,t){
  const height=cast.length>6?88:113;
  if(moon&&a.skin===3)c.scale(-1,1);
  sprite(n,0,4,height,height);c.restore();
- if(held===a){aura(x+44,y-height-20,27);c.font='bold 26px system-ui';c.fillStyle='#fff';c.fillText('!',x+43,y-height-13)}
+ if(held===a){aura(x+44,y-height-20,27);c.font='bold 26px system-ui';c.fillStyle='#fff';c.fillText(['✧','!','♫','?'][a.skin],x+43,y-height-13)}
  a.top=y-height-bounce;
 }
 function label(a,z){

@@ -14,11 +14,19 @@ window.openAgentMenu=function(id){
      tasks.map(t=>'<p>'+escapeHTML(t.title)+'</p>').join('')+button('back','Back to actions'));
    modal.querySelector('[data-guild-action]').onclick=()=>{modal.close();openAgentMenu(id)};
  };
- sheet(a.name,heading+'<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">'+
+ const waiting=db.threads.find(t=>t.checkpoint?.steps[t.checkpoint.next]?.agent===id);
+ const pending=waiting&&!run?'<button id="reviewStage" type="button" class="primary" data-guild-action="review">Review · '+escapeHTML(waiting.title.slice(0,50))+'</button>':'';
+ sheet(a.name,heading+pending+'<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">'+
    button('chat','Chat')+button('inspect','Inspect')+button('assign','Assign task')+button('configure','Configure')+'</div>');
  for(const b of modal.querySelectorAll('[data-guild-action]'))b.onclick=()=>{
    modal.close();
    switch(b.dataset.guildAction){
+    case 'review':
+     if(run||!waiting?.checkpoint)return;
+     if(db.current!==waiting.id&&db.draft.trim()){
+      db.notes.unshift({id:uid(),title:'Unsent draft',text:db.draft});db.draft='';say('Previous draft saved in Notes.');
+     }
+     db.current=waiting.id;db.agent=waiting.agent;notice='';save();go('Chat');break;
     case 'chat': if(run)return say('Finish or stop the current run first.');newChat(id);break;
     case 'inspect':inspect();break;
     case 'assign':entry(true,{agent:id,title:'',text:'',done:false});break;

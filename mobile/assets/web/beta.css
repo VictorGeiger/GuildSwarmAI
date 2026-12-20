@@ -102,3 +102,6 @@ header em{font-size:11px;letter-spacing:.4px;font-style:normal;margin-left:5px;b
 .choice{display:flex;align-items:center;gap:12px;color:#e4f6f4;min-height:36px;margin-block:6px}
 .choice input[type=checkbox]{width:20px;height:20px;accent-color:var(--mint)}
 @media(max-height:420px){#modeRow{display:none}}
+#chat .row>button,#compose button{flex:none}
+#chat select,#compose textarea{flex:1;min-width:0}
+#reviewStage{width:100%;margin:0 0 12px;overflow-wrap:anywhere}

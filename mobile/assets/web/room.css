@@ -20,3 +20,5 @@ aside{position:absolute;inset:42% 0 auto;text-align:center}
 #members button{position:absolute;top:0;left:0;opacity:0;pointer-events:none}
 #members button:focus-visible{opacity:1;background:transparent;outline:3px solid white}
 @media(max-height:220px),(max-width:360px){nav{gap:0;padding:4px}nav button,select{height:36px;font-size:13px}button{width:34px}label{padding:0}label span{display:none}}
+@media(max-width:410px){nav label span{display:none}nav select{font-size:13px}nav div{gap:3px}}
+@media(max-width:360px){nav select{font-size:12px}nav div{gap:1px}}

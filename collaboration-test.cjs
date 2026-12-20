@@ -65,6 +65,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  await start('team','Supervise');await p.selectOption('#delegation','supervised');await submit();
  await p.waitForSelector('#resume');await click('#resume');
  await click('#cancel');await idle();assert.equal(await p.evaluate(()=>chats.length),5);
+ await tab('Station');await p.evaluate(()=>openAgentMenu('quill'));await click('#reviewStage');
+ await p.waitForSelector('#resume');assert.equal(await p.evaluate(()=>chats.length),5);
  assert.deepEqual(errors,[]);console.log('PASS Station menu, persisted shared-provider overrides, workflow edits, Council isolation, budget, rate limit recovery across restart, Audit and approval gates');
  }catch(e){console.error(errors,await p.evaluate(()=>document.body.innerText.slice(-750)));throw e}finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

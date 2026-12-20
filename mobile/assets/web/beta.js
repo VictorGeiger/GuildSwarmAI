@@ -67,7 +67,7 @@ $('#project').onclick=projectMenu;
 function go(next){if(social&&next!=='Lounge')stopSocial();view=next;render();main.scrollTop=0}
 window.mobileBack=()=>{if(modal.open){modal.close();return true}if(view!=='Station'){go('Station');return true}return false};
 function render(){
- $('#project').textContent=initWorkspace(db).project+' ▾';
+ $('#project').textContent=(db.project||'Home')+' ▾';
  $('#project').disabled=!!run||!!social;
  room?.contentWindow?.setActive?.(view==='Station');
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
@@ -276,7 +276,7 @@ function showPlan(request){
   cp.mode==='audit'?'Review the latest completed answer and its original request.':
   multi?'Each stage receives the brief and earlier results.':'The provider receives recent chat history.';
  const route=rest.map(({a,provider,model,instruction},i)=>
-  '<li><b>'+escapeHTML(a.name+' · '+a.role)+'</b><small>'+escapeHTML(provider+' / '+model)+'</small><p>'+escapeHTML(instruction||a.prompt)+'</p><small>'+advice(model,a.role+' '+instruction+' '+request.prompt)+'</small><label>Model for this step<input required maxlength="180" pattern="[^ ]+" name="route'+(cp.next+i)+'" value="'+escapeHTML(model)+'"></label></li>').join('');
+  '<li><b>'+escapeHTML(a.name+' · '+a.role)+'</b><small>'+escapeHTML(provider+' / '+model)+'</small><p>'+escapeHTML(instruction||a.prompt)+'</p><small>'+advice(model,a.role+' '+instruction+' '+request.prompt,provider)+'</small><label>Model for this step<input required maxlength="180" pattern="[^ ]+" name="route'+(cp.next+i)+'" value="'+escapeHTML(model)+'"></label></li>').join('');
  sheet(title,
   '<p class="muted">'+modeHelp+' Each selected provider receives its agent instructions, shared context and relevant conversation. API charges may apply.</p>'+
   '<ol id="route" start="'+(cp.next+1)+'">'+route+'</ol>'+
@@ -296,6 +296,7 @@ function showPlan(request){
    request.single=f.has('singleStage');
    execute(request);
   },resuming?'Approve & resume':multi?'Approve plan':'Send');
+ document.querySelectorAll('#route input').forEach((input,i)=>modelPicker(input,rest[i].provider));
  const update=()=>{
   const one=$('#singleStage')?.checked||$('#delegation')?.value==='supervised';
   $('#estimate').textContent=(one&&rest.length>1?'1 now · ':'')+rest.length+' planned call'+(rest.length===1?'':'s')+' · '+($('#economy').checked?512:2048)+' tokens max each · Cost unknown';
@@ -398,7 +399,7 @@ async function execute({cp,plan,thread:original,prompt,retry,resuming,context,si
    }
    say(notice);
   }
- }finally{if(run===r){run=null;if(view==='Chat')render()}}
+ }finally{if(run===r){run=null;if(view==='Chat')render();else $('#project').disabled=false}}
 }
 function entry(task,item){
  const list=task?db.tasks:db.notes;

@@ -39,9 +39,13 @@ function saveFile(text){
 function chatPeople(t){
  return [...new Set([...(t.messages||[]).filter(m=>!m.user).map(m=>m.name),...(t.messages||[]).map(m=>m.mode).filter(x=>['Team','Audit','Council'].includes(x)),modeName(t.agent)==='Solo'?'':modeName(t.agent)])].filter(Boolean).join(' · ')||agent(t.agent).name;
 }
-function advice(model,task){
+const modelLists=new Map();
+function advice(model,task,provider){
  const complex=/architect|audit|review|code|debug|develop|reason|analys|math/i.test(task);
  const cheap=/flash|mini|lite|nano|haiku/i.test(model);
+ const available=modelLists.get(provider)||[];
+ const alternative=available.find(x=>x!==model&&(complex?/pro|reason|sonnet|gpt-5/i:/flash|mini|lite|nano|haiku/i).test(x)&&!(/preview|embedding|audio/i.test(x)));
+ if(alternative&&complex===cheap)return 'Consider '+alternative+(complex?' for detailed reasoning.':' for economical drafts.');
  return complex?(cheap?'For complex review, consider a reasoning model or Pro if available.':'Check reasoning support for detailed work.'):(cheap?'Good economy fit for short drafts.':'For routine drafting consider Flash or Mini to reduce usage.');
 }
 function adjustment(cp,plan,f){
@@ -63,11 +67,11 @@ function addVision(messages,img,p){
 }
 let social=null;
 function breakRoom(){
- const w=initWorkspace(db),name=({forest:'Willowvale Inn',spire:'Moonlit Library',forge:'Ember Hearth',snow:'Winter Lodge',sea:'Tidepool',flower:'Ink Garden',gear:'Sun Workshop',cosmos:'Orbit Lounge'})[localStorage.getItem('guildswarmai.hall')]||'Willowvale Inn';
+ const draft=$('#topic')?.value||'';const w=initWorkspace(db),name=({forest:'Willowvale Inn',spire:'Moonlit Library',forge:'Ember Hearth',snow:'Winter Lodge',sea:'Tidepool',flower:'Ink Garden',gear:'Sun Workshop',cosmos:'Orbit Lounge'})[localStorage.getItem('guildswarmai.hall')]||'Willowvale Inn';
  $('#content').innerHTML='<div class="hearth"><h2>☕ '+name+'</h2><p>Private to this project. Only your topic and recent room messages go to the speakers. Nothing flows back to work chats.</p></div>'+
  w.lounge.slice(-24).map(m=>'<article><b>'+escapeHTML(m.name)+'</b><p>'+escapeHTML(m.text)+'</p></article>').join('')+
  '<label>Join the conversation<textarea id="topic" maxlength="600" placeholder="Share a short update or say hello"></textarea></label><button id="join">Post locally</button> <button class="primary" id="talk">'+(social?'Stop session':'Invite crew')+'</button>';
- $('#join').onclick=()=>{const text=$('#topic').value.trim();if(text){w.lounge.push({name:'You',text});save();render();main.scrollTop=main.scrollHeight}};
+ $('#topic').value=draft;$('#join').onclick=()=>{const text=$('#topic').value.trim();if(text){$('#topic').value='';w.lounge.push({name:'You',text});save();render();main.scrollTop=main.scrollHeight}};
  $('#talk').onclick=()=>{
  if(social)return stopSocial();
  if(run)return say('Finish your workflow first');

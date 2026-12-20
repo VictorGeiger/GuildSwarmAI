@@ -50,7 +50,7 @@ function modelPicker(input,provider){
    if(!picker.isConnected)return;
    if(!Array.isArray(result))throw Error();
    ids=[...new Set(result.filter(id=>typeof id==='string'&&id.length<=180&&/^[^\s\x00-\x1f]+$/.test(id)))].sort();
-   if(!ids.length)throw Error();
+   if(!ids.length)throw Error();modelLists.set(provider,ids);
    loaded=true;show();
   }catch{
    loaded=false;list.replaceChildren();
@@ -147,7 +147,7 @@ function member(a){
   modelPicker(input,p);
   function hint(){
    input.required=override;
-   $('#fit').textContent=advice(input.value,$('#editor').elements.role.value);
+   $('#fit').textContent=advice(input.value,$('#editor').elements.role.value,p);
    $('#editor').elements.role.oninput=hint;
    $('#routeHint').textContent=selector.value?'This agent always uses this provider and model.':
      override?'Custom model for '+p+'. Changing providers in Settings uses the new provider’s default model.':

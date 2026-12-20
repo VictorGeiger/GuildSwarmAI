@@ -98,7 +98,7 @@ function crew(){
 function member(a){
  const removable=a.id&&!roster.some(r=>r.id===a.id);
  const cfg=resolveAgent(a);
- sheet('Agent profile','<label>Use template<select id="template">'+options([['','Current profile'],...initWorkspace(db).templates.map((x,i)=>[String(i),x.name])],'')+'</select></label><label>Avatar<select name="avatar">'+options([['','Automatic'],['0','Coordinator'],['1','Scout'],['2','Scribe'],['3','Smith']],a.avatar||'')+'</select></label>'+field('name','Name',a.name)+field('role','Role',a.role)+
+ sheet('Agent profile','<label>Use template<select id="template">'+options([['','Current profile'],...initWorkspace(db).templates.map((x,i)=>[String(i),x.name])],'')+'</select></label><label>Avatar<select name="avatar">'+options([['','Automatic'],['0','Coordinator'],['1','Scout'],['2','Scribe'],['3','Smith']],a.avatar||'')+'</select></label><div id="avatarPreview"></div>'+field('name','Name',a.name)+field('role','Role',a.role)+
   '<label>Personality<textarea rows="2" name="personality" maxlength="2000" placeholder="For example, direct and curious">'+escapeHTML(a.personality||'')+'</textarea></label>'+
   field('prompt','Instructions sent to your provider',a.prompt,true)+
   '<div class="route-card"><div class="bar"><b>AI connection</b><button class="link" type="button" id="agentReset">Use defaults</button></div>'+
@@ -128,6 +128,7 @@ function member(a){
    if(values.reuse){delete values.reuse;db.templates.push({...values})}
    Object.assign(a,values);if(a.id)Object.assign(agent(a.id),values);if(!a.id){a.id=uid();db.crew.push(a)}
   });
+ previewAvatar();
  $('#template').onchange=e=>{
   const x=db.templates[e.target.value];if(!x)return;
   member({...x,id:a.id});

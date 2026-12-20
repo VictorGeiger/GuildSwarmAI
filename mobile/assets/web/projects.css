@@ -11,3 +11,9 @@ nav button{min-width:0;font-size:11px}
 #editor .card p{white-space:pre-wrap;overflow-wrap:anywhere}
 #editor [data-switch]{margin:4px}
 #route input{max-width:100%}
+#avatarPreview{width:76px;height:76px;border-radius:14px;margin:auto}
+.hearth[data-hall=spire]{background:linear-gradient(115deg,#332654,#72456c)}
+.hearth[data-hall=forge]{background:linear-gradient(115deg,#421d24,#88381e)}
+.hearth[data-hall=forest]{background:linear-gradient(115deg,#123529,#4e693a)}
+article details{font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+.photo{cursor:zoom-in}

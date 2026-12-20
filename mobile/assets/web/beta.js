@@ -137,7 +137,7 @@ function chat(){
  '<div id="log">'+(!items.length?'<div class="empty"><img src="sigil.svg" width="50" alt=""><h2>What are we working on?</h2><p class="muted">'+escapeHTML(modeHelp(db.agent))+'</p><button hidden id="connect" class="sub">Set up AI</button></div>':'')+
  items.map((m,i)=>'<article class="'+(m.user?'mine':'')+'"><div class="bar"><small>'+escapeHTML(m.user?'You':m.name)+'</small><div><button data-file="'+i+'">File</button><button data-copy="'+i+'">Copy</button><button data-pin="'+i+'">Note</button><button data-task="'+i+'">Task</button></div></div>'+
   (m.user&&m.usage?'<small class="meta">'+escapeHTML(m.usage)+'</small>':m.stage?'<small class="meta">'+escapeHTML(m.stage+' · '+m.provider+' / '+m.model)+'</small>':'')+
-  picture(m.image)+(m.changes||[]).map(x=>'<small>Approved · '+escapeHTML(x)+'</small>').join('')+'<div class="text">'+(m.user?escapeHTML(m.text):window.renderReply(m.text))+'</div></article>').join('')+
+  picture(m.image)+(m.applied?'<details><summary>Context sent</summary>'+escapeHTML(m.applied)+'</details>':'')+(m.changes||[]).map(x=>'<small>Approved · '+escapeHTML(x)+'</small>').join('')+'<div class="text">'+(m.user?escapeHTML(m.text):window.renderReply(m.text))+'</div></article>').join('')+
  (notice?'<p class="warn">'+escapeHTML(notice)+'</p>':'')+(items.length&&items.at(-1).user&&!run&&!t.checkpoint?'<button class="sub" id="retry">Retry last request</button>':'')+pendingMarkup(t)+'</div>'+
  '<small id="state" role="status">'+escapeHTML(run?run.status:db.provider+' · '+db.models[db.provider])+'</small>'+
  '<div class="row" id="compose"><button id="photo" aria-label="Attach or remove photo" class="sub">'+(db.image?picture(db.image)+' ×':'▧')+'</button><button class="sub" id="attach" aria-label="Attach text">＋</button><textarea rows="1" maxlength="64000" id="prompt" placeholder="Message your crew">'+escapeHTML(db.draft)+'</textarea><button class="primary" id="send">'+(run?'Stop':'Send')+'</button></div></section>';
@@ -168,6 +168,7 @@ function chat(){
  $('#attach').onclick=async()=>{try{const text=await native('attach');if(db.draft.length+text.length>63960)throw Error('Text too long');db.draft+='\n\nAttached text:\n'+text;save();render();say('Review the text before sending.')}catch(e){say(e.message)}};
  $('#log').onclick=async e=>{
   const d=e.target.dataset;
+  if(e.target.matches('img.photo'))sheet('Image',picture(e.target.src));
   if(d.file!==undefined)saveFile(items[d.file].text);if(d.copy!==undefined){try{await navigator.clipboard.writeText(items[d.copy].text);say('Copied')}catch{say('Long press the text to copy.')}}
   if(d.pin!==undefined||d.task!==undefined){const task=d.task!==undefined,m=items[d.task??d.pin];entry(task,{title:m.text.slice(0,52),text:m.text,agent:db.agent})}
  };
@@ -269,7 +270,7 @@ function stop(){
  notice='Stopped. A provider may already have received the request.';render();
 }
 function showPlan(request){
- const {cp,plan,resuming}=request;
+ const {cp,plan,resuming,image}=request;
  const rest=plan.slice(cp.next),multi=cp.mode==='team'||cp.mode==='council';
  const title=resuming?'Review remaining steps':cp.mode==='team'?'Run the team?':cp.mode==='council'?'Convene Council?':cp.mode==='audit'?'Independent audit':'Share chat with another provider?';
  const modeHelp=cp.mode==='council'?'Independent opinions on the same brief. Only the final chair sees other opinions.':
@@ -279,6 +280,7 @@ function showPlan(request){
   '<li><b>'+escapeHTML(a.name+' · '+a.role)+'</b><small>'+escapeHTML(provider+' / '+model)+'</small><p>'+escapeHTML(instruction||a.prompt)+'</p><small>'+advice(model,a.role+' '+instruction+' '+request.prompt,provider)+'</small><label>Model for this step<input required maxlength="180" pattern="[^ ]+" name="route'+(cp.next+i)+'" value="'+escapeHTML(model)+'"></label></li>').join('');
  sheet(title,
   '<p class="muted">'+modeHelp+' Each selected provider receives its agent instructions, shared context and relevant conversation. API charges may apply.</p>'+
+  (image?picture(image)+'<p>This image goes to each listed model. Vision support depends on the endpoint.</p>':'')+
   '<ol id="route" start="'+(cp.next+1)+'">'+route+'</ol>'+
   (multi?'<label>Delegation<select id="delegation" name="delegation">'+options([['manual','Manual · approve this plan'],['supervised','Supervised · approve each step']],cp.supervised?'supervised':'manual')+'</select></label>':'')+
   '<label class="choice"><input id="economy" name="economy" type="checkbox" '+(cp.economy?'checked':'')+'>Economy · 512 tokens per reply</label>'+
@@ -289,6 +291,7 @@ function showPlan(request){
    const before=cp.steps.map(x=>x.instruction);
    const trial=structuredClone(cp);
    if(!adjustment(trial,plan,f)){say('Shorten instructions to 4000 characters');return false}
+   if(image&&plan.slice(cp.next).some(x=>!supportsPhoto(x.model))){$('#estimate').textContent='Choose a supported vision model for every recipient, such as Gemini Flash or GPT-4o.';return false}
    cp.steps=trial.steps;
    request.change=cp.steps.flatMap((x,i)=>x.instruction===before[i]?[]:['Step '+(i+1)+' · '+x.instruction]).join(' / ');
    if(multi)db.supervised=cp.supervised=f.get('delegation')==='supervised';
@@ -316,9 +319,10 @@ function send(retry=false,resuming=false){
  const mode=cp.mode,plan=planFor(mode,cp.steps);
  if(mode==='council'&&plan.length<3)return say('Council needs two independent voices and a chair. Choose three different agents in the workflow.');
  if(plan.slice(cp.next).some(x=>!x.model))return say('Choose a model in Settings or Crew.');
- const request={cp,plan,thread:db.current,prompt,retry,resuming,context:[db.context,db.rules,db.share&&db.memory].filter(Boolean).join("\n")};
+ const image=resuming||retry?t.messages[cp.brief].image:db.image;
+ const request={cp,plan,image,thread:db.current,prompt,retry,resuming,context:[db.context,db.rules,db.share&&db.memory].filter(Boolean).join("\n")};
  const crossProvider=previous.slice(-20).some(m=>!m.user&&m.provider!==plan[0].provider);
- if(resuming||modeName(mode)!=='Solo'||crossProvider)return showPlan(request);
+ if(image||resuming||modeName(mode)!=='Solo'||crossProvider)return showPlan(request);
  execute(request);
 }
 function turnMessages(t,cp,i){
@@ -380,7 +384,7 @@ async function execute({cp,plan,thread:original,prompt,retry,resuming,context,si
     if(!r.frame)r.frame=requestAnimationFrame(()=>{r.frame=0;drawStream(r)});
    });
    if(r.cancel)return;
-   r.partial='';t.messages.push({user:false,text,name:a.name,provider,model,stage:mode+' · '+(i+1)+'/'+plan.length});
+   r.partial='';t.messages.push({user:false,text,applied:context,name:a.name,provider,model,stage:mode+' · '+(i+1)+'/'+plan.length});
    signal('end',r,'done');cp.next=i+1;t.messages[cp.brief].usage=usage(cp);
    if(cp.next===plan.length)delete t.checkpoint;
    else if(cp.next===end||/\[APPROVAL_REQUIRED\]/i.test(text)){

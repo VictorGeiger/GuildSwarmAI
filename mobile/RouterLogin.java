@@ -44,6 +44,13 @@ final class RouterLogin implements Runnable {
         Uri query=Uri.parse("http://localhost"+parts[1]);
         if(!state.equals(query.getQueryParameter("state")))continue;
         String code=query.getQueryParameter("code");
+        // The request line consumed the first carriage return.
+        int matched=1;
+        String end="\r\n\r\n";
+        for(int j=0;j<16384&&matched<4&&SystemClock.elapsedRealtime()<until;j++){
+          int ch=in.read();if(ch<0)break;
+          matched=ch==end.charAt(matched)?matched+1:(ch==13?1:0);
+        }
         socket.getOutputStream().write(Bridge.rawBytes("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n\r\nReturn to GuildSwarmAI to check the connection."));
         if(code==null||code.isEmpty())throw new IOException();
         return code;

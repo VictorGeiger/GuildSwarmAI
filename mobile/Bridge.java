@@ -140,8 +140,9 @@ final class Bridge {
     }
     if(op.equals("status")){reply(id,prefs.contains(p)?"saved":"","");return;}
     if(op.equals("key")){
+      if("OpenRouter".equals(p)&&login!=null){reply(id,"","Cancel the pending sign-in first.");return;}
       EditText field=new EditText(app);field.setHint(local?"https://pc.network.ts.net":"Paste your API key");field.setSingleLine();
-      field.setInputType(129);field.setImportantForAutofill(8);
+      field.setInputType(local?17:129);field.setImportantForAutofill(8);
       if(local&&prefs.contains(p)){try{field.setText(key(p,null));}catch(Exception ignored){}}
       AlertDialog d=new AlertDialog.Builder(app).setTitle(local?"Ollama · private Tailscale Serve":p+" API key")
         .setMessage(local?"Enter your own PC HTTPS address only. Keep Funnel off. Restrict access to trusted devices and disable cloud on the PC. This server receives your prompts.":"Saved encrypted on this device. Requests to "+p+" may cost money.")
@@ -157,7 +158,7 @@ final class Bridge {
       d.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);d.show();return;
     }
     if(op.equals("models")){
-      if(!prefs.contains(p)&&!"OpenRouter".equals(p)){reply(id,"","Save a key first or enter a model ID manually.");return;}
+      if(!prefs.contains(p)&&!"OpenRouter".equals(p)){reply(id,"",local?"Set your PC address first.":"Save a key first or enter a model ID manually.");return;}
       catalog.execute(()->{
         try{reply(id,Provider.models(p,"OpenRouter".equals(p)?"":key(p,null)),"");}
         catch(Exception e){reply(id,"",e instanceof Failure?e.getMessage():local?"Cannot reach PC. Check Tailscale and Ollama.":"Could not list models. Enter the ID manually.");}

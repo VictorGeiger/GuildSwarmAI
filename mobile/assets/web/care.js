@@ -30,7 +30,7 @@ function careTick(){
 setInterval(careTick,15000);
 document.addEventListener('visibilitychange',careTick);
 function careSettings(){
- $('#context').closest('.card').insertAdjacentHTML('beforebegin','<div class="card"><label class="choice"><input type="checkbox" id="petCare"> Guild Care</label><small>Snack, nap and play in the Station. Needs only change while you visit. Moods never affect work.</small></div>');
+ $('#context').closest('.card').insertAdjacentHTML('beforebegin','<div class="card"><label class="choice"><input type="checkbox" id="petCare"> Guild Care</label><small>Tap a character in Guild, then choose Snack, Nap or Play. Needs only change while you visit. Moods never affect work.</small></div>');
  $('#petCare').checked=careOn();
  $('#petCare').onchange=e=>localStorage.setItem('guild.care',e.target.checked?'on':'off');
 }

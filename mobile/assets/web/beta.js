@@ -8,7 +8,7 @@ const roster=[
  ['quill','Quill','Writer','Write and edit with precision for the intended audience.'],
  ['forge','Forge','Developer','Design, debug and explain software. Include tests when useful.']
 ].map(([id,name,role,prompt])=>({id,name,role,prompt}));
-const defaults=()=>({format:'guildswarmai-1',provider:'OpenRouter',models:{...providers},crew:roster.map(a=>({...a})),threads:[],tasks:[],notes:[],context:'',team:['scout','quill','agent'],agent:'agent',current:'',draft:''});
+const defaults=()=>({format:'guildswarmai-1',provider:'OpenRouter',models:{...providers},crew:roster.map((a,i)=>({...a,personality:traits[i]})),threads:[],tasks:[],notes:[],context:'',team:['scout','quill','agent'],agent:'agent',current:'',draft:''});
 let db=defaults(),port,conn,view='Chat',pending=new Map(),run=null,room=null,notice='',toastTimer;
 const say=text=>{const t=$('#toast');t.textContent=text;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,4000)};
 window.addEventListener('message',e=>{
@@ -98,7 +98,7 @@ function syncHall(){
  const hall=room?.contentWindow;
  if(!hall?.setCrew)return;
  hall.setProject?.(db.hallKey||"");
- hall.setCrew(db.crew.map(a=>({id:a.id,name:a.name,avatar:String(skin(a))})));
+ hall.setCrew(db.crew.map(a=>({id:a.id,name:a.name,avatar:String(skin(a)),voice:voiceIndex(a)})));
  for(const t of db.threads){
   if(t.checkpoint&&run?.thread!==t.id)checkpointSignal(t,t.checkpoint.reason==='Approval needed'?'approval':'pause');
  }
@@ -367,7 +367,8 @@ async function execute({cp,plan,thread:original,prompt,retry,resuming,context,si
  notice='';if(view==='Chat')render();
  let t=thread();
  try{
-  const end=single||cp.supervised?cp.next+1:plan.length;
+  const gate=cp.steps.findIndex((s,i)=>i>=cp.next&&s.pause);
+  const end=single||cp.supervised?cp.next+1:gate>=0?gate+1:plan.length;
   for(const provider of new Set(plan.slice(cp.next,end).map(x=>x.provider))){
    const saved=await native('status',{provider});
    if(r.cancel)return;

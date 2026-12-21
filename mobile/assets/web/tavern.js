@@ -158,7 +158,8 @@ function openTavern(){
 
 function voiceIndex(a){
  if(!a)return 0;
- if(['agent','scout','quill','forge','pixel','sage','thorn','atlas','muse'].includes(identityOf(a)))return ['agent','scout','quill','forge','pixel','sage','thorn','atlas','muse'].indexOf(identityOf(a));
+ const index=['agent','scout','quill','forge','pixel','sage','thorn','atlas','muse'].indexOf(identityOf(a));
+ if(index>=0)return index;
  if(!Number.isInteger(a.voice)||a.voice<0||a.voice>8){
   const choices=/warm|kind|calm|patient/i.test(a.personality)?[0,2,5]:/bold|playful|curious/i.test(a.personality)?[1,4,8]:[3,6,7];
   a.voice=choices[Math.floor(Math.random()*choices.length)];save();

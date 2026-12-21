@@ -11,8 +11,8 @@ function leaveInn(force=false){
 }
 function breakRoom(){
  const w=initWorkspace(db);
- $('#actions').innerHTML='<button id="music" aria-label="Lounge music">♫ Music</button><button id="fx">Sounds</button><button id="innModels">Models</button>';
- $('#content').innerHTML= '<details id="tavern"><summary>✦ '+innName()+'</summary><canvas id="scene" width="256" height="116" aria-label="Your crew gathered around the hearth"></canvas></details><small>New breaks start fresh. Only Keep going continues the conversation.</small>'+
+ $('#actions').innerHTML='<button id="music" aria-label="Tavern music">♫ Music</button><button id="fx">Sounds</button><button id="innModels">Models</button>';
+ $('#content').innerHTML= '<details id="tavern"><summary>✦ '+innName()+'</summary><canvas id="scene" width="256" height="116" aria-label="Your crew gathered around the hearth"></canvas></details><small>Hold a guest or drag a mug, then flick. New breaks start fresh. Only Keep going continues the conversation.</small>'+
  '<div id="fireside"></div><div id="round"></div><label>Join the conversation<textarea id="topic" maxlength="600" placeholder="Share a short update or say hello"></textarea></label>'+
  '<div class="innActions"><button class="primary" id="talk"></button><button id="join" aria-label="Yap! Post locally"><svg viewBox="0 0 20 16" width="24" height="21" aria-hidden="true"><path fill="currentColor" d="M2 3h7v2h2v3h2v2h-3v3H8v3H3v-5H1V5h1zm12 4h6v2h-6zm0-4h2V1h3v2h-2v2h-3zm0 8h3v2h2v2h-3v-2h-2z"/><path fill="#ffce74" d="M7 5h2v2H7z"/></svg> Yap!</button></div>';
  openTavern();$('#fx').onclick=soundSettings;$('#innModels').onclick=loungeSettings;
@@ -111,8 +111,9 @@ function inviteCrew(){
  '<small>Off keeps the break across tabs until a work message, Stop or the round limit. Backgrounding ends the break.</small>'+
  (notes.length?'<details><summary>Share recent notes · optional</summary><p>Checked text goes to every listed provider for this break and continuations.</p>'+notes.map((n,i)=>'<label class="choice"><input name="note" type="checkbox" value="'+i+'">'+escapeHTML((n.title+' — '+n.text).slice(0,260))+'</label>').join('')+'</details>':'')+
  '<p id="speakers"></p><small>Speakers share names, roles and short personality descriptions with their selected providers. API charges may apply. First limit reached ends the round.</small>',f=>{
-  innMusic(tunes());unlockEffects();const pool=f.getAll('guest').map(i=>crew[i]);
+  const pool=f.getAll('guest').map(i=>crew[i]);
   if(!pool.length||pool.length>10){say('Choose 1–10 speakers');return false}
+  innMusic(tunes());unlockEffects();
   db.breakPrefs={...Object.fromEntries(sliders.map(([key])=>[key,Number(f.get(key))])),nick:f.get('nick').trim(),endless:f.has('endless'),keep:!f.has('leave')};
   save();startRound({...db.breakPrefs,pool,cursor:0,notes:f.getAll('note').map(i=>(notes[i].title+' — '+notes[i].text).slice(0,260))});
  },'Approve round');
@@ -213,7 +214,7 @@ function innMusic(on){
  ctx.resume().catch(()=>{});
  out.connect(ctx.destination);out.gain.value=0;out.gain.setTargetAtTime(.32,ctx.currentTime,.4);
  const style=hallStyle(),isAsh=style==='forge',isMoon=style==='spire';
- const beat=isAsh?.199:isMoon?.305:.245;
+ const beat=isAsh ? .199 : isMoon ? .305 : ({snow:.321,sea:.268,flower:.292,gear:.211,cosmos:.17})[style]||.245;
  const score=[
  [50,54,57,62, [69,0,71,73,74,0]],
  [45,52,57,61, [76,0,73,69,0,0]],
@@ -237,6 +238,21 @@ function innMusic(on){
   const motifs=isMoon?[[76,0,83,81,0,76],[72,77,0,81,79,0],[79,0,76,84,0,83],[74,0,79,0,0,71],[81,83,84,0,88,0],[86,0,81,77,0,74],[77,0,81,84,83,0],[80,0,76,0,71,0]]:
    [[50,0,50,57,0,53],[50,0,60,57,53,0],[53,53,0,60,0,65],[60,0,55,51,0,0],[62,0,60,57,0,50],[55,58,0,62,0,67],[65,0,60,57,53,0],[52,0,49,0,45,0]];
   score.splice(0,score.length,...bass.map((n,i)=>[n,n+7,n+12,n+19,motifs[i]]));
+ }
+ // Secondary halls each have a six-pulse motif, bass path and cadence.
+ const variations={
+  snow:[[50,45,47,43,40,43,45,50],[19,0,24,0,28,26]],
+  sea:[[48,53,55,52,50,55,53,48],[16,19,0,24,19,0]],
+  flower:[[45,48,41,43,45,50,40,45],[12,0,15,19,22,0]],
+  gear:[[43,50,47,48,45,50,43,50],[24,19,16,0,19,12]],
+  cosmos:[[40,47,43,50,45,40,43,47],[24,31,0,27,19,24]]
+ };
+ if(variations[style]){
+  const [roots,phrase]=variations[style];
+  score.splice(0,score.length,...roots.map((root,k)=>[
+   root,root+7,root+12,root+19,
+   phrase.map((v,j)=>k===7?(j===0?root+24:0):v?root+v+(k%2&&j===0?-5:0):0)
+  ]));
  }
  function voice(t,n,d,v,type){
   const o=ctx.createOscillator(),g=ctx.createGain();

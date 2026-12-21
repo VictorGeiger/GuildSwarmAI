@@ -70,6 +70,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   return refs.size;
  }));
  assert.deepEqual(art,[9,9,9]);
+ await tab('Chat');await click('#new');await p.selectOption('#who','team');
+ await p.fill('#prompt','Build a clock.');await click('#send');await submit();
+ await p.waitForFunction(()=>!run&&thread()?.checkpoint?.next===3);
+ assert.equal(await p.evaluate(()=>chats.length),8);
+ assert.equal(await p.evaluate(()=>thread().checkpoint.reason),'Approval needed');
  assert.deepEqual(errors,[]);
  console.log('PASS Living Tavern, 27 sprites, eleven workflows, recruitment, approvals, project search, files, fresh breaks, notes and routing');
  }finally{await b.close()}

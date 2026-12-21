@@ -113,7 +113,8 @@ function openFile(items,i){
 function saveFile(text,origin='Chat',title='Draft'){
  sheet('Save deliverable',field('title','Filename',title)+field('text','Content',text,true)+
  '<details open><summary>Preview</summary><div id="preview"></div></details><button type="button" id="download">Download</button>',f=>{
-  if(!checkFile(f.get('title'),f.get('text')))return false;initWorkspace(db).files.push({id:uid(),origin,title:fileName(f.get('title')),text:f.get('text')});
+  if(!checkFile(f.get('title'),f.get('text')))return false;
+  initWorkspace(db).files.push({id:uid(),origin,title:fileName(f.get('title')),text:f.get('text')});
  },'Save to project');
  const titleBox=$('#editor [name=title]'),body=$('#editor [name=text]');
  const update=()=>{$('#preview').innerHTML=filePreview(titleBox.value,body.value);if($('#safeText'))$('#safeText').onclick=()=>{body.value=csvRows(body.value).map(r=>r.map(csvCell).join(',')).join('\r\n');update()}};

@@ -15,11 +15,11 @@ function upgradeGuild(w){
   if(!a.identity&&i>=0){a.identity=a.name.toLowerCase();if(a.avatar===recruits[i].avatar)a.avatar=String(i+4)}
  }
  for(const k of Object.keys(providers))w.models[k]??=providers[k];
- for(const a of w.crew)if(!Object.hasOwn(a,'personality'))a.personality=traits[roster.findIndex(b=>b.id===a.id)]||'';
+
  (w.others||[]).forEach(upgradeGuild);
 }
 function news(){
- sheet('New in 0.9.0','<p>Welcome to the Living Tavern.</p><p>Visit 🍺 Tavern to invite your crew, throw a mug or start a fresh conversation. In Crew, try the workflow library and recruit missing specialists. Find project search under Projects.</p><h3>Visit the Guild</h3><p>Tap a character once for work and care. Try treats and games to find favourites. Friendship lasts, even when you’re away.</p><h3>Meet by the fire</h3><p>Invite your crew, try sound effects and set separate Lounge models. Tap a reply to finish it instantly.</p><h3>AI Connections</h3><p>Try Groq, sign in through OpenRouter or connect a private Ollama PC using Tailscale. Test your model before a long round.</p><p>Find nine starter profiles in Crew → Add agent.</p>');
+ sheet('New in 0.9.0','<p>Welcome to the Living Tavern.</p><p>Visit 🍺 Tavern to invite your crew, throw a mug or start a fresh conversation. In Crew, try the workflow library and recruit missing specialists. Find project search under Projects.</p><h3>Visit the Guild</h3><p>Tap a character once for work and care. Try treats and games to find favourites. Friendship lasts, even when you’re away.</p><h3>Meet by the fire</h3><p>Invite your crew, try sound effects and set separate Tavern models. Tap a reply to finish it instantly.</p><h3>AI Connections</h3><p>Choose Grok or Groq, sign in through OpenRouter or connect Ollama. Ollama Cloud uses its own key, separate from a private PC. Test your model before a long round.</p><p>Find nine starter profiles in Crew → Add agent.</p>');
 }
 const features=new Map();
 function passesFilter(provider,id,type){
@@ -60,20 +60,20 @@ function connections(){
   };
  }
  const area=document.createElement('div');area.className='card';
- area.innerHTML='<h2>At the fireside</h2><button id="routes">Lounge models</button> <button id="sounds">Sounds</button> <button id="news">What’s new</button>';
+ area.innerHTML='<h2>At the fireside</h2><button id="routes">Tavern models</button> <button id="sounds">Sounds</button> <button id="news">What’s new</button>';
  $('#context').closest('.card').before(area);
  $('#routes').onclick=loungeSettings;$('#sounds').onclick=soundSettings;$('#news').onclick=news;
 }
 function loungeRoute(a){
  const r=db.innRoutes?.[a.id]||db.innRoutes?.all;
  if(!r)return resolveAgent(a);
- if(!Object.hasOwn(providers,r.provider)||typeof r.model!=='string'||!r.model.trim())throw Error('Check Lounge models in Settings');
+ if(!Object.hasOwn(providers,r.provider)||typeof r.model!=='string'||!r.model.trim())throw Error('Check Tavern models in Settings');
  return r;
 }
 function loungeSettings(){
  if(social||round)return say('Retire the current break before changing its routes.');
  const group=[{id:'all',name:'Everyone'},...db.crew];
- sheet('Lounge models','<p>Individual choices take priority over Everyone. With no override, speakers use their work models. Only current break excerpts, nicknames and any notes you explicitly select go to these providers. Active breaks keep their approved routes.</p>'+group.map((a,i)=>
+ sheet('Tavern models','<p>Individual choices take priority over Everyone. With no override, speakers use their work models. Only current break excerpts, nicknames and any notes you explicitly select go to these providers. Active breaks keep their approved routes.</p>'+group.map((a,i)=>
  '<section class="card"><label>'+escapeHTML(a.name)+'<select id="lp'+i+'">'+options([['',i?'Follow Everyone':'Use work models'],...Object.keys(providers).map(p=>[p,p])],db.innRoutes?.[a.id]?.provider||'')+'</select></label><div id="lm'+i+'"></div></section>').join(''),()=>{
   const next={};
   for(const [i,a] of group.entries()){

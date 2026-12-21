@@ -128,7 +128,8 @@ function previewFlow(i){
    const who=part.split(' ')[0];
    if(who==='User'){
     const last=steps.at(-1);
-    last.pause=true;last.instruction+=' Ask for the following input and wait: '+part;
+    last.pause=part!==parts.at(-1);
+    last.instruction+=' Ask for the following input and wait: '+part;
    }else steps.push({agent:assignments.get(who),instruction:method+' • '+part+'. '+(i===10?'Educational analysis only. Flag missing or undated data. No invented prices or trades.':'')});
   }
   db.workflows??=[activeWorkflow()];

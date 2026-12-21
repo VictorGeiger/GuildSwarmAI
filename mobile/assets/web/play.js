@@ -81,11 +81,11 @@ function tabletop(scene,c,reduce,redraw){
  function frame(guests){
   sync(guests);
   const now=performance.now(),dt=Math.min(.06,(now-last)/1000);last=now;
-  if(!reduce.matches&&now>nextWalk&&!press){
+  if(!reduce.matches&&now>nextWalk&&!press&&!objects.some(o=>o.goal)){
    nextWalk=now+6000+Math.random()*4000;
    const free=objects.filter(o=>o.a&&!o.air&&!o.goal&&o.a.id!==activeGuest);
    const o=free[Math.floor(Math.random()*free.length)];
-   if(o)o.goal={x:o.x<128?22:233,y:62};
+   if(o)o.goal={x:o.x<128?22:233,y:Math.max(46,o.height+2)};
   }
   for(const o of objects){
    if(press?.o===o)continue;

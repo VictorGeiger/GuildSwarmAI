@@ -130,7 +130,7 @@ public class ProviderTest {
       expect(Provider.endpoint(p,true).equals(host+"/v1/models"));
       new Fixture(200,json,"{\"data\":[{\"id\":\"sample\"}]}");
       expect(Provider.models(p,"key").contains("sample"));
-      Fixture live=new Fixture(200,sse,chunk+"data: [DONE]\\n\\n");
+      Fixture live=new Fixture(200,sse,chunk+"data: [DONE]\n\n");
       expect(Provider.chat(p,"key",new JSONObject(request).put("maxTokens",256),new Listener()).equals("Hi 😀"));
       expect("Bearer key".equals(live.getRequestProperty("Authorization")));
     }

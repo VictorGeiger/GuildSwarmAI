@@ -2,7 +2,7 @@
 const formats={source:'Source project ZIP',pdf:'PDF report',docx:'Editable Word document',plan:'Implementation plan',analysis:'Analysis and recommendations'};
 function outputChoices(cp){
  return '<details id="workOutputs" class="card" '+(cp.outputs?.length?'open':'')+'><summary>Deliverables · optional</summary><small>Chat is always included. Files appear in Projects → Deliverables. Source is generated, never run. Large briefs may need several requests.</small>'+
- Object.entries(formats).map(([k,v])=>'<label class="choice"><input type="checkbox" name="output" value="'+k+'" '+(cp.outputs?.includes(k)?'checked':'')+'>'+v+'</label>').join('')+'</details>'
+ Object.entries(formats).map(([k,v])=>'<label class="choice"><input type="checkbox" name="output" value="'+k+'" '+(cp.outputs?.includes(k)?'checked':'')+'>'+v+'</label>').join('')+'<label class="choice"><input type="checkbox" id="extended" name="extended" '+(cp.extended?'checked':'')+'>Allow up to 8,192 tokens on the last step</label><small>Optional for larger files. May cost more. Economy overrides this option. Check model limits.</small></details>'
 }
 function outputRequest(cp){
  if(!cp.outputs?.length)return '';
@@ -29,6 +29,7 @@ function collectOutputs(cp,text){
  for(const d of docs)db.files.push({...d,id:uid(),origin:'Workflow'});
  const missing=requested.filter(k=>!docs.some(d=>d.type===k));
  if(missing.length)return 'Missing or incomplete: '+missing.map(k=>formats[k]).join(', ')+'. Ask for the missing files again.';
+ if(files.length&&(!files.some(f=>/README\.md$/i.test(f.path))||files.length<2))return 'Partial source saved. Check for missing files before use.';
  return 'Saved in Projects → Deliverables. Review before use.'
 }
 function spriteSettings(){

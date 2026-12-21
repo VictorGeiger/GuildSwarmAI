@@ -107,7 +107,7 @@ function workflowLibrary(){
  };
  for(const b of modal.querySelectorAll('[data-use]'))b.onclick=()=>previewFlow(+b.dataset.use);
 }
-function previewFlow(i){
+function previewFlow(i,editCopy=false){
  const [name,method,summary]=blueprints[i],parts=summary.split(' → '), roles=[...new Set(parts.map(x=>x.split(' ')[0]).filter(x=>x!=='User'))];
  const picks=roles.map(label=>{
   const base=starters().find(x=>x.name===label),match=db.crew.find(x=>identityOf(x)===base.identity);
@@ -136,6 +136,7 @@ function previewFlow(i){
   let title=name;
   for(let n=2;db.workflows.some(w=>w.name.toLowerCase()===title.toLowerCase());n++)title=name+' '+n;
   db.workflowId=uid();db.workflows.push({id:db.workflowId,name:title,steps});say('Activated '+title+' · choose Team in Chat');
+  if(editCopy)queueMicrotask(openWorkflow);
  },'Activate workflow');
 }
 const presets=['Balanced','Concise','Detailed','Executive','Tutor','Technical'];

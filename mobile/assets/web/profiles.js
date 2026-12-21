@@ -221,7 +221,7 @@ function openWorkflow(){
  const drafts=(db.workflows?.length?db.workflows:[active]).map(w=>({
   id:w.id,name:w.name,steps:w.steps.map(s=>({...s}))
  }));
- let current=drafts.find(w=>w.id===active.id);
+ let current=drafts.find(w=>w.id===active.id);const initial=JSON.stringify(drafts);
  const crewList=db.crew.map(a=>[a.id,a.name+' · '+a.role]);
  const stepLimit=24,flowLimit=100;
  const blank=()=>({agent:db.crew[0].id,instruction:''});
@@ -272,7 +272,8 @@ function openWorkflow(){
   };
   pick.onchange=()=>{if(pick.value.startsWith('template:')){
    const i=Number(pick.value.slice(9));pick.value=current.id;
-   previewFlow(i);return
+   if(JSON.stringify(drafts)!==initial){say('Save your workflow edits before opening a template.');return}
+   previewFlow(i,true);return
   }current=drafts.find(w=>w.id===pick.value);draw()};
   $('#flowNew').disabled=$('#flowCopy').disabled=drafts.length>=flowLimit;
   $('#flowNew').onclick=()=>addWorkflow(false);

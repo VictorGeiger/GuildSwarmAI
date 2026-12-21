@@ -332,7 +332,10 @@ function showPlan(request){
    const trial=structuredClone(cp);
    if(!adjustment(trial,plan,f)){say('Shorten instructions to 4000 characters');return false}
    if(image&&plan.slice(cp.next).some(x=>!passesFilter(x.provider,x.model,'vision'))){$('#estimate').textContent='Choose a supported vision model for every recipient, such as Gemini Flash or GPT-4o.';return false}
-   if(multi)cp.outputs=f.getAll('output');
+   if(multi){
+    cp.outputs=f.getAll('output');
+    cp.extended=f.has('extended')&&!!cp.outputs.length&&!f.has('economy')
+   }
    cp.steps=trial.steps;
    request.change=cp.steps.flatMap((x,i)=>x.instruction===before[i]?[]:['Step '+(i+1)+' · '+x.instruction]).join(' / ');
    if(multi)db.supervised=cp.supervised=f.get('delegation')==='supervised';
@@ -343,7 +346,7 @@ function showPlan(request){
  document.querySelectorAll('#route input').forEach((input,i)=>modelPicker(input,rest[i].provider));
  const update=()=>{
   const one=$('#singleStage')?.checked||$('#delegation')?.value==='supervised';
-  $('#estimate').textContent=(one&&rest.length>1?'1 now · ':'')+rest.length+' planned call'+(rest.length===1?'':'s')+' · '+($('#economy').checked?512:2048)+' tokens max each · Cost unknown';
+  $('#estimate').textContent=(one&&rest.length>1?'1 now · ':'')+rest.length+' planned call'+(rest.length===1?'':'s')+' · '+($('#economy').checked?512:2048)+' tokens max each'+($('#extended')?.checked&&!$('#economy').checked&&$('#editor [name=output]:checked')?' · final deliverables step up to 8,192 instead':'')+' · Cost unknown';
   document.querySelectorAll('#route li').forEach((li,i)=>li.classList.toggle('later',!!one&&i>0));
  };
  for(const control of document.querySelectorAll('#editor select,#editor input'))control.onchange=update;
@@ -422,7 +425,7 @@ async function execute({cp,plan,thread:original,prompt,retry,resuming,context,si
    cp.calls++;delete cp.reason;t.messages[cp.brief].usage=usage(cp);save();
    if(view==='Chat')render();
    signal('start',r);
-   const text=await native('chat',{system,messages,provider,model,effort,maxTokens:cp.economy?512:2048},delta=>{
+   const text=await native('chat',{system,messages,provider,model,effort,maxTokens:cp.economy?512:cp.extended&&i===plan.length-1?8192:2048},delta=>{
     if(r.cancel)return;
     r.partial+=delta;
     if(!r.frame)r.frame=requestAnimationFrame(()=>{r.frame=0;drawStream(r)});
@@ -490,6 +493,7 @@ function validate(v,nested=false){
  if(v?.models&&typeof v.models==='object')for(const k of Object.keys(providers))v.models[k]??=providers[k];
  if(v?.bonds&&(typeof v.bonds!=='object'||Array.isArray(v.bonds)||Object.values(v.bonds).some(b=>!b||!Number.isFinite(b.points)||b.points<0||!Array.isArray(b.gifts)||!b.gifts.every(g=>typeof g==='string')||!Array.isArray(b.known)||!Array.isArray(b.likes)||b.likes.length!==2||!b.likes.every(n=>Number.isInteger(n)&&n>=0&&n<4))))throw Error('Invalid friendship data');
  if(v?.innRoutes&&Object.values(v.innRoutes).some(r=>!r||!Object.hasOwn(providers,r.provider)||typeof r.model!=='string'||!r.model.trim()))throw Error('Invalid Lounge routing');
+ if(v?.threads?.some?.(t=>t?.checkpoint?.outputs!==undefined&&(!Array.isArray(t.checkpoint.outputs)||t.checkpoint.outputs.some(k=>!Object.hasOwn(formats,k)))))throw Error('Invalid deliverable choices');
  if(v?.files?.some?.(f=>f?.parts&&(!Array.isArray(f.parts)||f.parts.some(p=>!safePath(p?.path)||typeof p.text!=='string'))))throw Error('Invalid source bundle');
  if(v?.others!==undefined){
  if(nested||!Array.isArray(v.others))throw Error('Invalid projects');

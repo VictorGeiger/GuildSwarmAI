@@ -10,7 +10,7 @@ pid=$!
 trap 'kill "$pid"' EXIT
 sleep 0.4
 failed=0
-for suite in station-test builder-test collaboration-test beta-test mobile-ui-test workspace-test projects-test tools-test connected-test living-test; do
+for suite in station-test builder-test collaboration-test beta-test mobile-ui-test workspace-test projects-test tools-test connected-test living-test workshop-ui-test; do
   echo "Testing $suite"
   node "$suite.cjs" || failed=1
 done

@@ -1,0 +1,52 @@
+const {chromium}=require('playwright'), assert=require('node:assert/strict');
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--no-sandbox']});
+ try{
+  const p=await browser.newPage({viewport:{width:412,height:856},isMobile:true,hasTouch:true});
+  const errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(6500);
+  await p.addInitScript(()=>{
+   if(window!==top)return;
+   window.addEventListener('DOMContentLoaded',()=>{
+    window.ops=[];
+    const c=new MessageChannel();
+    c.port1.onmessage=e=>{
+     const q=JSON.parse(e.data);ops.push(q);
+     const file=n=>'~~~file:'+n+'\n# Résumé\n~~~';
+     const outputs=['src/main.js','README.md','package.json','pdf.pdf','docx.docx'].map(file).join('\n').replaceAll('~',String.fromCharCode(96));
+     c.port1.postMessage(JSON.stringify({id:q.id,value:q.op==='chat'?outputs:'saved'}));
+    };
+    window.dispatchEvent(new MessageEvent('message',{data:'mobile',ports:[c.port2]}));
+   });
+  });
+  await p.goto('http://127.0.0.1:8765/mobile.html');await p.waitForSelector('#space');
+  await p.evaluate(()=>new Promise((resolve,reject)=>{
+   const tx=conn.transaction('state','readwrite'),s=tx.objectStore('state');
+   s.clear();
+   const sample=(project,text)=>({...defaults(),project,files:[{id:uid(),origin:'Chat',title:'Same.txt',text}]});
+   s.put({...sample('One','Café red'),others:[sample('Two','Other secret')]},'data');
+   tx.oncomplete=()=>resolve(true);tx.onabort=()=>reject(Error('fixture'));
+  }));
+  await p.reload();await p.waitForFunction(()=>db.project==='One'&&db.workspaceId);
+  const ids=await p.evaluate(()=>[db.workspaceId,db.others[0].workspaceId]);
+  assert.notEqual(ids[0],ids[1]);
+  await p.reload();await p.waitForFunction(()=>db.project==='One');
+  assert.deepEqual(await p.evaluate(()=>[db.workspaceId,db.files[0].text,db.others[0].files[0].text]),[ids[0],'Café red','Other secret']);
+  await p.evaluate(()=>{projectMenu();searchProject()});
+  await p.fill('#query','red cafe');assert.equal(await p.locator('.hit').count(),1);
+  await p.fill('#query','Other secret');assert.equal(await p.locator('.hit').count(),0);
+  await p.click('#cancel');await p.evaluate(()=>openWorkflow());
+  assert.equal(await p.locator('#workflowPick optgroup[label=Templates] option').count(),11);
+  await p.click('#cancel');await p.click('[data-view=Chat]');await p.selectOption('#who','team');
+  await p.fill('#prompt','Prepare source and documentation');await p.click('#send');
+  await p.click('#workOutputs summary');
+  for(const v of ['pdf','docx','source'])await p.check('[name=output][value='+v+']');
+  await p.click('#editor button[type=submit]');
+  await p.waitForFunction(()=>!run&&db.files.length===4);
+  assert.match(await p.evaluate(()=>ops.filter(x=>x.op==='chat').at(-1).system),/README/);
+  await p.click('#project');await p.click('#deliveries');
+  await p.click('[data-open="3"]');await p.click('#bundle');
+  await p.waitForFunction(()=>ops.some(x=>x.op==='publish'&&x.parts.length===3));
+  assert.deepEqual(errors,[]);
+  console.log('PASS migration, project isolation, keyword matching, template dropdown and multi-file workflow');
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

@@ -145,7 +145,7 @@ final class Provider {
     JSONArray turns=q.getJSONArray("messages"),messages=new JSONArray();
     JSONObject body=new JSONObject().put("model",model);
     int cap=q.optInt("maxTokens",0);
-    if(cap!=0 && (cap<32 || cap>2048))throw new Failure("Invalid output limit.");
+    if(cap!=0 && (cap<32 || cap>8192))throw new Failure("Invalid output limit.");
     if(cap!=0)body.put(p.equals("OpenAI")?"max_completion_tokens":"max_tokens",cap);
     if(p.equals("Anthropic"))body.put("system",q.getString("system")).put("max_tokens",cap==0?4096:cap);
     else messages.put(new JSONObject().put("role","system").put("content",q.getString("system")));

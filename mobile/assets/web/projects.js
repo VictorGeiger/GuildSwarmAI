@@ -97,7 +97,7 @@ function filePreview(title,text){
  return /\.(md|docx|pdf)$/i.test(title)?window.renderReply(text):'<span style="white-space:pre-wrap">'+escapeHTML(text)+'</span>';
 }
 function attachment(m,i,items){
- if(m.user)return null;
+ if(m.user||(m.text.match(/^\x60{3}file:/gm)||[]).length>1)return null;
  const block=m.text.match(/^\x60{3,}(?:file:\s*([^\n\r]{1,110}\.(?:txt|md|csv|json|html|pdf|docx))|csv|json|html|pdf|docx|txt|text|markdown|md)?[ \t]*\r?\n([\s\S]*)\r?\n\x60{3,}[ \t]*$/im);
  let ask='';
  for(let j=i-1;j>=0;j--)if(items[j].user){ask=items[j].text;break}

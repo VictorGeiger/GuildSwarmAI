@@ -173,7 +173,9 @@ function theme(){
  try{localStorage.setItem('guildswarmai.hall'+scope,id)}catch{}
  invalidate();
 }
-select.onchange=theme;
+select.onchange=()=>{
+ if(audio){audio.close().catch(()=>{});audio=null}unlock();theme();parent.resetThemeAudio?.()
+};
 function tone(n,fall=false){
  if(!sound||!audio)return;
  try{
@@ -275,7 +277,7 @@ function background(){
 function actor(a,t){
  const moving=a.goal&&!reduced.matches,busy=jobs.get(a.id);
  const phase=t*(moving?10:busy?6:2)+a.index*1.7;
- const bounce=held===a?34:Math.sin(phase)*(moving?5:busy?3:1.8);
+ const bounce=held===a?34:a.flight?a.flight.h:Math.sin(phase)*(moving?5:busy?3:1.8);
  const x=a.x,y=a.y;
  ellipse(x,y,40,13,'#0007');
  if(busy||held===a){
@@ -314,6 +316,22 @@ function loop(now){
  c.setTransform(z*dpr,0,0,z*dpr,(W/2+dx)*dpr,(H/2+dy)*dpr);c.translate(0,52);
  for(const a of cast){
   if(a===held)continue;
+  if(a.flight){
+   const f=a.flight;
+   for(let j=0;j<6;j++){
+    const d=dt/6;
+    const ok=(x,y)=>inside({x,y})&&props.every(p=>Math.hypot(x-p.x,y-p.y)>42);
+    if(ok(a.x+f.x*d,a.y))a.x+=f.x*d;else f.x*=-.5;
+    if(ok(a.x,a.y+f.y*d))a.y+=f.y*d;else f.y*=-.5;
+    f.v-=1100*d;f.h+=f.v*d;
+    if(f.h<=0||reduced.matches){
+     if(!f.hits&&sound)chirp(audio,a.voice??a.skin,true);
+     if(++f.hits>=3||reduced.matches){a.flight=null;break}
+     f.v*=-.46;f.x*=.6;f.y*=.6;f.h=0
+    }
+   }
+   continue;
+  }
   if(!a.goal&&!jobs.has(a.id)&&!reduced.matches&&(a.wait-=dt)<=0){
    const p=home(a.index);a.place=(a.place+1)%3;
    a.visit=null;a.goal=visit(a)??(a.place===1?{x:p.x*.42,y:p.y*.6}:a.place===2?{x:p.x*1.15,y:p.y*.18}:p);
@@ -378,7 +396,7 @@ viewport.onpointerdown=e=>{
  const wx=(p.x-W/2-dx)/(scale*zoom),wy=(p.y-H/2-dy)/(scale*zoom)-52;
  const a=editing?props.slice().reverse().find(o=>Math.abs(wx-o.x)<o.size*.48&&wy<o.y+15&&wy>o.y-o.size):seen.slice().reverse().find(({rect:r})=>r&&p.x>=r.x&&p.x<=r.x+r.w&&p.y>=r.y&&p.y<=r.y+r.h);
  gesture={p,a,dx,dy};
- if(a)timer=setTimeout(()=>{held=a;gesture.ox=a.x;gesture.oy=a.y;if(sound)chirp(audio,a.voice??a.skin??0);wake()},380);
+ if(a)timer=setTimeout(()=>{held=a;a.flight=null;gesture.moves=[];gesture.ox=a.x;gesture.oy=a.y;if(sound)chirp(audio,a.voice??a.skin??0);wake()},380);
 };
 viewport.onpointermove=e=>{
  if(!points.has(e.pointerId)||!gesture)return;
@@ -389,7 +407,7 @@ viewport.onpointermove=e=>{
   g.pinch=next;return;
  }
  const x=p.x-g.p.x,y=p.y-g.p.y;
- if(held){held.x=g.ox+x/(zoom*scale);held.y=g.oy+y/(zoom*scale);wake()}
+ if(held){g.moves.push({...p,t:performance.now()});if(g.moves.length>16)g.moves.shift();held.x=g.ox+x/(zoom*scale);held.y=g.oy+y/(zoom*scale);wake()}
  else if(g.pan||Math.hypot(x,y)>8){clearTimeout(timer);g.pan=true;move(g.dx+x,g.dy+y)}
 };
 viewport.onpointerup=e=>{
@@ -406,7 +424,13 @@ viewport.onpointerup=e=>{
    !props.some(p=>Math.hypot(a.x-p.x,a.y-p.y)<42);
   if(!safe){a.x=g.ox;a.y=g.oy}
   a.goal=jobs.has(a.id)?workstation(a):null;a.wait=5;
-  held=null;if(sound)chirp(audio,a.voice??a.skin,true);
+  const now=performance.now(),from=g.moves.find(m=>now-m.t<110),end=pt(e);
+  if(from&&!reduced.matches&&!jobs.has(a.id)){
+   const k=1000/(Math.max(24,now-from.t)*scale*zoom);
+   const x=clamp((end.x-from.x)*k,-800,800),y=clamp((end.y-from.y)*k,-550,550);
+   if(Math.hypot(x,y)>155)a.flight={x,y,h:34,v:190,hits:0};
+  }
+  held=null;if(sound&&!a.flight)chirp(audio,a.voice??a.skin,true);
  }else if(!editing&&!g.pan&&g.a)parent.openAgentMenu?.(g.a.id);
  cancel();
 };

@@ -114,7 +114,7 @@ function previewFlow(i){
   return {label,base,match};
  });
  const choices=db.crew.map(a=>[a.id,a.name+' · '+resolveAgent(a).provider+' / '+resolveAgent(a).model]);
- sheet(name,'<p>'+summary+'</p><small>'+parts.filter(x=>!x.startsWith('User ')).length+' planned calls · user steps pause for input. No calls on activation.</small>'+
+ sheet(name,'<p>'+method+' · '+lessons[i]+'</p><p>'+summary+'</p><small>'+parts.filter(x=>!x.startsWith('User ')).length+' planned calls · user steps pause for input. No calls on activation.</small>'+
  picks.map(({label,match})=>'<label>'+label+'<select name="'+label+'">'+options(match?choices:[['','Recruit '+label+' · '+db.provider+' / '+db.models[db.provider]],...choices],match?.id||'')+'</select></label>').join('')+
  '<p>New recruits stay in this project. Edit your copy in Workflows.</p>',f=>{
   if(run||social||db.workflows?.length>=100){say('Finish the session or free a workflow slot.');return false}
@@ -148,16 +148,17 @@ function searchProject(){
  sheet('Search · '+db.project,'<input id="query" type="search" placeholder="Chat, task, note, file or agent"><div id="hits"></div>');
  const q=$('#query');
  q.oninput=()=>{
-  const term=q.value.toLowerCase().trim(),out=$('#hits');out.replaceChildren();
+  const norm=v=>String(v||'').normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase(),term=norm(q.value).trim(),out=$('#hits');out.replaceChildren();
   if(!term)return;
   for(const group of ['threads','tasks','notes','files','crew'])for(const x of db[group]){
    const label=x.title||x.name;
-   if(![label,x.text,x.role].some(v=>String(v||'').toLowerCase().includes(term))&&!x.messages?.some(m=>m.text.toLowerCase().includes(term)))continue;
+   const haystack=norm([label,x.text,x.role,...(x.messages||[]).map(m=>m.text)].join(' '));
+   if(!term.split(/\s+/).every(k=>haystack.includes(k)))continue;
    const b=document.createElement('button');b.type='button';b.className='hit';b.textContent=group+' · '+label;
    b.onclick=()=>{
     if(group==='threads'){modal.close();go('Chat');history();$('#results [data-open="'+x.id+'"]')?.click()}
     else if(group==='crew')member(x);
-    else if(group==='files')saveFile(x.text,x.origin,x.title);
+    else if(group==='files')reviewOutput(x);
     else entry(group==='tasks',x);
    };out.append(b)
   }

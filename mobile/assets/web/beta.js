@@ -76,7 +76,7 @@ $('#project').onclick=projectMenu;
 function go(next){careTick();if(next!=='Lounge'&&view==='Lounge')leaveInn();view=next;lastCare=null;careTick();render();main.scrollTop=0}
 window.mobileBack=()=>{if(modal.open){modal.close();return true}if(view!=='Station'){go('Station');return true}return false};
 function render(){
- dress(hallStyle());
+ updateBreakBadge();dress(hallStyle());
  stopVoice();
  $('#project').textContent=(db.project||'Home')+' ▾';
  $('#project').disabled=!!run||!!social;
@@ -514,11 +514,11 @@ function settings(){
  $('#key').onclick=async()=>{try{await native('key',{provider:db.provider});if(view==='Settings')settings()}catch(e){say(e.message)}};
  $('#backup').onclick=async()=>{try{const text=JSON.stringify(db);if(new Blob([text]).size>16777216)throw Error('Workspace exceeds the 16 MiB restore limit. Backup not written.');await native('backup',{text});say('Backup saved')}catch(e){say(e.message)}};
  $('#restore').onclick=async()=>{
-  if(run)return say('Finish or stop the current request first.');
-  try{const v=validate(JSON.parse(await native('restore')));confirmAction('Replace all projects with this backup? Active project contains '+v.threads.length+' chats, '+v.tasks.length+' tasks and '+v.notes.length+' notes? Restored instructions will be included in future requests. Only restore trusted files.',()=>{db.threads.forEach(t=>checkpointSignal(t,'end'));db=v;notice='';save(()=>say('Backup restored'))})}
+  if(run||social)return say('Stop the session first.');
+  try{const v=validate(JSON.parse(await native('restore')));confirmAction('Replace all projects with this backup? Active project contains '+v.threads.length+' chats, '+v.tasks.length+' tasks and '+v.notes.length+' notes? Restored instructions will be included in future requests. Only restore trusted files.',()=>{leaveInn(true);db.threads.forEach(t=>checkpointSignal(t,'end'));db=v;upgradeGuild(db);notice='';save(()=>say('Backup restored'))})}
   catch(e){say(e instanceof SyntaxError?'Invalid JSON file':e.message)}
  };
- $('#clear').onclick=()=>{if(run)return say('Stop your current request first.');confirmAction('Erase local conversations, notes, tasks and crew settings? Provider keys and art style remain.',()=>{db.threads.forEach(t=>checkpointSignal(t,'end'));db=defaults();notice=''})};
+ $('#clear').onclick=()=>{if(run||social)return say('Stop your current request first.');confirmAction('Erase local conversations, notes, tasks and crew settings? Provider keys and art style remain.',()=>{leaveInn(true);db.threads.forEach(t=>checkpointSignal(t,'end'));db=defaults();notice=''})};
  setupPicker();priceControls();careSettings();connections();keyStatus();
 }
 load();

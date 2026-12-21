@@ -134,7 +134,7 @@ function previewFlow(i){
   db.workflows??=[activeWorkflow()];
   let title=name;
   for(let n=2;db.workflows.some(w=>w.name.toLowerCase()===title.toLowerCase());n++)title=name+' '+n;
-  db.workflowId=uid();db.workflows.push({id:db.workflowId,name:title,steps});say('Activated '+title);
+  db.workflowId=uid();db.workflows.push({id:db.workflowId,name:title,steps});say('Activated '+title+' · choose Team in Chat');
  },'Activate workflow');
 }
 const presets=['Balanced','Concise','Detailed','Executive','Tutor','Technical'];
@@ -151,10 +151,10 @@ function searchProject(){
   if(!term)return;
   for(const group of ['threads','tasks','notes','files','crew'])for(const x of db[group]){
    const label=x.title||x.name;
-   if(![label,x.text,x.role,...(x.messages||[]).map(m=>m.text)].some(v=>v?.toLowerCase().includes(term)))continue;
+   if(![label,x.text,x.role].some(v=>String(v||'').toLowerCase().includes(term))&&!x.messages?.some(m=>m.text.toLowerCase().includes(term)))continue;
    const b=document.createElement('button');b.type='button';b.className='hit';b.textContent=group+' · '+label;
    b.onclick=()=>{
-    if(group==='threads'){modal.close();go('Chat');$('#history').click();$('#results [data-open="'+x.id+'"]')?.click()}
+    if(group==='threads'){modal.close();go('Chat');history();$('#results [data-open="'+x.id+'"]')?.click()}
     else if(group==='crew')member(x);
     else if(group==='files')saveFile(x.text,x.origin,x.title);
     else entry(group==='tasks',x);

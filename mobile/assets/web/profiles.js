@@ -178,12 +178,12 @@ function member(a){
  $('#agentReset').onclick=()=>{reset=true;selector.value='';updateRoute(false)};
  updateRoute(true);
  if(removable)$('#remove').onclick=()=>{
-  const linked=(db.workflows||[activeWorkflow()]).find(w=>w.steps.some(s=>s.agent===a.id));
+
   const paused=db.threads.some(t=>t.checkpoint?.steps.some(s=>s.agent===a.id));
-  if(run||paused||social||db.crew.length<2){
+  if(run||paused||social||round||db.crew.length<2){
    let warning=$('#agentWarning');
    if(!warning){warning=document.createElement('p');warning.id='agentWarning';warning.setAttribute('role','alert');$('#remove').before(warning)}
-   warning.textContent=db.crew.length<2?'Add a replacement before removing your last crew member.':social?'End the break first.':false?'Replace this agent in “'+linked.name+'” first.':'Finish or dismiss the active or paused workflow first.';
+   warning.textContent=db.crew.length<2?'Add a replacement before removing your last crew member.':social||round?'End the break first.':'Finish or dismiss the active or paused workflow first.';
    warning.scrollIntoView({block:'nearest'});return;
   }
   modal.close();return replaceMember(a);
@@ -294,6 +294,7 @@ function openWorkflow(){
    const move=(op,icon,title,disabled)=>'<button type="button" data-'+op+'="'+i+'" aria-label="'+title+' stage '+(i+1)+'" '+(disabled?'disabled':'')+'>'+icon+'</button>';
    return '<div class="flow-step"><div class="row"><b>'+(i+1)+'</b><select aria-label="Agent for stage '+(i+1)+'" name="step">'+options(crewList,s.agent)+'</select></div>'+
     '<small class="step-route"></small><textarea rows="2" name="instruction" maxlength="4000" aria-label="Instructions for stage '+(i+1)+'" placeholder="Stage instructions (optional)">'+escapeHTML(s.instruction)+'</textarea>'+
+    '<label class="choice"><input type="checkbox" class="gate" '+(s.pause?'checked':'')+'>Pause for input after this stage</label>'+
     '<div class="step-tools">'+move('raise','↑','Raise',i===0)+move('lower','↓','Lower',i===steps.length-1)+move('repeat','Repeat','Repeat',full)+move('delete','Remove','Remove',one)+'</div></div>';
   }).join('');
   Array.from(list.children).forEach((card,i)=>{
@@ -304,6 +305,7 @@ function openWorkflow(){
    }
    showRoute();
    card.querySelector('select').onchange=e=>{step.agent=e.target.value;showRoute()};
+   card.querySelector('.gate').onchange=e=>step.pause=e.target.checked;
    card.querySelector('textarea').oninput=e=>step.instruction=e.target.value;
   });
   if(focus!=null)list.children[focus]?.scrollIntoView({block:'nearest'});

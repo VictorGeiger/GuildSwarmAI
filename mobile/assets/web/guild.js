@@ -9,6 +9,7 @@ const recruits=[
 const traits=['Warm and decisive. Turn messy ideas into clear next steps.','Curious and observant. Point out uncertainty and ask precise questions.','Witty and thoughtful. Use vivid, economical language.','Direct and practical. Explain the trade-offs behind every fix.'];
 function upgradeGuild(w){
  if(!w)return;
+ delete w.freshPost;
  for(const a of w.crew){
   const i=recruits.findIndex(b=>b.name===a.name&&b.role===a.role);
   if(!a.identity&&i>=0){a.identity=a.name.toLowerCase();if(a.avatar===recruits[i].avatar)a.avatar=String(i+4)}
@@ -70,9 +71,9 @@ function loungeRoute(a){
  return r;
 }
 function loungeSettings(){
- if(social)return say('Finish the current round first.');
+ if(social||round)return say('Retire the current break before changing its routes.');
  const group=[{id:'all',name:'Everyone'},...db.crew];
- sheet('Lounge models','<p>Individual choices take priority over Everyone. With no override, speakers use their work models. Only Lounge excerpts go to these providers.</p>'+group.map((a,i)=>
+ sheet('Lounge models','<p>Individual choices take priority over Everyone. With no override, speakers use their work models. Only current break excerpts, nicknames and any notes you explicitly select go to these providers. Active breaks keep their approved routes.</p>'+group.map((a,i)=>
  '<section class="card"><label>'+escapeHTML(a.name)+'<select id="lp'+i+'">'+options([['',i?'Follow Everyone':'Use work models'],...Object.keys(providers).map(p=>[p,p])],db.innRoutes?.[a.id]?.provider||'')+'</select></label><div id="lm'+i+'"></div></section>').join(''),()=>{
   const next={};
   for(const [i,a] of group.entries()){

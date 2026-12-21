@@ -20,6 +20,7 @@ function projectMenu(){
  },'Save project');
  $('#findAll').onclick=searchProject;
  function activate(next){
+ if(round||innAudio)leaveInn(true);
  careTick();lastCare=null;
  if(run||social||db!==w)return;
  for(const o of w.others)o.hallKey??=uid();const {others,...old}=w;

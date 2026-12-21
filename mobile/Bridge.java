@@ -139,7 +139,7 @@ final class Bridge {
         case "Gemini": address=price?"https://ai.google.dev/gemini-api/docs/pricing":"https://aistudio.google.com/apikey";break;
         case "OpenAI": address=price?"https://developers.openai.com/api/docs/pricing/":"https://platform.openai.com/api-keys";break;
         case "Anthropic": address=price?"https://platform.claude.com/docs/en/about-claude/pricing":"https://platform.claude.com/settings/keys";break;
-        case "Grok": address=price?"https://docs.grok.com/pricing":"https://console.x.ai/";break;
+        case "Grok": address=price?"https://docs.grok.com/developers/pricing":"https://console.x.ai/";break;
         case "Ollama Cloud": address=price?"https://ollama.com/pricing":"https://ollama.com/settings/keys";break;
         case "Groq": address=price?"https://groq.com/pricing":"https://console.groq.com/keys";break;
         case "OpenRouter": address=price?"https://openrouter.ai/models":"https://openrouter.ai/settings/keys";break;

@@ -22,3 +22,4 @@ body :is(.link,#project,small,.muted){color:var(--mint)}
 #preview{overflow-wrap:anywhere}
 #avatarPreview canvas{width:76px;height:76px;image-rendering:pixelated}
 body[data-realm=spire] :is(h1,h2,h3,.bar b){font-style:italic;letter-spacing:.035em}
+nav button.lit span::after{content:" •";color:var(--accent)}

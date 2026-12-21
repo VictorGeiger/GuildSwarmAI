@@ -7,7 +7,7 @@ function hallStyle(){return localStorage.getItem('guildswarmai.hall'+(db.hallKey
 function leaveInn(force=false){
  if(!force&&(social||round)?.keep){stopScene?.();revealEnd?.();return}
 
- stopScene?.();stopSocial();round=null;revealEnd?.();innMusic(false);
+ delete db.freshPost;stopScene?.();stopSocial();round=null;revealEnd?.();innMusic(false);
 }
 function breakRoom(){
  const w=initWorkspace(db);
@@ -45,7 +45,7 @@ function paintLounge(animate=false){
  }
  if(!animate)return;
  const guest=db.crew.find(a=>a.id===db.lounge.at(-1).agentId);
- effect('ring',skin(guest));
+ effect('ring',voiceIndex(guest));
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  const card=log.lastChild,p=card.lastChild,chars=Array.from(p.textContent);
  let i=0,timer;activeGuest=guest?.id||'';
@@ -56,13 +56,21 @@ function paintLounge(animate=false){
   if(i===chars.length)return finish();
   const follow=main.scrollHeight-main.scrollTop-main.clientHeight<80;
   const ch=chars[i++];p.textContent+=ch;
-  if(i>9&&i%4===0&&/[a-z0-9]/i.test(ch))effect('voice',skin(guest));
+  if(i>9&&i%4===0&&/[a-z0-9]/i.test(ch))effect('voice',voiceIndex(guest));
   if(follow)main.scrollTop=main.scrollHeight;
   timer=setTimeout(tick,/[.!?]/.test(ch)?180:/[,;:]/.test(ch)?95:30);
  }
  p.textContent='';tick();
 }
+function updateBreakBadge(){
+ if(typeof document.querySelector!=='function')return;
+ const b=$('[data-view=Lounge]');
+ if(!b)return;
+ b.classList.toggle('lit',!!(social||round));
+ b.title=social?'Break running':round?'Keep going?':'Tavern';
+}
 function roundControls(){
+ updateBreakBadge();
  if(view!=='Lounge'||!$('#round'))return;
  $('#project').disabled=!!run||!!social;
  if(social)roomGuests=social.pool;
@@ -76,12 +84,12 @@ function roundControls(){
  }else if(!round){
   const pair=db.crew.slice(0,2);
   area.innerHTML='<button id="endless">∞ Quick break · repeat</button><small></small>';
-  area.lastChild.textContent=pair.map(a=>a.name+' · '+loungeRoute(a).model).join(' + ')+' · Up to 3 calls or 2 minutes. API charges may apply.';
+  area.lastChild.textContent=pair.map(a=>a.name+' · '+loungeRoute(a).provider+' / '+loungeRoute(a).model).join(' + ')+' · Up to 3 calls or 2 minutes. Uses crew names, roles and personalities. API charges may apply.';
   $('#endless').disabled=!!run;
-  $('#endless').onclick=()=>{unlockEffects();startRound({pool:pair,limit:3,minutes:2,endless:true,cursor:0,keep:db.breakPrefs?.keep})};
+  $('#endless').onclick=()=>{innMusic(tunes());unlockEffects();startRound({pool:pair,limit:3,minutes:2,endless:true,cursor:0,keep:db.breakPrefs?.keep})};
  }else if(round){
   area.innerHTML='<b>☽ Your guild has rested for '+round.used+' candlemark'+(round.used===1?'':'s')+'.</b><p>'+round.used+' calls attempted · next round up to '+round.limit+' calls or '+round.minutes+' min</p><button id="stay">Keep going</button> <button id="retire">Retire for the evening</button>';
-  $('#stay').onclick=()=>startRound(round);
+  $('#stay').onclick=()=>{if(round)startRound(round)};
   $('#retire').onclick=()=>{round=null;innMusic(false);roundControls()};
  }
 }
@@ -100,10 +108,10 @@ function inviteCrew(){
  '<label>Call me<input maxlength="36" name="nick" placeholder="Optional nickname" value="'+escapeHTML(opt.nick)+'"></label>'+
  '<label class="choice"><input type="checkbox" name="endless" '+(opt.endless?'checked':'')+'>Check in for another round</label>'+
  '<label class="choice"><input type="checkbox" name="leave" '+(!opt.keep?'checked':'')+'>Stop session and music when leaving Tavern</label>'+
- '<small>Off keeps the break across tabs until a work message, Stop or the round limit. Backgrounding pauses play.</small>'+
+ '<small>Off keeps the break across tabs until a work message, Stop or the round limit. Backgrounding ends the break.</small>'+
  (notes.length?'<details><summary>Share recent notes · optional</summary><p>Checked text goes to every listed provider for this break and continuations.</p>'+notes.map((n,i)=>'<label class="choice"><input name="note" type="checkbox" value="'+i+'">'+escapeHTML((n.title+' — '+n.text).slice(0,260))+'</label>').join('')+'</details>':'')+
- '<p id="speakers"></p><small>API charges may apply. First limit reached ends the round.</small>',f=>{
-  unlockEffects();const pool=f.getAll('guest').map(i=>crew[i]);
+ '<p id="speakers"></p><small>Speakers share names, roles and short personality descriptions with their selected providers. API charges may apply. First limit reached ends the round.</small>',f=>{
+  innMusic(tunes());unlockEffects();const pool=f.getAll('guest').map(i=>crew[i]);
   if(!pool.length||pool.length>10){say('Choose 1–10 speakers');return false}
   db.breakPrefs={...Object.fromEntries(sliders.map(([key])=>[key,Number(f.get(key))])),nick:f.get('nick').trim(),endless:f.has('endless'),keep:!f.has('leave')};
   save();startRound({...db.breakPrefs,pool,cursor:0,notes:f.getAll('note').map(i=>(notes[i].title+' — '+notes[i].text).slice(0,260))});
@@ -128,7 +136,7 @@ function inviteCrew(){
 function stopSocial(checkIn=false){
  const s=social;social=null;
  if(typeof document.querySelector==='function'&&$('#project'))$('#project').disabled=!!run;
- if(view!=='Lounge'&&!checkIn)innMusic(false);
+ if(!checkIn&&s&&typeof document.querySelector==='function')innMusic(false);
  round=checkIn?s:null;
  if(s){
   clearTimeout(s.clock);s.wake?.();
@@ -167,7 +175,7 @@ async function converse(s,w){
    const peer=s.pool[(turn+1)%s.pool.length],bond=a===peer?'':(a.role==='Tutor'?'Gently mentor ':a.role==='Devil’s Advocate'?'Enjoy a friendly rivalry with ':'You like swapping ideas with ')+peer.name+'.';
    s.interrupted=false;
    const text=await native('chat',{provider,model,maxTokens:s.tokens,call:s.call=uid(),
-    system:['You are '+a.name+', '+a.role+' at a guild break.',prompt,bond,moods[s.energy]+' energy.',
+    system:['You are '+a.name+', '+a.role+' at a guild break.',prompt,bond,a.personality?'Character: '+a.personality.slice(0,180):'',moods[s.energy]+' energy.',
      s.nick?'The user is '+s.nick+'. Occasionally include them directly.':'Occasionally include the user directly.',
      'Only your own voice. Do not speak for others. No work actions. Prefer no emojis. Vary length and rhythm. No summaries or formulaic questions. Follow the thread.',
      ['Try a dry one-liner.','Offer a playful observation.','Tell a tiny story.','Use a short reaction.','Invite another view if natural.'][Math.floor(Math.random()*5)],

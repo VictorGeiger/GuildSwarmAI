@@ -221,7 +221,7 @@ function openWorkflow(){
  const drafts=(db.workflows?.length?db.workflows:[active]).map(w=>({
   id:w.id,name:w.name,steps:w.steps.map(s=>({...s}))
  }));
- let current=drafts.find(w=>w.id===active.id);
+ let current=drafts.find(w=>w.id===active.id);const initial=JSON.stringify(drafts);
  const crewList=db.crew.map(a=>[a.id,a.name+' · '+a.role]);
  const stepLimit=24,flowLimit=100;
  const blank=()=>({agent:db.crew[0].id,instruction:''});
@@ -260,7 +260,7 @@ function openWorkflow(){
  }
  function draw(){
   $('#flowLibrary').innerHTML='<label>Selected workflow<select id="workflowPick">'+
-   options(drafts.map(w=>[w.id,w.name.trim()||'Unnamed workflow']),current.id)+'</select></label>'+
+   '<optgroup label="Saved workflows">'+options(drafts.map(w=>[w.id,w.name.trim()||'Unnamed workflow']),current.id)+'</optgroup><optgroup label="Templates">'+options(blueprints.map(([name],i)=>['template:'+i,name]),'')+'</optgroup></select></label>'+
    '<div class="row"><button type="button" class="sub" id="flowNew">New</button><button type="button" class="sub" id="flowCopy">Duplicate</button>'+
    '<button type="button" class="warn" id="flowDelete">Delete</button></div>'+
    '<label>Workflow name<input required maxlength="64" id="workflowName" value="'+escapeHTML(current.name)+'"></label>'+
@@ -270,7 +270,11 @@ function openWorkflow(){
    name.setCustomValidity('');current.name=name.value;
    pick.selectedOptions[0].textContent=current.name.trim()||'Unnamed workflow';
   };
-  pick.onchange=()=>{current=drafts.find(w=>w.id===pick.value);draw()};
+  pick.onchange=()=>{if(pick.value.startsWith('template:')){
+   const i=Number(pick.value.slice(9));pick.value=current.id;
+   if(JSON.stringify(drafts)!==initial){say('Save your workflow edits before opening a template.');return}
+   previewFlow(i,true);return
+  }current=drafts.find(w=>w.id===pick.value);draw()};
   $('#flowNew').disabled=$('#flowCopy').disabled=drafts.length>=flowLimit;
   $('#flowNew').onclick=()=>addWorkflow(false);
   $('#flowCopy').onclick=()=>addWorkflow(true);

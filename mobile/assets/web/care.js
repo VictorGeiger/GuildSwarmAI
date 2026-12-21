@@ -15,7 +15,7 @@ function decay(v,minutes){
 let lastCare=null;
 function careTick(){
  const now=performance.now();
- if(lastCare!==null&&view==='Station'&&careOn()){
+ if(lastCare!==null&&(view==='Station'||view==='Lounge')&&careOn()){
   const minutes=Math.min(16000,now-lastCare)/60000;
   for(const a of db.crew){
    decay(stats(db,a.id),minutes);
@@ -25,12 +25,12 @@ function careTick(){
   const panel=$('#care');
   if(panel&&modal.open)paintCare(panel.dataset.id);
  }
- lastCare=view==='Station'&&!document.hidden&&careOn()?now:null;
+ lastCare=(view==='Station'||view==='Lounge')&&!document.hidden&&careOn()?now:null;
 }
 setInterval(careTick,15000);
 document.addEventListener('visibilitychange',careTick);
 function careSettings(){
- $('#context').closest('.card').insertAdjacentHTML('beforebegin','<div class="card"><label class="choice"><input type="checkbox" id="petCare"> Guild Care</label><small>Tap a character in Guild, then choose Snack, Nap or Play. Needs only change while you visit. Moods never affect work.</small></div>');
+ $('#context').closest('.card').insertAdjacentHTML('beforebegin','<div class="card"><label class="choice"><input type="checkbox" id="petCare"> Guild Care</label><small>Tap a character in Guild or Tavern, then choose Snack, Nap or Play. Needs only change while you visit. Moods never affect work.</small></div>');
  $('#petCare').checked=careOn();
  $('#petCare').onchange=e=>localStorage.setItem('guild.care',e.target.checked?'on':'off');
 }
@@ -62,9 +62,9 @@ function mountCare(id){
   careTick();
   const i=Number(e.target.dataset.treat),values=stats(db,id);
   values[i]=Math.min(100,values[i]+35);
-  paintCare(id);save();
+  paintCare(id);
   const reply=$('#reaction');
-  reply.textContent=treat(id,i);
+  reply.textContent=treat(id,i);save();
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)reply.animate([{transform:'translateY(4px)'},{transform:'translateY(-3px)'},{}],350);
   clearTimeout(timer);timer=setTimeout(()=>reply.textContent='Off duty · just for fun',2500);
  };

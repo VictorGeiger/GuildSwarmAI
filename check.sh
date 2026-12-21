@@ -3,13 +3,14 @@ set -eu
 mkdir -p tmp
 node inn-test.cjs
 node throw-test.cjs
+node workshop-test.cjs
 export TMPDIR="${TMPDIR:-$PWD/tmp}"
 python3 -m http.server 8765 --bind 127.0.0.1 --directory mobile/assets/web >tmp/server.log 2>&1 &
 pid=$!
 trap 'kill "$pid"' EXIT
 sleep 0.4
 failed=0
-for suite in station-test builder-test collaboration-test beta-test mobile-ui-test workspace-test projects-test tools-test connected-test living-test; do
+for suite in station-test builder-test collaboration-test beta-test mobile-ui-test workspace-test projects-test tools-test connected-test living-test workshop-ui-test; do
   echo "Testing $suite"
   node "$suite.cjs" || failed=1
 done

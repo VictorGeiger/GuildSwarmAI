@@ -1,0 +1,12 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const ctx={db:{files:[]},uid:()=>'12345678',document:{addEventListener(){}}};
+for(const file of ['inn','workshop'])vm.runInNewContext(fs.readFileSync('mobile/assets/web/'+file+'.js','utf8'),ctx);
+assert.deepEqual([0,.2,.749,.75,.95].map(ctx.turnLength),[1,2,2,3,4]);
+assert.equal(ctx.trimTurn('Dr. Kay paused... and spoke. Two. Three.',2),'Dr. Kay paused... and spoke. Two.');
+assert.equal(ctx.trimTurn('Hi 👩‍💻😀😊',1),'Hi 👩‍💻😀');
+for(const name of ['../bad','/tmp/escape','a/../bad','C:\\test','a//b','.env','a/.git/config'])assert(!ctx.safePath(name));
+const files=['src/index.js','README.md','package.json','docx.docx','pdf.pdf','../bad','src/index.js'];
+const result=ctx.collectOutputs({outputs:['source','docx','pdf']},files.map(n=>'~~~file:'+n+'\nhello\n~~~').join('\n').replaceAll('~',String.fromCharCode(96)));
+assert.match(result,/Saved/);assert.equal(ctx.db.files.length,3);assert.equal(ctx.db.files[2].parts.length,3);
+assert.match(ctx.collectOutputs({outputs:['source']},'Just a proposal'),/Missing/);
+console.log('PASS Workshop outputs, unsafe paths, emoji clusters and sentence limits');

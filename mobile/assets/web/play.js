@@ -15,7 +15,7 @@ function advanceThrow(o,seconds,land){
  }
 }
 function tabletop(scene,c,reduce,redraw){
- let objects=[],drops=[],last=performance.now(),press,waiting,rosterKey='',nextWalk=last+4200;
+ let objects=[],drops=[],last=performance.now(),press,waiting,rosterKey='';
  const bound=(x,a,b)=>Math.max(a,Math.min(x,b));
  function sync(guests){
   const key=guests.map(a=>a.id).join('/');
@@ -24,7 +24,7 @@ function tabletop(scene,c,reduce,redraw){
   const n=guests.length,width=Math.min(43,Math.floor(225/n));
   for(let i=0;i<n;i++){
    const x=Math.round(128+(i-(n-1)/2)*Math.min(51,224/n));
-   objects.push({a:guests[i],x,y:86,seat:x,pad:width/2,height:width,floor:101});
+   objects.push({a:guests[i],x,y:86,seat:x,walkAt:performance.now()+2500+Math.random()*17000,pad:width/2,height:width,floor:101});
   }
   for(const actor of objects.slice())objects.push({mug:true,x:actor.x+4,y:98,height:11,pad:6,floor:99});
  }
@@ -70,7 +70,9 @@ function tabletop(scene,c,reduce,redraw){
   if(press?.id!==e.pointerId)return;
   clearTimeout(waiting);
   const {o,hist,held}=press,p=local(e);press=null;
-  if(!held)return;
+  if(!held){if(o.a&&Math.hypot(p.x-hist[0].x,p.y-hist[0].y)<7&&!modal.open){
+   sheet(o.a.name,careOn()?'':'<p>Enable Guild Care in Settings to offer treats, rest or play.</p>');mountCare(o.a.id)
+  }return;}
   const from=hist.find(h=>p.t-h.t<105),dt=from?Math.max(18,p.t-from.t)/1000:1;
   const vx=from?bound((p.x-from.x)/dt,-285,285):0,vy=from?bound((p.y-from.y)/dt,-210,140):0;
   if(reduce.matches){o.y=o.floor;if(o.a)effect('down',voiceIndex(o.a))}
@@ -81,11 +83,13 @@ function tabletop(scene,c,reduce,redraw){
  function frame(guests){
   sync(guests);
   const now=performance.now(),dt=Math.min(.06,(now-last)/1000);last=now;
-  if(!reduce.matches&&now>nextWalk&&!press&&!objects.some(o=>o.goal)){
-   nextWalk=now+6000+Math.random()*4000;
-   const free=objects.filter(o=>o.a&&!o.air&&!o.goal&&o.a.id!==activeGuest);
-   const o=free[Math.floor(Math.random()*free.length)];
-   if(o)o.goal={x:o.x<128?22:233,y:Math.max(46,o.height+2)};
+  if(!reduce.matches&&!press)for(const o of objects){
+   if(!o.a||o.air||o.goal||o.a.id===activeGuest||now<o.walkAt)continue;
+   o.walkAt=now+10000+Math.random()*26000;
+   const dir=o.x<60?1:o.x>196?-1:Math.random()<.5?-1:1;
+   const x=bound(o.x+dir*(32+Math.random()*50),o.pad,256-o.pad);
+   if(objects.some(b=>b!==o&&b.goal&&Math.abs(b.goal.x-x)<o.pad))continue;
+   o.goal={x,y:89+Math.random()*7};
   }
   for(const o of objects){
    if(press?.o===o)continue;
@@ -95,7 +99,7 @@ function tabletop(scene,c,reduce,redraw){
     if(!o.air&&o.a)o.goal={x:o.seat,y:86,home:true,after:now+1000};
    }else if(o.goal&&!reduce.matches&&!(o.goal.after>now)){
     const dx=o.goal.x-o.x,dy=o.goal.y-o.y,len=Math.hypot(dx,dy);
-    if(len<1.5){o.x=o.goal.x;o.y=o.goal.y;o.goal=o.goal.home?null:{x:o.seat,y:86,home:true,after:now+1750}}
+    if(len<1.5){o.x=o.goal.x;o.y=o.goal.y;if(o.goal.home)o.walkAt=now+4500+Math.random()*20000;o.goal=o.goal.home?null:{x:o.seat,y:86,home:true,after:now+1750}}
     else{o.x+=dx/len*dt*25;o.y+=dy/len*dt*25}
    }
   }

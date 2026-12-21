@@ -17,9 +17,9 @@ function soundSettings(){
  modal.addEventListener('close',()=>{if(view!=='Lounge'||!fxEnabled())quietEffects()},{once:true});
 }
 function effect(kind,index,preview=false){
- if(document.hidden||dictation||!preview&&(!fxEnabled()||view!=='Lounge')||typeof AudioContext==='undefined')return;
+ if(document.hidden||dictation||!preview&&(!fxEnabled()||(view!=='Lounge'&&!social?.keep))||typeof AudioContext==='undefined')return;
  if(!fx)fx=new AudioContext();
- const audio=fx;
+ const audio=fx;if(audio.state!=='running'){audio.resume().catch(()=>{});return}
  function note(hz,offset,length,level){
   const at=audio.currentTime+offset,o=audio.createOscillator(),gain=audio.createGain();
   o.type=kind==='ring'?'triangle':'square';
@@ -152,7 +152,7 @@ function openTavern(){
  }
  box.ontoggle=()=>{localStorage.setItem('guild.scene',box.open?'open':'closed');paint()};
  paint();const timer=setInterval(()=>{if(!reduce.matches)paint()},40);
- stopScene=()=>{clearInterval(timer);play.cancel();activeGuest='';quietEffects()};
+ stopScene=()=>{clearInterval(timer);play.cancel();activeGuest='';if(!social?.keep)quietEffects()};
  scene.repaint=paint;
 }
 
@@ -166,3 +166,16 @@ function voiceIndex(a){
  }
  return a.voice;
 }
+
+function resetThemeAudio(){
+ quietEffects();
+ if(view==='Lounge'||social?.keep){
+  unlockEffects();innMusic(false);innMusic(tunes())
+ }
+}
+document.addEventListener('pointerdown',()=>{
+ if(view==='Lounge'||social?.keep){
+  unlockEffects();
+  if(innAudio?.state==='suspended')innAudio.resume().catch(()=>{})
+ }
+},true);

@@ -6,7 +6,7 @@ function initWorkspace(w){
 function projectMenu(){
  if(run||social)return say('Stop the current session before switching.');
  const w=initWorkspace(db);
- sheet('Projects','<button type="button" id="findAll">Search this project</button>'+field('title','Current project',w.project)+field('rules','Rules for every work request',w.rules,true)+
+ sheet('Projects','<button type="button" id="deliveries">Deliverables</button> <button type="button" id="makeImage">Generate image</button> <button type="button" id="projectExport">Export project</button> <button type="button" id="findAll">Search this project</button>'+field('title','Current project',w.project)+field('rules','Rules for every work request',w.rules,true)+
  field('memory','Shared project memory · review before approving',w.memory,true)+
  '<label class="choice"><input type="checkbox" name="share" '+(w.share?'checked':'')+'>Approve sharing memory with work agents</label><small>Rules and approved memory stay in this project. Settings → Shared context also applies to each work request here. Break Room uses only its own brief.</small>'+
  '<h3>Switch project</h3>'+w.others.map((o,i)=>'<button type="button" data-switch="'+i+'">'+escapeHTML(o.project)+'</button>').join('')+
@@ -19,6 +19,11 @@ function projectMenu(){
  Object.assign(w,{project:name,rules:f.get('rules'),memory:f.get('memory'),share:f.has('share')});
  },'Save project');
  $('#findAll').onclick=searchProject;
+ $('#deliveries').onclick=deliveries;
+ $('#makeImage').onclick=imageForm;
+ $('#projectExport').onclick=()=>{const {others,...project}=w;const text=JSON.stringify({...project,others:[]});
+ if(new Blob([text]).size>16777216)return say('Exceeds 16 MiB restore limit');
+ native('document',{name:'Guild-project.json',text}).catch(e=>say(e.message))};
  function activate(next){
  if(round||innAudio)leaveInn(true);
  careTick();lastCare=null;
@@ -36,7 +41,7 @@ function projectMenu(){
  $('#importText').onclick=async()=>{try{const t=await native('attach');if(db===w)saveFile(t,"Imported")}catch(e){say(e.message)}};
  for(const b of modal.querySelectorAll('[data-switch]'))b.onclick=()=>activate(w.others[b.dataset.switch]);
  for(const b of modal.querySelectorAll('[data-insert]'))b.onclick=()=>{const f=w.files[b.dataset.insert];modal.close();newChat(db.agent,f.title+'\n'+f.text)};
- for(const b of modal.querySelectorAll('[data-export]'))b.onclick=()=>native('document',{name:fileName(w.files[b.dataset.export].title),text:w.files[b.dataset.export].text}).catch(e=>say(e.message));
+ for(const b of modal.querySelectorAll('[data-export]'))b.onclick=()=>downloadOutput(w.files[b.dataset.export]);
 }
 function chatPeople(t){
  return [...new Set([...(t.messages||[]).filter(m=>!m.user).map(m=>m.name),...(t.messages||[]).map(m=>m.mode).filter(x=>['Team','Audit','Council'].includes(x)),modeName(t.agent)==='Solo'?'':modeName(t.agent)])].filter(Boolean).join(' · ')||agent(t.agent).name;
@@ -83,22 +88,22 @@ function previewAvatar(){
  pick.onchange=draw;draw();
 }
 function fileName(title){
- const ext=String(title).match(/\.(md|csv|json|html)$/i)?.[0].toLowerCase()||'.txt';
- const stem=String(title).replace(/\.(md|txt|csv|json|html)$/i,'').replace(/[^a-zA-Z0-9_. -]/g,'_').replace(/^[. ]+/,'').trim().slice(0,104);
+ const ext=String(title).match(/\.(md|csv|json|html|pdf|docx)$/i)?.[0].toLowerCase()||'.txt';
+ const stem=String(title).replace(/\.(md|txt|csv|json|html|pdf|docx)$/i,'').replace(/[^a-zA-Z0-9_. -]/g,'_').replace(/^[. ]+/,'').trim().slice(0,104);
  return (stem||'Draft')+ext;
 }
 function filePreview(title,text){
  if(/\.csv$/i.test(title))return csvPreview(text);
- return /\.md$/i.test(title)?window.renderReply(text):'<span style="white-space:pre-wrap">'+escapeHTML(text)+'</span>';
+ return /\.(md|docx|pdf)$/i.test(title)?window.renderReply(text):'<span style="white-space:pre-wrap">'+escapeHTML(text)+'</span>';
 }
 function attachment(m,i,items){
- if(m.user)return null;
- const block=m.text.match(/^\x60{3,}(?:file:\s*([^\n\r]{1,110}\.(?:txt|md|csv|json|html))|csv|json|html|txt|text|markdown|md)?[ \t]*\r?\n([\s\S]*)\r?\n\x60{3,}[ \t]*$/im);
+ if(m.user||(m.text.match(/^\x60{3}file:/gm)||[]).length>1)return null;
+ const block=m.text.match(/^\x60{3,}(?:file:\s*([^\n\r]{1,110}\.(?:txt|md|csv|json|html|pdf|docx))|csv|json|html|pdf|docx|txt|text|markdown|md)?[ \t]*\r?\n([\s\S]*)\r?\n\x60{3,}[ \t]*$/im);
  let ask='';
  for(let j=i-1;j>=0;j--)if(items[j].user){ask=items[j].text;break}
- const requested=ask.match(/\b([\w-]+\.(?:md|txt|csv|json|html))\b/i)?.[1];
- if(!block?.[1]&&!requested&&!/\.(txt|md|csv|json|html)\b|markdown file/i.test(ask))return null;
- const name=fileName(block?.[1]||requested||ask.match(/\.(csv|json|html)\b/i)?.[0]?.replace('.','document.')||(/\.md\b|markdown/i.test(ask)?'notes.md':'document.txt'));
+ const requested=ask.match(/\b([\w-]+\.(?:md|txt|csv|json|html|pdf|docx))\b/i)?.[1];
+ if(!block?.[1]&&!requested&&!/\.(txt|md|csv|json|html|pdf|docx)\b|markdown file/i.test(ask))return null;
+ const name=fileName(block?.[1]||requested||ask.match(/\.(csv|json|html|pdf|docx)\b/i)?.[0]?.replace('.','document.')||(/\.md\b|markdown/i.test(ask)?'notes.md':'document.txt'));
  return {name,text:block?block[2].replace(/\r$/,''):m.text};
 }
 function attachmentView(m,i,items){
@@ -110,14 +115,16 @@ function openFile(items,i){
  const f=attachment(items[i],i,items);
  saveFile(f?.text??items[i].text,'Chat',f?.name);
 }
-function saveFile(text,origin='Chat',title='Draft'){
+function saveFile(text,origin='Chat',title='Draft',existing=null){
  sheet('Save deliverable',field('title','Filename',title)+field('text','Content',text,true)+
- '<details open><summary>Preview</summary><div id="preview"></div></details><button type="button" id="download">Download</button>',f=>{
+ '<details open><summary>Preview</summary><div id="preview"></div><button type="button" id="pages" hidden>Preview PDF pages</button><div id="pageView"></div></details><button type="button" id="download">Download</button>',f=>{
   if(!checkFile(f.get('title'),f.get('text')))return false;
-  initWorkspace(db).files.push({id:uid(),origin,title:fileName(f.get('title')),text:f.get('text')});
+  const file={origin,title:fileName(f.get('title')),text:f.get('text')};
+  if(existing)Object.assign(existing,file);else initWorkspace(db).files.push({id:uid(),...file});
  },'Save to project');
  const titleBox=$('#editor [name=title]'),body=$('#editor [name=text]');
- const update=()=>{$('#preview').innerHTML=filePreview(titleBox.value,body.value);if($('#safeText'))$('#safeText').onclick=()=>{body.value=csvRows(body.value).map(r=>r.map(csvCell).join(',')).join('\r\n');update()}};
+ $('#pages').onclick=()=>previewPDF(body.value,0);
+ const update=()=>{$('#pages').hidden=!/\.pdf$/i.test(titleBox.value);$('#pageView').replaceChildren();$('#preview').innerHTML=filePreview(titleBox.value,body.value);if($('#safeText'))$('#safeText').onclick=()=>{body.value=csvRows(body.value).map(r=>r.map(csvCell).join(',')).join('\r\n');update()}};
  titleBox.oninput=body.oninput=update;update();
- $('#download').onclick=()=>checkFile(titleBox.value,body.value)&&native('document',{name:fileName(titleBox.value),text:body.value}).catch(e=>say(e.message));
+ $('#download').onclick=()=>checkFile(titleBox.value,body.value)&&downloadOutput({title:fileName(titleBox.value),text:body.value});
 }

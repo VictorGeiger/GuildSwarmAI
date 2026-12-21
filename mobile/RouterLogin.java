@@ -29,7 +29,7 @@ final class RouterLogin implements Runnable {
     byte[] data=new byte[32];new SecureRandom().nextBytes(data);return encode(data);
   }
   String callback(ServerSocket listener,String state)throws Exception{
-    long until=SystemClock.elapsedRealtime()+120000;
+    long until=SystemClock.elapsedRealtime()+300000;
     while(!cancelled&&SystemClock.elapsedRealtime()<until){
       listener.setSoTimeout((int)Math.max(1,until-SystemClock.elapsedRealtime()));
       try(Socket socket=listener.accept()){
@@ -51,7 +51,7 @@ final class RouterLogin implements Runnable {
           int ch=in.read();if(ch<0)break;
           matched=ch==end.charAt(matched)?matched+1:(ch==13?1:0);
         }
-        socket.getOutputStream().write(Bridge.rawBytes("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n\r\nReturn to GuildSwarmAI to check the connection."));
+        socket.getOutputStream().write(Bridge.rawBytes("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n\r\n<!doctype html><meta name=viewport content='width=device-width'><title>GuildSwarmAI</title><h2>Check your connection</h2><p><a href='intent://return/openrouter#Intent;scheme=guildswarmai;package=io.github.victorgeiger.guildswarmai;end'>Return to GuildSwarmAI</a></p><p>If your browser blocks opening apps, switch back manually.</p><script>location.replace(document.links[0].href)</script>"));
         if(code==null||code.isEmpty())throw new IOException();
         return code;
       }catch(SocketTimeoutException ignored){}

@@ -51,7 +51,7 @@ public class ProviderTest {
     String request="{\"model\":\"gpt-5-mini\",\"system\":\"brief\",\"messages\":[{\"role\":\"user\",\"content\":\"hello\"}],\"effort\":\"low\"}";
     JSONObject q=new JSONObject(request);
     for(String provider:new String[]{"OpenAI","Gemini","Anthropic","OpenRouter"}){
-      for(int limit:new int[]{32,512,2048}){
+      for(int limit:new int[]{32,512,2048,8192}){
         JSONObject capped=Provider.body(provider,new JSONObject(request).put("maxTokens",limit));
         expect(capped.getInt(provider.equals("OpenAI")?"max_completion_tokens":"max_tokens")==limit);
       }

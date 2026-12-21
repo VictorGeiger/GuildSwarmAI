@@ -54,7 +54,8 @@ final class Bridge {
     HttpsURLConnection old=task.connection;
     if(old!=null)new Thread(old::disconnect).start();
   }
-  String fileId,export;
+  String fileId,export; JSONObject binary;
+  volatile String currentProject="";
   final Dictation voice;
   RouterLogin login;
   Bridge(Main a){app=a;voice=new Dictation(this);prefs=a.getSharedPreferences("providers",0);}
@@ -98,6 +99,7 @@ final class Bridge {
   static byte[] rawBytes(String s){return s.getBytes(StandardCharsets.UTF_8);}
   void receive(JSONObject q)throws Exception{
     String id=q.getString("id"),op=q.getString("op"),p=q.optString("provider");
+    currentProject=q.optString("workspaceId","");
     if(op.equals("listen")){voice.start(id,q.optBoolean("system"));return;}
     if(op.equals("pauseSpeech")){voice.pause();reply(id,"","");return;}
     if(op.equals("silence")){voice.cancel();reply(id,"","");return;}
@@ -108,6 +110,25 @@ final class Bridge {
       if(index<0||index>=docs.length){reply(id,"","Unknown guide");return;}
       try{app.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(docs[index])));reply(id,"","");}
       catch(Exception ex){reply(id,"","Browser unavailable");}
+      return;
+    }
+    if(op.equals("generate")){
+      if(!("OpenAI".equals(p)||"Gemini".equals(p))||!prefs.contains(p)){reply(id,"","Choose a supported image provider with a saved key.");return;}
+      network.execute(()->{try{reply(id,Workshop.generate(q,key(p,null)),"");}
+        catch(Exception e){reply(id,"","Image unavailable. Check model access, quota and connection.");}});return;
+    }
+    if(op.equals("page")){
+      io.execute(()->{try{reply(id,Workshop.preview(q),"");}catch(Exception e){reply(id,"","PDF preview unavailable.");}});return;
+    }
+    if(op.equals("publish")){
+      if(!currentProject.matches("[a-zA-Z0-9-]{1,64}")){reply(id,"","Reopen this project to export.");return;}
+      if(fileId!=null){reply(id,"","File picker busy");return;}
+      String name=q.optString("name");
+      if(!name.matches("[a-zA-Z0-9_.@+-][a-zA-Z0-9_.@+ -]{0,150}")||name.equals(".")||name.equals("..")){reply(id,"","Check filename");return;}
+      fileId=id;binary=q;
+      try{app.startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+         .setType(Workshop.mime(q)).putExtra(Intent.EXTRA_TITLE,name),51);}
+      catch(Exception ex){fileId=null;binary=null;reply(id,"","File picker unavailable");}
       return;
     }
     boolean photo=op.equals("image"),doc=op.equals("document");
@@ -185,14 +206,34 @@ final class Bridge {
       catch(Exception e){task.finish("",e instanceof Failure?e.getMessage():local?"PC unavailable. Check Tailscale, Serve and Ollama. No cloud fallback.":"Request failed. Check your connection, key and model.");}
     });
   }
+  // Generate in private storage first so a failed renderer cannot truncate the chosen file.
+  void publishDocument(JSONObject q,Uri uri)throws Exception{
+    String project=q.getString("workspaceId");
+    if(!project.matches("[a-zA-Z0-9-]{1,64}")||!currentProject.equals(project))throw new IOException();
+    File dir=new File(app.getCacheDir(),"exports/"+project);
+    if(!dir.mkdirs()&&!dir.isDirectory())throw new IOException();
+    File staged=File.createTempFile("output-", ".tmp",dir);
+    try{
+      try(OutputStream out=new BufferedOutputStream(new FileOutputStream(staged))){Workshop.write(q,out);}
+      if(!currentProject.equals(project))throw new IOException();
+      try(InputStream in=new FileInputStream(staged);OutputStream out=app.getContentResolver().openOutputStream(uri,"wt")){
+        byte[] bytes=new byte[32768];
+        for(int n;(n=in.read(bytes))!=-1;)out.write(bytes,0,n);
+      }
+    }finally{staged.delete();dir.delete();}
+  }
   void fileResult(int code,int result,Intent data){
-    String id=fileId;fileId=null;String payload=export;export=null;
+    String id=fileId;fileId=null;String payload=export;export=null;JSONObject content=binary;binary=null;
     if(id==null)return;
     if(result!=Activity.RESULT_OK||data==null||data.getData()==null){reply(id,"","Cancelled");return;}
     Uri uri=data.getData();
     if(!"content".equals(uri.getScheme())){reply(id,"","Unsupported file");return;}
     io.execute(()->{try{
-      if(code==51){try(OutputStream o=app.getContentResolver().openOutputStream(uri,"wt")){o.write(rawBytes(payload));}reply(id,"ok","");}
+      if(code==51){
+        if(content!=null)publishDocument(content,uri);
+        else try(OutputStream o=app.getContentResolver().openOutputStream(uri,"wt")){o.write(rawBytes(payload));}
+        reply(id,"ok","");
+      }
       else if(code==54){
         android.graphics.BitmapFactory.Options opts=new android.graphics.BitmapFactory.Options();
         opts.inJustDecodeBounds=true;

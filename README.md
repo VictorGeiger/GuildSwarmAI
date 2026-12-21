@@ -19,6 +19,15 @@ A personal AI crew for Android. Pick an agent to work with, or build a workflow,
 8. In Tavern, Yap! posts locally. Invite up to ten speakers and review notes, model routes, time and call caps before approval. New breaks start fresh. Keep going continues the conversation. In-app tab continuity is optional. Backgrounding ends the session.
 9. Music and character sounds are optional. Hold to lift crew or drag a mug, then release gently or flick.
 
+## What changed in 0.10.0
+
+- **Projects → Deliverables** opens saved outputs. In Team or Council approval, select any combination of source ZIP, PDF, editable Word, plan and analysis. The final response supplies the files. The optional 8,192-token final step can cost more. Economy overrides it. Check for missing files and review code before running it.
+- **Projects → Generate image** offers Gemini and OpenAI image requests with separate provider billing. Download before closing. The 32 × 32 sprite is resized locally. Generated images cannot replace in-app artwork.
+- **Crew → Workflows** groups templates and saved workflows. **Settings → Crew artwork** sets Chibi or Detailed Pixel Art with an optional project override. Tap for care in the Tavern, or flick a held character in the Guild.
+- The first save migrates projects to separate records. Search accepts multiple words and ignores accents. Export a full backup before upgrading. Restoring even a single-project export replaces the entire workspace.
+
+See [the device checklist](docs/Android-0.10.0.md) for migration, authentication, audio and live provider checks.
+
 ## What changed in 0.9.0
 
 [The Living Tavern · upgrade and acceptance](docs/Android-0.9.0.md) covers eleven workflow templates, nine character identities, the three illustrated Taverns, connection changes, project search, export tools and privacy controls.

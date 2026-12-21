@@ -8,3 +8,18 @@ Export a full backup before upgrading. Keep the old APK and backup. The installe
 4. Under Settings choose default and project artwork separately. Check every crew member in Willowvale, Moonspire and Ashfang. Test taps, gentle drops, flicks, reduced motion, pan and zoom. Verify Tavern care appears in the Guild.
 5. Verify floor routes, concurrent walks, idle periods, dialogue, optional context, fresh breaks, continuation and two-emoji ceiling. Compare request delay with provider latency. Check typing across tabs, music on theme changes, mute, backgrounding and stopping a break by sending work.
 6. Check OpenRouter browser return, cancel, key storage and disconnect. Confirm Android brings back the same activity. Test presets, dictation, chat, Team, Council and Audit, lock and offline recovery. Record live provider and hardware results separately from fixtures.
+
+## Acceptance record
+
+The 22 tracker entries comprise 17 implementation or testing tasks and five earlier checks. Only the owner can accept them. Record individual results as passed, failed or deferred.
+
+| Round | Coverage | Evidence to collect |
+| --- | --- | --- |
+| 1 | M-87, M-174 | Two projects with identical filenames, accent-insensitive keyword search, rename, reopen and project-only export. Test full restore away from live data. |
+| 2 | M-166, M-172 | Preview one of 11 templates, cancel, then activate a copy. Select multiple deliverables. Check ZIP paths, dependencies, README and any missing output warning. |
+| 3 | M-75, M-76, M-77 | Reader and Word round trips. Verify actual downloaded PNG dimensions and no automatic artwork changes. |
+| 4 | M-165, M-167, M-168, M-169 | Both styles, all nine crew and three priority scenes. Check global default, project override, wall boundaries, overlapping walks, seated pauses, taps, throws and care persistence. |
+| 5 | M-117–120, M-123, M-163, M-164, M-170, M-171 | Check typing cues across tabs, request delay and model latency separately. Switch themes repeatedly while music plays. Check fresh and continued breaks, note consent, relationships, varied topics, one to four sentences and at most two emojis. |
+| 6 | M-95, M-173 | Verify browser return and a live OpenRouter request. Repeat remaining regression checks from 0.9.0. Keep the outstanding Groq retest separate. |
+
+The PR tests use synthetic provider replies. No live account, signed upgrade or handset behaviour is certified by CI. Keep signed releases in draft.

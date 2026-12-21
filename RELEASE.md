@@ -25,6 +25,10 @@ Keep the existing release key for upgrades. The setup steps above are for initia
 
 Pull requests and main pushes run tests without signing credentials. For a release, manually dispatch Android checks and beta on main with the manifest version. Check the workflow, commit and unsigned APK fingerprint in the run summary before approving android-release. The signing job checks the downloaded APK against that fingerprint and rechecks the package ID and version. Signing uses a separate runner with no repository checkout. It verifies package ID and signing fingerprint before creating a draft prerelease. Test the signed ZIP on Android, including an update from the last public release. Publish only after approval.
 
-For 0.6.0 the manifest version code is 6. In [Actions](https://github.com/VictorGeiger/GuildSwarmAI/actions/workflows/android.yml) enter `0.6.0` without a leading v. After signing, open [Releases](https://github.com/VictorGeiger/GuildSwarmAI/releases) while signed in as a maintainer. Download `GuildSwarmAI.zip` and `SHA256SUMS.txt` from the draft. Check the matching hashes, extract the APK and follow the [device checklist](docs/Android-0.6.0.md). If the draft already exists, use that build for testing.
+For 0.10.0 the manifest version code is 10. In [Actions](https://github.com/VictorGeiger/GuildSwarmAI/actions/workflows/android.yml) enter `0.10.0` without a leading v. After signing, open [Releases](https://github.com/VictorGeiger/GuildSwarmAI/releases) while signed in as a maintainer. Download `GuildSwarmAI.zip` and `SHA256SUMS.txt` from the draft. Check the matching hashes, extract the APK and follow the [device checklist](docs/Android-0.10.0.md). If the draft already exists, use that build for testing.
 
 For local signing set KEYSTORE and PASSFILE to full paths outside the repository and run bash sign.sh after compilation. Never use the preview signing key for production.
+
+## Mobile build handover
+
+Follow the [mobile handover checklist](AGENTS.md) for every build. The unsigned review artifact is for inspection. Use the signed draft for upgrades. An unsigned PR artifact fingerprint belongs to that run only. Verify the signing run separately.

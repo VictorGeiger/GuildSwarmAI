@@ -63,6 +63,19 @@ const {chromium}=require('playwright'), assert=require('node:assert/strict');
    return snapshots.size
   }));
   assert.deepEqual(counts,[9,9,9]);
+  // Capture the app's own scene canvas using only built-in profiles.
+  const fs=require('node:fs');fs.mkdirSync('tmp/review',{recursive:true});
+  for(const style of ['chibi','detailed'])for(const theme of ['forest','spire','forge']){
+   const png=await p.evaluate(({style,theme})=>{
+    db.crewStyle=style;
+    db.crew=starters().map(a=>({...a,id:a.identity}));
+    localStorage.setItem('guildswarmai.hall'+(db.hallKey?'.'+db.hallKey:''),theme);
+    go('Lounge');document.querySelector('#tavern').open=true;
+    const scene=document.querySelector('#scene');scene.repaint();
+    return scene.toDataURL().split(',')[1]
+   },{style,theme});
+   fs.writeFileSync('tmp/review/'+theme+'-'+style+'.png',Buffer.from(png,'base64'))
+  }
   assert.deepEqual(errors,[]);
   console.log('PASS migration, project isolation, keyword matching, template dropdown and multi-file workflow');
  }finally{await browser.close()}

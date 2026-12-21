@@ -162,7 +162,7 @@ async function converse(s,w){
  try{
   while(s.used<s.limit){
    if(s.used)await new Promise(resolve=>{
-    s.label='Next request in '+s.delay+'s';roundControls();
+    s.label='Pausing '+s.delay+'s before the next request';roundControls();
     const timer=setTimeout(resolve,s.delay*1000);
     s.wake=()=>{clearTimeout(timer);resolve()};
    });

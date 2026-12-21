@@ -61,6 +61,14 @@ jobs:
           digest=$(sha256sum tmp/aligned.apk | cut -d' ' -f1)
           echo "apk_sha=$digest" >> "$GITHUB_OUTPUT"
           printf '### GuildSwarmAI build\n\nCommit `%s`\n\nUnsigned APK SHA-256 `%s`\n' "$GITHUB_SHA" "$digest" >> "$GITHUB_STEP_SUMMARY"
+      - name: Retain unsigned Android review build
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'mobile/0.10.0'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: GuildSwarmAI-0.10.0-unsigned
+          path: tmp/aligned.apk
+          if-no-files-found: error
+          retention-days: 7
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         with:

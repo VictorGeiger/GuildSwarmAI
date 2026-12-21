@@ -25,7 +25,8 @@ final class Workshop {
     if(q.optBoolean("raw")){out.write(Bridge.rawBytes(text));return;}
     if(q.has("png")){out.write(Base64.decode(q.getString("png"),Base64.DEFAULT));return;}
     if(q.optString("name").endsWith(".pdf")){
-      try(PdfDocument doc=new PdfDocument()){pages(text,doc,null,0);doc.writeTo(out);}
+      PdfDocument doc=new PdfDocument();
+      try{pages(text,doc,null,0);doc.writeTo(out);}finally{doc.close();}
       return;
     }
     try(ZipOutputStream z=new ZipOutputStream(out)){

@@ -27,7 +27,8 @@ function native(op,data={},delta){
  return new Promise((resolve,reject)=>{
   if(!port)return reject(Error('Android connection unavailable. Reopen GuildSwarmAI.'));
   const id=uid(),timer=setTimeout(()=>{pending.delete(id);if(op==='chat')native('stop').catch(()=>{});reject(Error('Timed out. Check your connection.'));},op==='chat'?600000:op==='routerLogin'?330000:180000);
-  pending.set(id,{resolve,reject,timer,delta});port.postMessage(JSON.stringify({...data,id,op}));
+  pending.set(id,{resolve,reject,timer,delta});
+  port.postMessage(JSON.stringify({...data,id,op,workspaceId:db.workspaceId}));
  });
 }
 function save(after){
@@ -66,7 +67,7 @@ function load(){
    db={...first,others};ready()
   }
  };
- function ready(){upgradeGuild(db);go(db.threads.length?'Chat':'Station');
+ function ready(){db.workspaceId??=uid();upgradeGuild(db);go(db.threads.length?'Chat':'Station');
  if(localStorage.getItem('guild.news')!=='10'){
   localStorage.setItem('guild.news','10');
   const banner=document.createElement('button');banner.id='welcome';banner.textContent='✦ 0.10.0 · What’s new';

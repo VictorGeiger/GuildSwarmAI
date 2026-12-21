@@ -46,6 +46,23 @@ const {chromium}=require('playwright'), assert=require('node:assert/strict');
   await p.click('#project');await p.click('#deliveries');
   await p.click('[data-open="3"]');await p.click('#bundle');
   await p.waitForFunction(()=>ops.some(x=>x.op==='publish'&&x.parts.length===3));
+  await p.click('#cancel');await p.click('#settings');
+  await p.selectOption('#artDefault','detailed');
+  await p.selectOption('#artLocal','chibi');
+  assert.equal(await p.evaluate(()=>detailedCrew()),'chibi');
+  await p.selectOption('#artLocal','');
+  await p.evaluate(()=>{for(const realm of ['spire','forest'])drawCompanion(document.createElement('canvas').getContext('2d'),realm,0,0,0,64)});
+  await p.waitForFunction(()=>painted.get('atlas')&&painted.get('peoples'));
+  const counts=await p.evaluate(()=>['forest','spire','forge'].map(realm=>{
+   const snapshots=new Set();
+   for(let i=0;i<9;i++){
+    const el=document.createElement('canvas');el.width=el.height=80;
+    drawCompanion(el.getContext('2d'),realm,i,0,0,80);
+    snapshots.add(el.toDataURL())
+   }
+   return snapshots.size
+  }));
+  assert.deepEqual(counts,[9,9,9]);
   assert.deepEqual(errors,[]);
   console.log('PASS migration, project isolation, keyword matching, template dropdown and multi-file workflow');
  }finally{await browser.close()}

@@ -73,12 +73,11 @@ const {chromium}=require('playwright'), assert=require('node:assert/strict');
     }
     return distinct.size
   }),54);
-  await p.click('#cancel');
   await p.evaluate(()=>member({...db.crew[0]}));
   await p.selectOption('[name=artLook]','b');
   await p.click('#editor button[type=submit]');
   await p.waitForFunction(()=>db.crew[0].artLook==='b');
-  await p.waitForTimeout(400);
+  await p.evaluate(()=>new Promise(resolve=>save(()=>resolve(true))));
   await p.reload();await p.waitForFunction(()=>db.crew[0].artLook==='b');
   await p.evaluate(()=>{for(const r of ['forest','spire','forge'])for(const l of ['original','a','b'])paintHero(document.createElement('canvas').getContext('2d'),r,0,0,0,64,0,l)});
   await p.waitForFunction(()=>painted.size>=8&&[...painted.values()].every(Boolean));

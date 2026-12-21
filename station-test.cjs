@@ -27,7 +27,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   const touch=(type,...points)=>client.send('Input.dispatchTouchEvent',{type,touchPoints:points.map((x,id)=>({x,y:250,id}))});
   await touch('touchStart',130,255);await touch('touchMove',70,315);await touch('touchEnd');
   await p.waitForFunction(()=>zoom>1.4);
-  await p.getByRole('button',{name:'Fit room'}).click();
+  await touch('touchStart',60,310);await touch('touchMove',155,215);await touch('touchEnd');
   assert.deepEqual(await p.evaluate(()=>[zoom,dx,dy]),[1,0,0]);
   await p.locator('#sound').click();await p.reload();
   assert.equal(await p.locator('#sound').getAttribute('aria-pressed'),'true');

@@ -9,12 +9,16 @@ const recruits=[
 const traits=['Warm and decisive. Turn messy ideas into clear next steps.','Curious and observant. Point out uncertainty and ask precise questions.','Witty and thoughtful. Use vivid, economical language.','Direct and practical. Explain the trade-offs behind every fix.'];
 function upgradeGuild(w){
  if(!w)return;
- for(const k of ['Groq','Ollama'])w.models[k]??=providers[k];
+ for(const a of w.crew){
+  const i=recruits.findIndex(b=>b.name===a.name&&b.role===a.role);
+  if(!a.identity&&i>=0){a.identity=a.name.toLowerCase();if(a.avatar===recruits[i].avatar)a.avatar=String(i+4)}
+ }
+ for(const k of Object.keys(providers))w.models[k]??=providers[k];
  for(const a of w.crew)if(!Object.hasOwn(a,'personality'))a.personality=traits[roster.findIndex(b=>b.id===a.id)]||'';
  (w.others||[]).forEach(upgradeGuild);
 }
 function news(){
- sheet('New in 0.8.0','<p>Welcome to the Connected Guild.</p><h3>Visit the Guild</h3><p>Tap a character once for work and care. Try treats and games to find favourites. Friendship lasts, even when you’re away.</p><h3>Meet by the fire</h3><p>Invite your crew, try sound effects and set separate Lounge models. Tap a reply to finish it instantly.</p><h3>AI Connections</h3><p>Try Groq, sign in through OpenRouter or connect a private Ollama PC using Tailscale. Test your model before a long round.</p><p>Find five starter profiles in Crew → Add agent.</p>');
+ sheet('New in 0.9.0','<p>Welcome to the Living Tavern.</p><p>Visit 🍺 Tavern to invite your crew, throw a mug or start a fresh conversation. In Crew, try the workflow library and recruit missing specialists. Find project search under Projects.</p><h3>Visit the Guild</h3><p>Tap a character once for work and care. Try treats and games to find favourites. Friendship lasts, even when you’re away.</p><h3>Meet by the fire</h3><p>Invite your crew, try sound effects and set separate Lounge models. Tap a reply to finish it instantly.</p><h3>AI Connections</h3><p>Try Groq, sign in through OpenRouter or connect a private Ollama PC using Tailscale. Test your model before a long round.</p><p>Find nine starter profiles in Crew → Add agent.</p>');
 }
 const features=new Map();
 function passesFilter(provider,id,type){
@@ -46,11 +50,12 @@ function connections(){
   $('#key').before(b);
   b.onclick=async()=>{
    if(loggingIn){await native('routerCancel').catch(()=>{});return}
-   if(!confirm('OpenRouter will create a key for GuildSwarmAI. Set a spending limit in the browser. Success replaces your saved OpenRouter key on this phone. Return here after approval.'))return;
+   confirmAction('OpenRouter will create a key for GuildSwarmAI. Set a spending limit in the browser. Success replaces your saved OpenRouter key on this phone. Return here after approval.',async()=>{
    loggingIn=true;b.textContent='Cancel sign-in';
    try{await native('routerLogin',{provider:p});say('OpenRouter connected')}
    catch(e){say(e.message)}
    finally{loggingIn=false;if(view==='Settings'&&db.provider===p)settings()}
+   });
   };
  }
  const area=document.createElement('div');area.className='card';

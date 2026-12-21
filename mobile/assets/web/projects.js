@@ -6,7 +6,7 @@ function initWorkspace(w){
 function projectMenu(){
  if(run||social)return say('Stop the current session before switching.');
  const w=initWorkspace(db);
- sheet('Projects',field('title','Current project',w.project)+field('rules','Rules for every work request',w.rules,true)+
+ sheet('Projects','<button type="button" id="findAll">Search this project</button>'+field('title','Current project',w.project)+field('rules','Rules for every work request',w.rules,true)+
  field('memory','Shared project memory · review before approving',w.memory,true)+
  '<label class="choice"><input type="checkbox" name="share" '+(w.share?'checked':'')+'>Approve sharing memory with work agents</label><small>Rules and approved memory stay in this project. Settings → Shared context also applies to each work request here. Break Room uses only its own brief.</small>'+
  '<h3>Switch project</h3>'+w.others.map((o,i)=>'<button type="button" data-switch="'+i+'">'+escapeHTML(o.project)+'</button>').join('')+
@@ -18,6 +18,7 @@ function projectMenu(){
  if(!name||w.others.some(x=>x.project===name)){say('Choose a unique name');return false}
  Object.assign(w,{project:name,rules:f.get('rules'),memory:f.get('memory'),share:f.has('share')});
  },'Save project');
+ $('#findAll').onclick=searchProject;
  function activate(next){
  careTick();lastCare=null;
  if(run||social||db!==w)return;
@@ -74,31 +75,29 @@ function previewAvatar(){
  const style=localStorage.getItem('guildswarmai.hall');
  const draw=()=>{
   const i=Number(pick.value||0);
-  const moon=style==='spire',cols=moon?3:4;
-  const cell=(moon?[3,4,5,3]:style==='forge'?[11,10,12,9]:[4,0,1,2])[i];
-  preview.style.backgroundImage='url(art/'+(moon?'atlas':'peoples')+'.png)';
-  preview.style.backgroundSize=cols*76+'px auto';
-  preview.style.backgroundPosition=-(cell%cols)*76+'px '+(-Math.floor(cell/cols)*76)+'px';
+  const el=document.createElement('canvas');el.width=el.height=76;
+  drawCompanion(el.getContext('2d'),hallStyle(),i,0,0,76);preview.replaceChildren(el);
   preview.hidden=!pick.value;
  };
  pick.onchange=draw;draw();
 }
 function fileName(title){
- const ext=/\.md$/i.test(title)?'.md':'.txt';
- const stem=String(title).replace(/\.(md|txt)$/i,'').replace(/[^a-zA-Z0-9_. -]/g,'_').replace(/^[. ]+/,'').trim().slice(0,104);
+ const ext=String(title).match(/\.(md|csv|json|html)$/i)?.[0].toLowerCase()||'.txt';
+ const stem=String(title).replace(/\.(md|txt|csv|json|html)$/i,'').replace(/[^a-zA-Z0-9_. -]/g,'_').replace(/^[. ]+/,'').trim().slice(0,104);
  return (stem||'Draft')+ext;
 }
 function filePreview(title,text){
+ if(/\.csv$/i.test(title))return csvPreview(text);
  return /\.md$/i.test(title)?window.renderReply(text):'<span style="white-space:pre-wrap">'+escapeHTML(text)+'</span>';
 }
 function attachment(m,i,items){
  if(m.user)return null;
- const block=m.text.match(/^\x60{3,}(?:file:\s*([^\n\r]{1,110}\.(?:txt|md))|txt|text|markdown|md)?[ \t]*\r?\n([\s\S]*)\r?\n\x60{3,}[ \t]*$/im);
+ const block=m.text.match(/^\x60{3,}(?:file:\s*([^\n\r]{1,110}\.(?:txt|md|csv|json|html))|csv|json|html|txt|text|markdown|md)?[ \t]*\r?\n([\s\S]*)\r?\n\x60{3,}[ \t]*$/im);
  let ask='';
  for(let j=i-1;j>=0;j--)if(items[j].user){ask=items[j].text;break}
- const requested=ask.match(/\b([\w-]+\.(?:md|txt))\b/i)?.[1];
- if(!block?.[1]&&!requested&&!/\.(txt|md)\b|markdown file/i.test(ask))return null;
- const name=fileName(block?.[1]||requested||(/\.md\b|markdown/i.test(ask)?'notes.md':'document.txt'));
+ const requested=ask.match(/\b([\w-]+\.(?:md|txt|csv|json|html))\b/i)?.[1];
+ if(!block?.[1]&&!requested&&!/\.(txt|md|csv|json|html)\b|markdown file/i.test(ask))return null;
+ const name=fileName(block?.[1]||requested||ask.match(/\.(csv|json|html)\b/i)?.[0]?.replace('.','document.')||(/\.md\b|markdown/i.test(ask)?'notes.md':'document.txt'));
  return {name,text:block?block[2].replace(/\r$/,''):m.text};
 }
 function attachmentView(m,i,items){
@@ -113,10 +112,10 @@ function openFile(items,i){
 function saveFile(text,origin='Chat',title='Draft'){
  sheet('Save deliverable',field('title','Filename',title)+field('text','Content',text,true)+
  '<details open><summary>Preview</summary><div id="preview"></div></details><button type="button" id="download">Download</button>',f=>{
-  initWorkspace(db).files.push({id:uid(),origin,title:fileName(f.get('title')),text:f.get('text')});
+  if(!checkFile(f.get('title'),f.get('text')))return false;initWorkspace(db).files.push({id:uid(),origin,title:fileName(f.get('title')),text:f.get('text')});
  },'Save to project');
  const titleBox=$('#editor [name=title]'),body=$('#editor [name=text]');
- const update=()=>$('#preview').innerHTML=filePreview(titleBox.value,body.value);
+ const update=()=>{$('#preview').innerHTML=filePreview(titleBox.value,body.value);if($('#safeText'))$('#safeText').onclick=()=>{body.value=csvRows(body.value).map(r=>r.map(csvCell).join(',')).join('\r\n');update()}};
  titleBox.oninput=body.oninput=update;update();
- $('#download').onclick=()=>native('document',{name:fileName(titleBox.value),text:body.value}).catch(e=>say(e.message));
+ $('#download').onclick=()=>checkFile(titleBox.value,body.value)&&native('document',{name:fileName(titleBox.value),text:body.value}).catch(e=>say(e.message));
 }

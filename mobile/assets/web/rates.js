@@ -4,7 +4,7 @@ const prices={
  OpenAI:{'gpt-4o-mini':[.15,.6],'gpt-4.1-mini':[.4,1.6],'gpt-4.1':[2,8]},
  Anthropic:{'claude-haiku-4-5':[1,5],'claude-sonnet-4-5':[3,15],'claude-sonnet-4-6':[3,15],'claude-opus-4-5':[5,25]},
  Gemini:{'gemini-2.5-flash-lite':[.1,.4,true],'gemini-3.1-flash-lite':[.25,1.5,true],'gemini-2.5-flash':[.3,2.5,true]},
- Groq:{'openai/gpt-oss-20b':[.17,.36,true],'openai/gpt-oss-120b':[.33,.71,true],'qwen/qwen3.8-27b':[.8,4]},Ollama:{},OpenRouter:{}
+ Grok:{},'Ollama Cloud':{},Groq:{'openai/gpt-oss-20b':[.17,.36,true],'openai/gpt-oss-120b':[.33,.71,true],'qwen/qwen3.8-27b':[.8,4]},Ollama:{},OpenRouter:{}
 };
 let routerDate,testingModel=false;
 function priceInfo(provider,id,short=false){

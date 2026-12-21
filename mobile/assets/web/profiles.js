@@ -77,6 +77,8 @@ function setupPicker(){
 function crew(){
  $('#actions').innerHTML='<button class="primary">Add agent</button><button id="pipeline">Workflows</button>';
  $('#pipeline').onclick=openWorkflow;
+ $('#actions').insertAdjacentHTML('beforeend','<button id="patterns">Templates</button>');
+ $('#patterns').onclick=workflowLibrary;
  $('#actions button').onclick=()=>member({name:'',role:'Specialist',prompt:''});
  const flow=activeWorkflow(),count=flow.steps.length;
  $('#content').innerHTML='<button class="crew-flow" id="activeFlow"><span>Team workflow</span><b>'+escapeHTML(flow.name)+'</b><small>'+count+(count===1?' step':' steps')+' ›</small></button>'+
@@ -103,9 +105,9 @@ function crew(){
  };
 }
 function member(a){
- const removable=a.id&&!roster.some(r=>r.id===a.id);
+ const removable=a.id;
  const cfg=resolveAgent(a);
- sheet('Agent profile','<label>Use template<select id="template">'+options([['',a.id?'Current profile':'Blank profile'],...recruits.map((x,i)=>['r'+i,x.name+' · '+x.role]),...initWorkspace(db).templates.map((x,i)=>[String(i),x.name])],'')+'</select></label><label>Avatar<select name="avatar">'+options([['','Automatic'],['0','Coordinator'],['1','Scout'],['2','Scribe'],['3','Smith']],a.avatar||'')+'</select></label><div id="avatarPreview"></div>'+field('name','Name',a.name)+field('role','Role',a.role)+
+ sheet('Agent profile','<label>Use template<select id="template">'+options([['',a.id?'Current profile':'Blank profile'],...starters().map((x,i)=>['r'+i,x.name+' · '+x.role]),...initWorkspace(db).templates.map((x,i)=>[String(i),x.name])],'')+'</select></label><label>Avatar<select name="avatar">'+options([['','Automatic'],['0','Coordinator'],['1','Scout'],['2','Scribe'],['3','Smith'],...recruits.map((x,i)=>[String(i+4),x.name])],a.avatar||'')+'</select></label><div id="avatarPreview"></div>'+field('name','Name',a.name)+field('role','Role',a.role)+
   '<label>Personality<textarea rows="2" name="personality" maxlength="2000" placeholder="For example, direct and curious">'+escapeHTML(a.personality||'')+'</textarea></label>'+
   field('prompt','Instructions sent to your provider',a.prompt,true)+
   '<div class="route-card"><div class="bar"><b>AI connection</b><button class="link" type="button" id="agentReset">Use defaults</button></div>'+
@@ -133,13 +135,13 @@ function member(a){
    values.effort=selected.effort;
    values.effortModel=selected.effort?selected.model:'';
    if(values.reuse){delete values.reuse;db.templates.push({...values})}
-   Object.assign(a,values);if(a.id)Object.assign(agent(a.id),values);if(!a.id){a.id=uid();db.crew.push(a)}
+   values.identity=a.identity||a.id||"";Object.assign(a,values);if(a.id)Object.assign(agent(a.id),values);if(!a.id){a.id=uid();db.crew.push(a)}
   });
  previewAvatar();
  $('#template').onchange=e=>{
   const v=e.target.value;
   if(!v&&!a.id)return member({name:'',role:'',prompt:''});
-  const x=v.startsWith('r')?recruits[Number(v.slice(1))]:db.templates[v];if(!x)return;
+  const x=v.startsWith('r')?starters()[Number(v.slice(1))]:db.templates[v];if(!x)return;
   member({...x,id:a.id});
  };
  const selector=$('#agentProvider'),route=$('#agentRoute'),effort=$('#agentEffort'),choice=effort.querySelector('select');
@@ -178,15 +180,14 @@ function member(a){
  if(removable)$('#remove').onclick=()=>{
   const linked=(db.workflows||[activeWorkflow()]).find(w=>w.steps.some(s=>s.agent===a.id));
   const paused=db.threads.some(t=>t.checkpoint?.steps.some(s=>s.agent===a.id));
-  if(run||paused||linked){
+  if(run||paused||social||db.crew.length<2){
    let warning=$('#agentWarning');
    if(!warning){warning=document.createElement('p');warning.id='agentWarning';warning.setAttribute('role','alert');$('#remove').before(warning)}
-   warning.textContent=linked?'Replace this agent in “'+linked.name+'” first.':'Finish or dismiss the active or paused workflow first.';
+   warning.textContent=db.crew.length<2?'Add a replacement before removing your last crew member.':social?'End the break first.':false?'Replace this agent in “'+linked.name+'” first.':'Finish or dismiss the active or paused workflow first.';
    warning.scrollIntoView({block:'nearest'});return;
   }
-  modal.close();confirmAction('Remove this agent? Saved messages will remain.',()=>{
-  db.team=db.team.map(id=>id===a.id?'agent':id);for(const t of db.threads)if(t.agent===a.id)t.agent='agent';db.crew=db.crew.filter(r=>r.id!==a.id);if(db.agent===a.id)db.agent='agent';for(const t of db.tasks)if(t.agent===a.id)t.agent='agent';
- })};
+  modal.close();return replaceMember(a);
+ };
 }
 
 function renderStationRoster(){

@@ -27,30 +27,21 @@ function effect(kind,index,preview=false){
   gain.gain.setValueAtTime(0,at);gain.gain.linearRampToValueAtTime(level,at+.005);gain.gain.exponentialRampToValueAtTime(.0001,at+length);
   o.connect(gain);gain.connect(audio.destination);o.start(at);o.stop(at+length+.01);
  }
- if(kind==='ring'){note(523,0,.13,.095);note(784,.105,.21,.08)}
- else for(let i=0;i<(preview?4:1);i++)note([330,392,466,220][index]*(1+Math.random()*.08),i*.11,.05,.022);
+ if(kind==='up'||kind==='down')return chirp(audio,index,kind==='down');
+ const hz=pitches[index]||392;
+ if(kind==='ring'){note(hz,0,.13,.095);note(hz*[1.5,1.25,1.33,.75,2,1.125,.89,1.2,1.67][index],.105,.21,.08)}
+ else for(let i=0;i<(preview?4:1);i++)note(hz*(1+Math.random()*.08),i*.11,.035+.007*(index%4),.022);
 }
 function skin(a){
  if(!a)return 0;
- if(/^[0-3]$/.test(a.avatar))return +a.avatar;
- const i=roster.findIndex(b=>b.id===a.id);
- return (i<0?Math.max(0,db.crew.indexOf(a)):i)%4;
+ if(/^[0-8]$/.test(a.avatar))return +a.avatar;
+ const i=['agent','scout','quill','forge','pixel','sage','thorn','atlas','muse'].indexOf(identityOf(a));
+ return i>=0?i:Math.max(0,db.crew.indexOf(a))%9;
 }
-const people=new Image(),moonPeople=new Image();
-people.src='art/peoples.png';moonPeople.src='art/atlas.png';
-function portrait(c,a,x,y,size){
- const hall=hallStyle(),moon=hall==='spire',img=moon?moonPeople:people;
- if(!img.naturalWidth)return;
- const n=(moon?[3,4,5,3]:hall==='forge'?[11,10,12,9]:[4,0,1,2])[skin(a)],cols=moon?3:4,w=img.width/cols;
- c.imageSmoothingEnabled=false;
- c.drawImage(img,n%cols*w+4,Math.floor(n/cols)*w+4,w-8,w-8,x,y,size,size);
-}
+function portrait(c,a,x,y,size,step=0){drawCompanion(c,hallStyle(),skin(a),x,y,size,step)}
 function iconFor(a){
  const el=document.createElement('canvas');el.width=el.height=32;el.className='face';
- const draw=()=>portrait(el.getContext('2d'),a,-4,1,40);
- const img=hallStyle()==='spire'?moonPeople:people;
- if(img.naturalWidth)draw();else img.addEventListener('load',draw,{once:true});
- return el;
+ portrait(el.getContext('2d'),a,-3,0,38);return el;
 }
 function openTavern(){
  stopScene?.();

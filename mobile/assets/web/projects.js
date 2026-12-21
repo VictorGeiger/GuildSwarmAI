@@ -76,16 +76,22 @@ let social=null;
 function supportsPhoto(id){
  return !/embedding|text-only|instruct|gpt-3|tts|audio|image-gen/i.test(id)&&/gemini-(?:[2-9]|1\.5)|gpt-4(?:o|\.1|\.5|[-/]vision)|gpt-5|claude-(?:3|[a-z]+-4)|vision|llava|pixtral/i.test(id);
 }
-function previewAvatar(){
- const pick=$('#editor [name=avatar]'),preview=$('#avatarPreview');
- const style=localStorage.getItem('guildswarmai.hall');
- const draw=()=>{
-  const i=Number(pick.value||0);
-  const el=document.createElement('canvas');el.width=el.height=76;
-  drawCompanion(el.getContext('2d'),hallStyle(),i,0,0,76);preview.replaceChildren(el);
-  preview.hidden=!pick.value;
- };
- pick.onchange=draw;draw();
+function previewAvatar(a){
+ const pick=$('#editor [name=avatar]'),preview=$('#avatarPreview'),look=$('#editor [name=artLook]');
+ const current=()=>pick.value===''?skin({...a,avatar:''}):Number(pick.value);
+ function draw(){
+  const el=document.createElement('canvas');el.width=el.height=160;el.style.width='112px';
+  paintHero(el.getContext('2d'),hallStyle(),current(),0,0,160,0,look.value);
+  preview.replaceChildren(el)
+ }
+ function refresh(value){
+  const choices=[['a','Variant A'],['b','Variant B']];
+  if(hasOriginal(hallStyle(),current()))choices.unshift(['original','Original']);
+  look.innerHTML=options(choices,value||'original');draw()
+ }
+ preview.redraw=draw;pick.onchange=()=>refresh(look.value);look.onchange=draw;
+ $('#shuffleLook').onclick=()=>{look.selectedIndex=(look.selectedIndex+1+Math.floor(Math.random()*(look.length-1)))%look.length;draw()};
+ refresh(a.artLook)
 }
 function fileName(title){
  const ext=String(title).match(/\.(md|csv|json|html|pdf|docx)$/i)?.[0].toLowerCase()||'.txt';

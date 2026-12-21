@@ -1,8 +1,8 @@
 'use strict';
 // Shared 24 × 28 transparent sprite cells. Index order is stable across themes.
 const cells=new Map();
-function drawCompanion(ctx,realm,index,x,y,size,step=0){
- if(detailedCrew()==="detailed"&&paintHero(ctx,realm,+index||0,x,y,size,step))return;
+function drawCompanion(ctx,realm,index,x,y,size,step=0,look="original"){
+ if(detailedCrew()==="detailed"&&paintHero(ctx,realm,+index||0,x,y,size,step,look))return;
  const i=Number(index)||0,key=[realm,i,step].join('.');
  if(!cells.has(key)){
   const el=document.createElement('canvas');el.width=24;el.height=28;
@@ -71,14 +71,34 @@ function chirp(ac,i,drop=false){
  }
 }
 
-// The original painted atlas stays in the APK. New specialists use layered
-// armour, tools and silhouettes on the same transparent sprite grid.
 const painted=new Map();
 function detailedCrew(){
  return (window.parent===window?(typeof db==='undefined'?'':db.crewStyle):parent.projectSpriteStyle?.())||localStorage.getItem('guild.crewStyle')||'chibi'
 }
 function projectSpriteStyle(){return db.crewStyle}
-function paintHero(ctx,realm,i,x,y,size,step){
+// Sheet order differs from the saved avatar order for Pixel, Sage and Thorn.
+const artCells=[0,1,2,3,5,6,4,7,8];
+function hasOriginal(realm,i){return i<3||(i===3&&realm!=='spire')}
+function paintHero(ctx,realm,i,x,y,size,step,look='original'){
+ if(look==='a'||look==='b'||!hasOriginal(realm,i)){
+  const key=(['spire','forge'].includes(realm)?realm:'forest')+'-'+(look==='b'?'b':'a');
+  if(!painted.has(key)){
+   const sheet=new Image();painted.set(key,null);
+   sheet.onload=()=>{
+    painted.set(key,sheet);
+    window.invalidate?.();
+    document.getElementById('scene')?.repaint?.();
+    document.getElementById('avatarPreview')?.redraw?.();
+   };
+   sheet.onerror=()=>painted.delete(key);
+   sheet.src='art/'+key+'.webp';
+  }
+  const image=painted.get(key),cell=artCells[i];
+  if(!image||cell===undefined)return false;
+  ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+  ctx.drawImage(image,cell%3*256,Math.floor(cell/3)*256,256,256,x,y-(step===1?size*.035:0),size,size);
+  ctx.restore();return true
+ }
  const moon=realm==='spire',ash=realm==='forge',atlas=moon?'atlas':'peoples';
  if(!painted.has(atlas)){
   const img=new Image();painted.set(atlas,null);
@@ -96,16 +116,6 @@ function paintHero(ctx,realm,i,x,y,size,step){
  const n=(moon?[3,4,5,4,5,3,4,3,5]:ash?[11,10,12,9,12,11,9,10,11]:[4,0,1,2,0,4,2,1,4])[i];
  const s=img.width/(moon?3:4);
  ctx.save();ctx.translate(x,y+(step===1?-size*.035:0));ctx.scale(size/48,size/48);ctx.imageSmoothingEnabled=false;
- if(i>3||moon&&i===3)ctx.filter='hue-rotate('+[0,0,0,165,47,195,295,24,325][i]+'deg)';
  ctx.drawImage(img,n%(moon?3:4)*s+4,Math.floor(n/(moon?3:4))*s+4,s-8,s-8,0,0,48,48);
- ctx.filter='none';
- const edge='#21142b',gold=moon?'#baeaff':ash?'#ffac57':'#ffdf85',accent=['','','','#cb673d','#53e6c2','#94cdff','#da497d','#e2a85e','#ed90fb'][i];
- const box=(a,b,w,h,col)=>{ctx.fillStyle=edge;ctx.fillRect(a-1,b-1,w+2,h+2);ctx.fillStyle=col;ctx.fillRect(a,b,w,h)};
- if(moon&&i===3){box(35,17,3,24,accent);box(29,15,14,6,'#8896b9');box(32,14,4,8,gold);box(10,11,24,4,'#71819f');box(19,9,5,7,gold)}
- if(i===4){box(5,23,12,15,'#745431');box(6,25,10,10,gold);box(8,28,6,2,accent);box(11,26,2,5,accent);box(8,23,6,2,'#eee')}
- if(i===5){box(36,10,2,33,gold);box(33,6,8,8,accent);box(35,4,4,12,'#cdfaff');box(36,6,2,4,'white')}
- if(i===6){for(const a of [9,32]){box(a,7,5,9,accent);box(a+(a<20?-2:2),3,4,7,gold)}box(6,25,3,13,'#bbb');box(3,35,9,2,gold)}
- if(i===7){box(5,24,13,15,'#965832');box(6,26,11,11,'#ecd78d');box(8,28,4,4,'#62977a');box(13,33,3,3,'#a34334');box(4,22,15,3,accent)}
- if(i===8){box(32,28,8,10,accent);box(35,15,2,16,gold);box(34,13,5,4,accent);box(34,31,4,4,edge);box(12,7,7,4,accent);box(15,4,2,9,gold)}
  ctx.restore();return true
 }

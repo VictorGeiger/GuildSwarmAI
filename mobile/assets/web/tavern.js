@@ -38,7 +38,7 @@ function skin(a){
  const i=['agent','scout','quill','forge','pixel','sage','thorn','atlas','muse'].indexOf(identityOf(a));
  return i>=0?i:Math.max(0,db.crew.indexOf(a))%9;
 }
-function portrait(c,a,x,y,size,step=0){drawCompanion(c,hallStyle(),skin(a),x,y,size,step)}
+function portrait(c,a,x,y,size,step=0){drawCompanion(c,hallStyle(),skin(a),x,y,size,step,a?.artLook)}
 function iconFor(a){
  const el=document.createElement('canvas');el.width=el.height=32;el.className='face';
  portrait(el.getContext('2d'),a,-3,0,38);return el;

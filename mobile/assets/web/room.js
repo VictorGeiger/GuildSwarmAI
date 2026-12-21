@@ -141,9 +141,9 @@ function home(index){
 }
 window.setCrew=list=>{
  const old=new Map(cast.map(a=>[a.id,a]));
- cast=list.map(({id,name,avatar,voice},i)=>{
+ cast=list.map(({id,name,avatar,voice,look},i)=>{
   const a=old.get(id)||{id,...home(i),wait:2+i*2,place:0};
-  a.index=i;a.name=name;a.voice=voice;a.skin=/^[0-8]$/.test(avatar)?Number(avatar):heroIds.includes(id)?heroIds.indexOf(id):i%4;
+  a.look=look;a.index=i;a.name=name;a.voice=voice;a.skin=/^[0-8]$/.test(avatar)?Number(avatar):heroIds.includes(id)?heroIds.indexOf(id):i%4;
   if(!a.button){
    const b=document.createElement('button');b.type='button';b.onclick=()=>parent.openAgentMenu?.(a.id);a.button=b;
   }
@@ -286,7 +286,7 @@ function actor(a,t){
  }
  c.save();c.translate(x,y-bounce);c.rotate(held===a?.13*Math.sin(phase*3):moving?.06*Math.cos(phase):0);
  const height=cast.length>6?88:113;
- drawCompanion(c,kind,a.skin,-height/2,4-height,height,moving?1+Math.abs(Math.floor(phase/3)%2):0);c.restore();
+ drawCompanion(c,kind,a.skin,-height/2,4-height,height,moving?1+Math.abs(Math.floor(phase/3)%2):0,a.look);c.restore();
  if(held===a){aura(x+44,y-height-20,27);c.font='bold 26px system-ui';c.fillStyle='#fff';c.fillText(['✧','!','♫','?'][a.skin%4],x+43,y-height-13)}
  a.top=y-height-bounce;
 }

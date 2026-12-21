@@ -53,6 +53,35 @@ const {chromium}=require('playwright'), assert=require('node:assert/strict');
   await p.selectOption('#artLocal','');
   await p.evaluate(()=>{for(const realm of ['spire','forest'])drawCompanion(document.createElement('canvas').getContext('2d'),realm,0,0,0,64)});
   await p.waitForFunction(()=>painted.get('atlas')&&painted.get('peoples'));
+  await p.evaluate(()=>{
+    for(const realm of ['forest','spire','forge'])for(const look of ['a','b'])
+      paintHero(document.createElement('canvas').getContext('2d'),realm,0,0,0,64,0,look)
+  });
+  await p.waitForFunction(()=>['forest','spire','forge'].every(r=>['a','b'].every(l=>painted.get(r+'-'+l))));
+  assert.equal(await p.evaluate(()=>{
+    const distinct=new Set();
+    for(const realm of ['forest','spire','forge'])for(const look of ['a','b']){
+     const sheet=painted.get(realm+'-'+look);
+     if(sheet.width!==768||sheet.height!==768)throw Error('Sheet dimensions');
+     for(const [i,k] of [0,1,2,3,5,6,4,7,8].entries()){
+      const el=document.createElement('canvas');el.width=el.height=128;
+      const ctx=el.getContext('2d');drawCompanion(ctx,realm,i,0,0,128,0,look);
+      const alpha=ctx.getImageData(0,0,128,128).data.filter((_,n)=>n%4===3);
+      if(artCells[i]!==k||alpha[0]||alpha.filter(x=>x>128).length<900)throw Error(realm+look+i);
+      distinct.add(el.toDataURL());
+     }
+    }
+    return distinct.size
+  }),54);
+  await p.evaluate(()=>member({...db.crew[0]}));
+  await p.selectOption('[name=artLook]','b');
+  await p.click('#editor button[type=submit]');
+  await p.waitForFunction(()=>db.crew[0].artLook==='b');
+  await p.evaluate(()=>new Promise(resolve=>save(()=>resolve(true))));
+  await p.reload();await p.waitForFunction(()=>db.crew[0].artLook==='b');
+  await p.evaluate(()=>{for(const r of ['forest','spire','forge'])for(const l of ['original','a','b'])paintHero(document.createElement('canvas').getContext('2d'),r,0,0,0,64,0,l)});
+  await p.waitForFunction(()=>painted.size>=8&&[...painted.values()].every(Boolean));
+  console.log('PASS 54 distinct sprites, alpha, profile save and reload');
   const counts=await p.evaluate(()=>['forest','spire','forge'].map(realm=>{
    const snapshots=new Set();
    for(let i=0;i<9;i++){
@@ -65,10 +94,10 @@ const {chromium}=require('playwright'), assert=require('node:assert/strict');
   assert.deepEqual(counts,[9,9,9]);
   // Capture the app's own scene canvas using only built-in profiles.
   const fs=require('node:fs');fs.mkdirSync('tmp/review',{recursive:true});
-  for(const style of ['chibi','detailed'])for(const theme of ['forest','spire','forge']){
+  for(const style of ['chibi','detailed','a','b'])for(const theme of ['forest','spire','forge']){
    const png=await p.evaluate(({style,theme})=>{
-    db.crewStyle=style;
-    db.crew=starters().map(a=>({...a,id:a.identity}));
+    db.crewStyle=style==='chibi'?'chibi':'detailed';
+    db.crew=starters().map(a=>({...a,artLook:style,id:a.identity}));
     localStorage.setItem('guildswarmai.hall'+(db.hallKey?'.'+db.hallKey:''),theme);
     go('Lounge');document.querySelector('#tavern').open=true;
     const scene=document.querySelector('#scene');scene.repaint();

@@ -39,7 +39,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  await click('#routes');await p.selectOption('#lp0','Groq');await p.selectOption('#lp1','Ollama');await submit();
  assert.deepEqual(await p.evaluate(()=>[loungeRoute(db.crew[0]).model,loungeRoute(db.crew[1]).provider,resolveAgent(db.crew[1]).provider]),['local:4b','Groq','Ollama']);
  await tab('Lounge');await p.waitForSelector('#scene');
- await click('#talk');await p.fill('[name=limit]','1');await submit();
+ await click('#talk');await p.locator('[name=limit]').evaluate(el=>{el.value='1';el.dispatchEvent(new Event('input',{bubbles:true}))});await submit();
  await p.waitForSelector('#fireside .face');
  assert.equal(await p.evaluate(()=>chats[0].provider),'Ollama');
  await click('#fx');await click('#chime');await click('#cancel');await tab('Chat');

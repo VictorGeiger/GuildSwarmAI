@@ -42,7 +42,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  await tab('Lounge');await p.fill('#topic','Social only');await click('#join');await click('#talk');
  assert.equal(await p.evaluate(()=>chats.length),4);
  await submit();await p.waitForFunction(()=>db.lounge.length===2);await click('#talk');
- await click('#talk');await p.fill('[name=limit]','1');await p.check('[name=endless]');
+ await click('#talk');await p.locator('[name=limit]').evaluate(el=>{el.value='1';el.dispatchEvent(new Event('input',{bubbles:true}))});await p.check('[name=endless]');
  await click('#shuffle');await submit();await p.waitForSelector('#stay');
  assert.equal(await p.evaluate(()=>chats.length),6);
  await click('#retire');await click('#music');assert.equal(await p.getAttribute('#music','aria-pressed'),'true');

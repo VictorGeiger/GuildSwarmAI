@@ -124,6 +124,16 @@ public class ProviderTest {
     expect(Provider.endpoint("Groq",false).equals("https://api.groq.com/openai/v1/chat/completions"));
     new Fixture(200,json,full);
     expect(Provider.chat("Groq","demo",q,new Listener()).equals("Complete"));
+    for(String p:new String[]{"Grok","Ollama Cloud"}){
+      String host=p.equals("Grok")?"https://api.x.ai":"https://ollama.com";
+      expect(Provider.endpoint(p,false).equals(host+"/v1/chat/completions"));
+      expect(Provider.endpoint(p,true).equals(host+"/v1/models"));
+      new Fixture(200,json,"{\"data\":[{\"id\":\"sample\"}]}");
+      expect(Provider.models(p,"key").contains("sample"));
+      Fixture live=new Fixture(200,sse,chunk+"data: [DONE]\n\n");
+      expect(Provider.chat(p,"key",new JSONObject(request).put("maxTokens",256),new Listener()).equals("Hi 😀"));
+      expect("Bearer key".equals(live.getRequestProperty("Authorization")));
+    }
     expect(queue.isEmpty());
     System.out.println("PASS "+checks+" provider checks");
   }

@@ -18,6 +18,8 @@ final class Provider {
   }
   static String endpoint(String name, boolean catalog) {
     switch(name){
+      case "Grok": return "https://api.x.ai/v1/"+(catalog?"models":"chat/completions");
+      case "Ollama Cloud": return "https://ollama.com/v1/"+(catalog?"models":"chat/completions");
       case "Groq": return "https://api.groq.com/openai/v1/"+(catalog?"models":"chat/completions");
       case "OpenAI": return "https://api.openai.com/v1/"+(catalog?"models":"chat/completions");
       case "OpenRouter": return "https://openrouter.ai/api/v1/"+(catalog?"models":"chat/completions");
@@ -100,6 +102,7 @@ final class Provider {
         if(architecture.has("output_modalities")&&!has(architecture.optJSONArray("output_modalities"),"text"))continue;
       }
       String lower=id.toLowerCase(Locale.ROOT);
+      if(provider.equals("Grok")&&lower.matches(".*(imagine|video|voice).*"))continue;
       if(lower.matches(".*(embedding|tts|realtime|transcribe|whisper|moderation|dall-e|audio|image|imagen|veo-|sora-|native-audio|robotics|computer-use|deep-research|codex).*"))continue;
       if(provider.equals("Groq")&&lower.matches(".*(guard|safeguard|orpheus).*"))continue;
       if(provider.equals("OpenAI")&&!lower.matches("(ft:)?(gpt-|chatgpt-|o[134]).*"))continue;
@@ -142,7 +145,7 @@ final class Provider {
     JSONArray turns=q.getJSONArray("messages"),messages=new JSONArray();
     JSONObject body=new JSONObject().put("model",model);
     int cap=q.optInt("maxTokens",0);
-    if(cap!=0 && cap!=32 && cap!=512 && cap!=2048)throw new Failure("Invalid output limit.");
+    if(cap!=0 && (cap<32 || cap>2048))throw new Failure("Invalid output limit.");
     if(cap!=0)body.put(p.equals("OpenAI")?"max_completion_tokens":"max_tokens",cap);
     if(p.equals("Anthropic"))body.put("system",q.getString("system")).put("max_tokens",cap==0?4096:cap);
     else messages.put(new JSONObject().put("role","system").put("content",q.getString("system")));

@@ -102,14 +102,23 @@ final class Bridge {
     if(op.equals("pauseSpeech")){voice.pause();reply(id,"","");return;}
     if(op.equals("silence")){voice.cancel();reply(id,"","");return;}
     if(op.equals("stop")){cancel();reply(id,"","");return;}
+    if(op.equals("learn")){
+      String[] docs={"https://www.lean.org/lexicon-terms/5-whys/","https://www.designcouncil.org.uk/resources/the-double-diamond/","https://agilealliance.org/glossary/given-when-then/","https://www.atlassian.com/team-playbook/plays/daci","https://www.designcouncil.org.uk/resources/the-double-diamond/","https://www.learningscientists.org/retrieval-practice","https://www.lean.org/lexicon-terms/pdca/","https://www.cochrane.org/authors/handbooks-and-manuals/handbook/current/chapter-09","https://www.gov.uk/government/publications/a-guide-to-red-teaming","https://owl.purdue.edu/owl/general_writing/the_writing_process/proofreading/steps_for_revising.html","https://www.fca.org.uk/investsmart/5-smart-investment-checks"};
+      int index=q.optInt("index",-1);
+      if(index<0||index>=docs.length){reply(id,"","Unknown guide");return;}
+      try{app.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(docs[index])));reply(id,"","");}
+      catch(Exception ex){reply(id,"","Browser unavailable");}
+      return;
+    }
     boolean photo=op.equals("image"),doc=op.equals("document");
     if(photo||doc||op.equals("backup")||op.equals("restore")||op.equals("attach")){
       if(fileId!=null){reply(id,"","File picker busy");return;}
       fileId=id;export=q.optString("text");boolean save=doc||op.equals("backup");
       Intent i=new Intent(save?Intent.ACTION_CREATE_DOCUMENT:Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE);
       String name=q.optString("name","");
-      if(!name.matches("[A-Za-z0-9_-][A-Za-z0-9 _.-]{0,110}[.](txt|md)"))name="GuildSwarmAI-deliverable.txt";
-      i.setType(doc&&name.endsWith(".md")?"text/markdown":photo?"image/*":doc?"text/plain":op.equals("attach")?"text/*":"application/json");
+      if(!name.matches("[A-Za-z0-9_-][A-Za-z0-9 _.-]{0,110}[.](txt|md|csv|json|html)"))name="GuildSwarmAI-deliverable.txt";
+      i.setType(doc&&name.endsWith(".csv")?"text/csv":doc&&name.endsWith(".json")?"application/json":
+        doc&&name.endsWith(".html")?"text/html":doc&&name.endsWith(".md")?"text/markdown":photo?"image/*":doc?"text/plain":op.equals("attach")?"text/*":"application/json");
       if(save)i.putExtra(Intent.EXTRA_TITLE,doc?name:"GuildSwarmAI-backup.json");
       try{app.startActivityForResult(i,save?51:photo?54:op.equals("attach")?53:52);}
       catch(Exception ex){fileId=null;reply(id,"","File picker unavailable");}
@@ -130,6 +139,8 @@ final class Bridge {
         case "Gemini": address=price?"https://ai.google.dev/gemini-api/docs/pricing":"https://aistudio.google.com/apikey";break;
         case "OpenAI": address=price?"https://developers.openai.com/api/docs/pricing/":"https://platform.openai.com/api-keys";break;
         case "Anthropic": address=price?"https://platform.claude.com/docs/en/about-claude/pricing":"https://platform.claude.com/settings/keys";break;
+        case "Grok": address=price?"https://docs.grok.com/developers/pricing":"https://console.x.ai/";break;
+        case "Ollama Cloud": address=price?"https://ollama.com/pricing":"https://ollama.com/settings/keys";break;
         case "Groq": address=price?"https://groq.com/pricing":"https://console.groq.com/keys";break;
         case "OpenRouter": address=price?"https://openrouter.ai/models":"https://openrouter.ai/settings/keys";break;
         default: return;

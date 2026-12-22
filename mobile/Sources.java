@@ -26,7 +26,7 @@ final class Sources {
     String action=q.getString("action");
     if(action.equals("forget")){host.prefs.edit().remove(slot).apply();host.reply(id,"Removed","");return;}
     if(action.equals("connect")){
-      EditText input=new EditText(host.app);input.setSingleLine();input.setInputType(129);
+      EditText input=new EditText(host.app);input.setSingleLine();input.setImportantForAutofill(8);input.setInputType(129);
       new AlertDialog.Builder(host.app).setTitle(service+" · read-only access")
         .setMessage(target+"\nUse a short-lived read-only access token. Stored encrypted for this project. Remove here and revoke at the provider.")
         .setView(input).setPositiveButton("Save",(d,w)->{
@@ -105,9 +105,16 @@ final class Sources {
       }
       return out.toString();
     }
+    if(service.equals("Gmail")&&path.equals("Search")){
+      if(ref.trim().isEmpty()||ref.length()>300)throw new IOException();
+      return new JSONObject(request("https://gmail.googleapis.com/gmail/v1/users/me/threads?maxResults=10&fields=threads(id,snippet)&q="+Uri.encode(ref),null)).toString(2);
+    }
     if(service.equals("Calendar")){
+      if(path.equals("List calendars"))return new JSONObject(request("https://www.googleapis.com/calendar/v3/users/me/calendarList?fields=items(id,summary,timeZone)",null)).toString(2);
+      String cal=q.getString("calendar"),end=q.getString("until");
+      if(cal.isEmpty()||cal.length()>256||cal.equals(".")||cal.equals("..")||!end.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}")||ref.compareTo(end)>0)throw new IOException();
       if(!ref.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}"))throw new IOException();
-      return request("https://www.googleapis.com/calendar/v3/calendars/primary/events?singleEvents=true&maxResults=25&timeMin="+ref+"T00:00:00Z&timeMax="+ref+"T23:59:59Z&fields=items(summary,start,end,htmlLink)",null);
+      return new JSONObject(request("https://www.googleapis.com/calendar/v3/calendars/"+Uri.encode(cal)+"/events?singleEvents=true&maxResults=25&timeMin="+ref+"T00:00:00Z&timeMax="+end+"T23:59:59.999Z&fields=items(summary,start,end,htmlLink)",null)).toString(2);
     }
     if(!ref.matches("[a-zA-Z0-9_-]{1,200}"))throw new IOException();
     if(service.equals("Gmail"))return "https://mail.google.com/mail/u/0/#all/"+ref+"\n"+request("https://gmail.googleapis.com/gmail/v1/users/me/threads/"+ref+"?format=full&fields=messages(snippet,internalDate)",null);

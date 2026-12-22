@@ -169,6 +169,7 @@ function voiceIndex(a){
 
 function resetThemeAudio(){
  quietEffects();
+ if(view==='Station'&&!social?.keep){innMusic(false);innMusic(true);return}
  if(view==='Lounge'||social?.keep){
   unlockEffects();innMusic(false);innMusic(tunes())
  }

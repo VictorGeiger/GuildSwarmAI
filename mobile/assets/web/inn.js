@@ -155,7 +155,7 @@ function inviteCrew(){
 function stopSocial(checkIn=false){
  const s=social;social=null;if(typeof syncHall==='function')syncHall();
  if(typeof document.querySelector==='function'&&$('#project'))$('#project').disabled=!!run;
- if(!checkIn&&s&&typeof document.querySelector==='function')innMusic(false);
+ if(!checkIn&&s&&typeof document.querySelector==='function')innMusic(view==='Station'&&!document.hidden);
  round=checkIn?s:null;
  if(s){
   clearTimeout(s.clock);s.wake?.();
@@ -222,7 +222,7 @@ async function converse(s,w){
 document.addEventListener('visibilitychange',()=>{
  if(view!=='Lounge'&&!social&&!round&&!innAudio)return;
  if(document.hidden){quietEffects();stopSocial();revealEnd?.();innMusic(false)}
- else if(view==='Lounge')innMusic(tunes());
+ else if(view==='Lounge')innMusic(tunes());else if(view==='Station')innMusic(true);
 });
 
 // Candlelight at Willowvale — sixteen bars in 6/8. Schedule on the audio clock.

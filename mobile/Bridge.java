@@ -115,6 +115,11 @@ final class Bridge {
       catch(Exception ex){reply(id,"","Browser unavailable");}
       return;
     }
+    if(op.equals("artModels")){
+      if(!("OpenAI".equals(p)||"Gemini".equals(p))||!prefs.contains(p)){reply(id,"[]","");return;}
+      catalog.execute(()->{try{reply(id,Workshop.artModels(p,key(p,null)),"");}
+        catch(Exception ex){reply(id,"","Model catalogue unavailable.");}});return;
+    }
     if(op.equals("generate")){
       if(!("OpenAI".equals(p)||"Gemini".equals(p))||!prefs.contains(p)){reply(id,"","Choose a supported image provider with a saved key.");return;}
       network.execute(()->{try{reply(id,Workshop.generate(q,key(p,null)),"");}

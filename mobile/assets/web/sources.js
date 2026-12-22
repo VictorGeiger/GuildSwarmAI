@@ -3,14 +3,14 @@ function sourcePanel(){
  const project=db,choices={
   GitHub:['Owner/repository','issues','pulls','actions/runs'],
   Drive:['Google Doc or text file ID','excerpt'],
-  Gmail:['Gmail API thread ID','snippets'],
-  Calendar:['Primary calendar date (UTC)','events'],
+  Gmail:['Gmail API thread ID or search query','Read thread','Search'],
+  Calendar:['From (UTC)','Events','List calendars'],
   MCP:['Approved HTTPS endpoint including path','Discover','Run']
  };
  const recipients=()=>planFor(project.agent).map(x=>x.a.name+' → '+x.provider+' / '+x.model).join(' · ');
  sheet('Read from a source','<p id="route"></p><label>Source<select id="service">'+options(Object.keys(choices).map(x=>[x,x]),'GitHub')+'</select></label>'+
  '<label><span id="reference"></span><input id="selection" maxlength="300"></label><label>Read<select id="operation"></select></label>'+
- '<div id="custom"><p>Only use trusted servers. Read-only annotations are server claims. Use restricted credentials. JSON transport only.</p><label>Tool name<input id="toolName"></label><label>Arguments (JSON)<textarea id="args">{}</textarea></label></div>'+
+ '<div id="calendarOptions" hidden><label>Calendar ID<input id="calendarID" value="primary"></label><label>Through (UTC, default same day)<input id="until" type="date"></label></div><div id="custom"><p>Only use trusted servers. Read-only annotations are server claims. Use restricted credentials. JSON transport only.</p><label>Tool name<input id="toolName"></label><label>Arguments (JSON)<textarea id="args">{}</textarea></label></div>'+
  '<p>Public GitHub works without a token. Google requires a read-only OAuth access token for the chosen service. Removing a token clears it for this project. Revoke access with your provider too.</p>'+
  '<button type="button" id="connectSource">Save token</button> <button type="button" id="removeSource">Remove token</button>'+
  '<pre style="white-space:pre-wrap;overflow-wrap:anywhere" id="outbound"></pre><button type="button" id="readSource">Approve this read</button>'+
@@ -18,6 +18,7 @@ function sourcePanel(){
  const status=$('#readStatus'),read=$('#readSource'),review=$('#review'),route=$('#route');
  const payload=()=>{
   const service=$('#service').value,ref=$('#selection').value.trim(),tool=$('#operation').value;
+  if(service==='Calendar')return {service,tool,action:'read',ref:tool==='List calendars'?'all calendars':ref,calendar:$('#calendarID').value.trim(),until:$('#until').value||ref};
   if(service!=='MCP')return {service,ref,tool,action:'read'};
   return {service,endpoint:ref,...(tool==='Discover'?{action:'list'}:{action:'call',tool:$('#toolName').value.trim(),arguments:JSON.parse($('#args').value)})}
  };
@@ -32,7 +33,7 @@ function sourcePanel(){
  }
  $('#service').onchange=()=>{
   const service=$('#service').value,[title,...ops]=choices[service];
-  $('#reference').textContent=title;$('#selection').value='';$('#selection').type=service==='Calendar'?'date':'text';
+  $('#calendarOptions').hidden=service!=='Calendar';$('#reference').textContent=title;$('#selection').value='';$('#selection').type=service==='Calendar'?'date':'text';
   $('#operation').innerHTML=options(ops.map(x=>[x,x]),ops[0]);$('#custom').hidden=service!=='MCP';$('#args').value='{}';$('#toolName').value='';refresh()
  };
  $('#editor').oninput=ev=>{if(ev.target.id!=='excerpt')refresh()};$('#service').onchange();

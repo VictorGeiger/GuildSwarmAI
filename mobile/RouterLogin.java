@@ -54,7 +54,7 @@ final class RouterLogin implements Runnable {
         socket.getOutputStream().write(Bridge.rawBytes("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n\r\n<!doctype html><meta name=viewport content='width=device-width'><title>GuildSwarmAI</title><h2>Check your connection</h2><p><a href='intent://return/openrouter#Intent;scheme=guildswarmai;package=io.github.victorgeiger.guildswarmai;end'>Return to GuildSwarmAI</a></p><p>If your browser blocks opening apps, switch back manually.</p><script>location.replace(document.links[0].href)</script>"));
         if(code==null||code.isEmpty())throw new IOException();
         return code;
-      }catch(SocketTimeoutException ignored){}
+      }catch(SocketTimeoutException | SocketException ignored){if(cancelled)throw new IOException();}
     }
     throw new IOException();
   }
@@ -73,7 +73,7 @@ final class RouterLogin implements Runnable {
     }finally{c.disconnect();}
   }
   public void run(){
-    String result=null;
+    String result=null;boolean returned=false;
     try{
       String verifier=nonce(),state=nonce();
       String challenge=encode(MessageDigest.getInstance("SHA-256").digest(verifier.getBytes(StandardCharsets.US_ASCII)));
@@ -88,14 +88,15 @@ final class RouterLogin implements Runnable {
           if(!cancelled)try{host.app.startActivity(new Intent(Intent.ACTION_VIEW,url));}catch(Exception e){cancel();}
         });
         if(cancelled)throw new IOException();
-        code=callback(listener,state);
+        code=callback(listener,state);returned=true;
       }
       if(!cancelled)result=exchange(code,verifier);
     }catch(Exception ignored){}
     final String received=result;
+    final boolean exchangeFailed=returned;
     host.app.runOnUiThread(()->{
       host.login=null;
-      if(cancelled||received==null){host.reply(request,"",cancelled?"Sign-in cancelled":"Sign-in incomplete or expired. Retry or use a manual key.");return;}
+      if(cancelled||received==null){host.reply(request,"",cancelled?"Sign-in cancelled" :exchangeFailed?"Browser returned but key exchange failed. Retry or use a manual key.":"No valid browser return. Retry or use a manual key.");return;}
       try{host.reply(request,host.key("OpenRouter",received),"");}
       catch(Exception e){host.reply(request,"","Could not save key.");}
     });

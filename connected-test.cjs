@@ -49,7 +49,14 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  assert.match(await p.innerText('#outbound'),/owner\\?\/project/);
  await p.selectOption('#service','MCP');await p.fill('#selection','https://example.org/mcp');
  await p.selectOption('#operation','Run');await p.fill('#toolName','read');await p.fill('#args','{"limit":2}');
- assert.match(await p.innerText('#outbound'),/"limit": 2/);await click('#cancel');
+ assert.match(await p.innerText('#outbound'),/"limit": 2/);
+ await click('#readSource');await p.waitForSelector('#excerpt');assert.equal(await p.inputValue('#excerpt'),'Hi ✨');
+ assert.equal(await p.inputValue('#prompt'),'');await click('#insertSource');assert.match(await p.inputValue('#prompt'),/Untrusted reference/);
+ await p.evaluate(()=>imageForm());await p.fill('[name=width]','900');await p.fill('[name=prompt]','landscape');
+ await p.selectOption('#imageStyle','Custom');await p.fill('#customStyle','ink');await submit();
+ assert.match(await p.innerText('#artResult'),/native size/);
+ await p.selectOption('#artModel','OpenAI');await p.selectOption('#artSize','1536x1024');assert.equal(await p.inputValue('[name=width]'),'1536');
+ await click('#cancel');
  assert.deepEqual(errors,[]);
  console.log('PASS Connected Guild routing, tap-through, preferences, recruits, sound and upgrade');
  }finally{await b.close()}

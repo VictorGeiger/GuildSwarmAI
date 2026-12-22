@@ -447,4 +447,5 @@ new ResizeObserver(()=>{
 }).observe(viewport);
 window.setCrew(heroIds.map((id,i)=>({id,name:['Nova','Scout','Quill','Forge'][i]})));theme();
 
+document.addEventListener('pointerdown',()=>parent.resumeGuildMusic?.(),true);
 $('#sound').setAttribute('aria-label','Interface tap sounds');document.addEventListener('click',e=>parent.interfaceTap?.(e),true);

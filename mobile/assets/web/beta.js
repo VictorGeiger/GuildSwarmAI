@@ -102,6 +102,7 @@ $('#project').onclick=projectMenu;
 function go(next){careTick();if(next!=='Lounge'&&view==='Lounge')leaveInn();view=next;lastCare=null;careTick();render();main.scrollTop=0}
 window.mobileBack=()=>{if(modal.open){modal.close();return true}if(view!=='Station'){go('Station');return true}return false};
 function render(){
+ if(!social?.keep&&!round?.keep&&view!=='Lounge'&&typeof AudioContext!=='undefined')innMusic(view==='Station'&&!document.hidden);
  updateBreakBadge();dress(hallStyle());
  stopVoice();
  $('#project').textContent=(db.project||'Home')+' ▾';
@@ -573,11 +574,12 @@ function providerGuide(p){
 }
 let tapAudio;
 function interfaceTap(e){
+ if(view==='Station'&&innAudio?.state==='suspended')innAudio.resume().catch(()=>{});
  if(localStorage.getItem('guildswarmai.fx')==='no'||typeof AudioContext==='undefined'||document.hidden)return;
  const b=e.target.closest?.('button,summary,select');if(!b||b.disabled||b.id==='sound')return;
  try{
   const c=tapAudio??=new AudioContext();c.resume().catch(()=>{});
-  const theme=hallStyle(),base=({forest:523,spire:659,forge:330})[theme]||392;
+  const theme=hallStyle(),base=({forest:523,spire:659,forge:330,snow:784,sea:440,flower:587,gear:392,cosmos:698})[theme]||392;
   const menu=b.matches('summary,select,nav button'),pitch=base*(menu?1.5:b.type==='submit'?1.25:1);
   const o=c.createOscillator(),g=c.createGain(),t=c.currentTime;
   o.type=theme==='forge'?'triangle':'sine';o.frequency.setValueAtTime(pitch,t);o.frequency.setValueAtTime(pitch*(menu?.75:1.5),t+.035);
@@ -585,3 +587,5 @@ function interfaceTap(e){
  }catch{}
 }
 document.addEventListener('click',interfaceTap,true);
+
+function resumeGuildMusic(){if(view==='Station'&&innAudio?.state==='suspended')innAudio.resume().catch(()=>{})}

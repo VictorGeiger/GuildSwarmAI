@@ -28,7 +28,7 @@ document.addEventListener('visibilitychange',()=>document.hidden?suspend():wake(
 const heroIds=['agent','scout','quill','forge'];
 let props=[],wide=false,editing=false;
 let scope='';
-function layoutKey(){return 'guild.layout.'+kind+scope}
+function layoutKey(){return 'guild.shared.layout.'+scope}
 window.setProject=key=>{
  const next=key?'.'+key:'';
  if(next===scope)return;
@@ -68,7 +68,9 @@ function storeLayout(){
  localStorage.setItem(layoutKey(),JSON.stringify({props,wide}));invalidate();
 }
 function loadLayout(){
- const saved=JSON.parse(localStorage.getItem(layoutKey())||'null');
+ const key=layoutKey(),prior=localStorage.getItem('guild.layout.'+kind+scope);
+ if(!localStorage.getItem(key)&&prior)localStorage.setItem(key,prior);
+ const saved=JSON.parse(localStorage.getItem(key)||'null');
  wide=!!saved?.wide;
  props=saved?.props||[-1,1].flatMap(side=>[
   ...[[254,-81,110],[254,116,94],[130,185,72]].map(([x,y,size])=>({x:x*side,y,size,type:'tree'})),
@@ -132,7 +134,7 @@ function furnish(){
 $('#decor').onclick=()=>{editing=!editing;$('#decor').textContent=editing?'✓ Finish moving':'✧ Furnish';if(editing)furnish()};
 $('#done').onclick=()=>panel.close();
 $('#expand').onclick=()=>{wide=true;resizeFloor();storeLayout();panel.close()};
-$('#resetDecor').onclick=()=>{localStorage.removeItem(layoutKey());loadLayout();panel.close()};
+$('#resetDecor').onclick=()=>{localStorage.setItem(layoutKey(),'null');loadLayout();panel.close()};
 function home(index){
  if(wide&&index>=4){const a=(index-4)*2.4;return {x:Math.cos(a)*275,y:Math.sin(a)*242}}
  const i=index%4;
@@ -141,13 +143,14 @@ function home(index){
 }
 window.setCrew=list=>{
  const old=new Map(cast.map(a=>[a.id,a]));
- cast=list.map(({id,name,avatar,voice,look},i)=>{
+ cast=list.map(({id,name,avatar,voice,look,away},i)=>{
   const a=old.get(id)||{id,...home(i),wait:2+i*2,place:0};
-  a.look=look;a.index=i;a.name=name;a.voice=voice;a.skin=/^[0-8]$/.test(avatar)?Number(avatar):heroIds.includes(id)?heroIds.indexOf(id):i%4;
+  if(a.away&&!away&&!reduced.matches){a.goal=home(i);a.x=0;a.y=wide?-282:-200;a.flight=null}
+  a.away=away;a.look=look;a.index=i;a.name=name;a.voice=voice;a.skin=/^[0-8]$/.test(avatar)?Number(avatar):heroIds.includes(id)?heroIds.indexOf(id):i%4;
   if(!a.button){
    const b=document.createElement('button');b.type='button';b.onclick=()=>parent.openAgentMenu?.(a.id);a.button=b;
   }
-  a.button.setAttribute('aria-label',name+' actions');return a;
+  a.button.hidden=!!away;a.button.setAttribute('aria-label',name+' actions');return a;
  });
  $('#members').replaceChildren(...cast.map(a=>a.button));
  if(held&&!cast.includes(held))cancel();
@@ -166,7 +169,7 @@ window.signal=(event,{agentId:id,runId,reason})=>{
  wake();
 };
 styles.forEach(([title,id])=>select.add(new Option(title,id)));
-try{const id=localStorage.getItem('guildswarmai.hall');if(styles.some(s=>s[1]===id))select.value=id;sound=localStorage.getItem('guildswarmai.fx')==='yes'}catch{}
+try{const id=localStorage.getItem('guildswarmai.hall');if(styles.some(s=>s[1]===id))select.value=id;sound=localStorage.getItem('guildswarmai.fx')!=='no'}catch{}
 function theme(){
  const [title,id,...colors]=styles[select.selectedIndex];kind=id;loadLayout();parent.dress?.(id);
  [sky,dawn,hill,ink,gold,oak,glow]=colors.map(v=>'#'+v);
@@ -174,7 +177,7 @@ function theme(){
  invalidate();
 }
 select.onchange=()=>{
- if(audio){audio.close().catch(()=>{});audio=null}unlock();theme();parent.resetThemeAudio?.()
+ if(audio){audio.close().catch(()=>{});audio=null}unlock();storeLayout();theme();parent.resetThemeAudio?.()
 };
 function tone(n,fall=false){
  if(!sound||!audio)return;
@@ -185,7 +188,7 @@ function tone(n,fall=false){
   osc.connect(g);g.connect(audio.destination);osc.start();osc.stop(now+.2);
  }catch{}
 }
-function unlock(){if(sound)try{audio??=new AudioContext();audio.resume().catch(()=>{})}catch{}}
+function unlock(){try{audio??=new AudioContext();audio.resume().catch(()=>{})}catch{}}
 $('#sound').setAttribute('aria-pressed',sound);
 $('#sound').onclick=()=>{sound=!sound;$('#sound').setAttribute('aria-pressed',sound);unlock();tone(440);try{localStorage.setItem('guildswarmai.fx',sound?'yes':'no')}catch{}};
 function line(points,color,width=1,fill){
@@ -325,7 +328,7 @@ function loop(now){
     if(ok(a.x,a.y+f.y*d))a.y+=f.y*d;else f.y*=-.5;
     f.v-=1100*d;f.h+=f.v*d;
     if(f.h<=0||reduced.matches){
-     if(!f.hits&&sound)chirp(audio,a.voice??a.skin,true);
+     if(!f.hits)chirp(audio,a.voice??a.skin,true);
      if(++f.hits>=3||reduced.matches){a.flight=null;break}
      f.v*=-.46;f.x*=.6;f.y*=.6;f.h=0
     }
@@ -352,7 +355,7 @@ function loop(now){
    }
   }
  }
- seen=[...cast].sort((a,b)=>a===held?1:b===held?-1:a.y-b.y);
+ seen=cast.filter(a=>!a.away).sort((a,b)=>a===held?1:b===held?-1:a.y-b.y);
  for(const o of [...seen,...props].sort((a,b)=>a===held?1:b===held?-1:a.y-b.y))props.includes(o)?furniture(o):actor(o,t);
  for(let i=0;i<45;i++){
   const x=rand(i)*650-825+16*Math.sin(i+t),y=315-((rand(i+50)*810+t*(kind==='forge'?53:17))%810);
@@ -396,7 +399,7 @@ viewport.onpointerdown=e=>{
  const wx=(p.x-W/2-dx)/(scale*zoom),wy=(p.y-H/2-dy)/(scale*zoom)-52;
  const a=editing?props.slice().reverse().find(o=>Math.abs(wx-o.x)<o.size*.48&&wy<o.y+15&&wy>o.y-o.size):seen.slice().reverse().find(({rect:r})=>r&&p.x>=r.x&&p.x<=r.x+r.w&&p.y>=r.y&&p.y<=r.y+r.h);
  gesture={p,a,dx,dy};
- if(a)timer=setTimeout(()=>{held=a;a.flight=null;gesture.moves=[];gesture.ox=a.x;gesture.oy=a.y;if(sound)chirp(audio,a.voice??a.skin??0);wake()},380);
+ if(a)timer=setTimeout(()=>{held=a;a.flight=null;gesture.moves=[];gesture.ox=a.x;gesture.oy=a.y;chirp(audio,a.voice??a.skin??0);wake()},380);
 };
 viewport.onpointermove=e=>{
  if(!points.has(e.pointerId)||!gesture)return;
@@ -430,7 +433,7 @@ viewport.onpointerup=e=>{
    const x=clamp((end.x-from.x)*k,-800,800),y=clamp((end.y-from.y)*k,-550,550);
    if(Math.hypot(x,y)>155)a.flight={x,y,h:34,v:190,hits:0};
   }
-  held=null;if(sound&&!a.flight)chirp(audio,a.voice??a.skin,true);
+  held=null;if(!a.flight)chirp(audio,a.voice??a.skin,true);
  }else if(!editing&&!g.pan&&g.a)parent.openAgentMenu?.(g.a.id);
  cancel();
 };
@@ -443,3 +446,5 @@ new ResizeObserver(()=>{
  canvas.width=W*dpr;canvas.height=H*dpr;move(dx,dy);
 }).observe(viewport);
 window.setCrew(heroIds.map((id,i)=>({id,name:['Nova','Scout','Quill','Forge'][i]})));theme();
+
+$('#sound').setAttribute('aria-label','Interface tap sounds');document.addEventListener('click',e=>parent.interfaceTap?.(e),true);

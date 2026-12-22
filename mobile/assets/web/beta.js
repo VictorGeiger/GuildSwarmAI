@@ -70,7 +70,7 @@ function load(){
  function ready(){db.workspaceId??=uid();upgradeGuild(db);go(db.threads.length?'Chat':'Station');
  if(localStorage.getItem('guild.news')!=='10'){
   localStorage.setItem('guild.news','10');
-  const banner=document.createElement('button');banner.id='welcome';banner.textContent='✦ 0.10.1 · What’s new';
+  const banner=document.createElement('button');banner.id='welcome';banner.textContent='✦ 0.11.0 · What’s new';
   banner.onpointerdown=e=>e.stopPropagation();document.addEventListener('pointerdown',()=>banner.remove(),{once:true});banner.onclick=()=>{banner.remove();news()};document.querySelector('header').after(banner);
   setTimeout(()=>banner.remove(),11000);
  }
@@ -124,7 +124,7 @@ function syncHall(){
  const hall=room?.contentWindow;
  if(!hall?.setCrew)return;
  hall.setProject?.(db.hallKey||"");
- hall.setCrew(db.crew.map(a=>({id:a.id,name:a.name,avatar:String(skin(a)),look:a.artLook,voice:voiceIndex(a)})));
+ hall.setCrew(db.crew.map(a=>({id:a.id,away:!!social?.pool.some(g=>g.id===a.id),name:a.name,avatar:String(skin(a)),look:a.artLook,voice:voiceIndex(a)})));
  for(const t of db.threads){
   if(t.checkpoint&&run?.thread!==t.id)checkpointSignal(t,t.checkpoint.reason==='Approval needed'?'approval':'pause');
  }
@@ -164,22 +164,23 @@ function modeHelp(mode){
 function runControls(){
  sheet('Run controls','<p>'+escapeHTML(modeHelp(db.agent))+'</p>'+
   '<label>Delegation for Team and Council<select name="delegation">'+options([['manual','Manual · approve the complete plan'],['supervised','Supervised · approve each step']],db.supervised?'supervised':'manual')+'</select></label>'+
-  '<label class="choice"><input type="checkbox" name="economy" '+(db.economy?'checked':'')+'>Economy · 512 tokens per response</label>'+
-  '<p class="muted">Standard replies allow up to 2,048 tokens. These limits do not guarantee free usage. Requests can be billable even when stopped. Rate limits pause the run without automatic retries.</p>',f=>{
-   db.supervised=f.get('delegation')==='supervised';db.economy=f.has('economy');
+  '<label>Reply style<select name="replyStyle">'+options(presets.map(x=>[x,x]),db.style||'Balanced')+'</select></label>'+
+  '<p class="muted">Short aims for one or two sentences. Concise keeps essential detail. Provider limits still apply. Requests can be billable even when stopped. Rate limits pause the run without automatic retries.</p>',f=>{
+   db.supervised=f.get('delegation')==='supervised';db.style=f.get('replyStyle')||'Balanced';db.economy=false;
   });
 }
 function chat(){
  const t=thread(),items=t?.messages||[];
  main.innerHTML='<section id="chat"><div class="row"><select aria-label="Active agent" id="who">'+options(teams(),db.agent)+'</select><button id="history">History</button><button class="sub" id="new">New</button></div>'+
- '<div id="modeRow"><button id="flowLink">✦ '+escapeHTML(modeName(db.agent)+(db.agent==='team'||db.agent==='council'?' · '+activeWorkflow().name:'')+(db.economy?' · Economy':''))+' ›</button><button id="limits">Controls</button></div>'+
+ '<div id="modeRow"><button id="flowLink">✦ '+escapeHTML(modeName(db.agent)+(db.agent==='team'||db.agent==='council'?' · '+activeWorkflow().name:'')+' · '+(db.style||'Balanced'))+' ›</button><button id="limits">Controls</button></div>'+
  '<div id="log">'+(!items.length?'<div class="empty"><img src="sigil.svg" width="50" alt=""><h2>What are we working on?</h2><p class="muted">'+escapeHTML(modeHelp(db.agent))+'</p><button hidden id="connect" class="sub">Set up AI</button></div>':'')+
  items.map((m,i)=>'<article class="'+(m.user?'mine':'')+'"><div class="bar"><small>'+escapeHTML(m.user?'You':m.name)+'</small><div><button data-file="'+i+'">File</button><button data-copy="'+i+'">Copy</button><button data-pin="'+i+'">Note</button><button data-task="'+i+'">Task</button></div></div>'+
   (m.user&&m.usage?'<small class="meta">'+escapeHTML(m.usage)+'</small>':m.stage?'<small class="meta">'+escapeHTML(m.stage+' · '+m.provider+' / '+m.model)+'</small>':'')+
   picture(m.image)+(m.applied?'<details><summary>Context sent</summary>'+escapeHTML(m.applied)+'</details>':'')+(m.changes||[]).map(x=>'<small>Approved · '+escapeHTML(x)+'</small>').join('')+'<div class="text">'+(m.user?escapeHTML(m.text):attachmentView(m,i,items))+'</div></article>').join('')+
- (notice?'<p class="warn">'+escapeHTML(notice)+'</p>':'')+(items.length&&items.at(-1).user&&!run&&!t.checkpoint?'<button class="sub" id="retry">Retry last request</button>':'')+pendingMarkup(t)+'</div>'+
- '<small id="state" role="status">'+escapeHTML(run?run.status:db.provider+' · '+db.models[db.provider])+'</small>'+
+ (notice?'<p class="warn">'+escapeHTML(notice)+'</p><button id="setupGuide" class="sub">Provider setup help</button>':'')+(items.length&&items.at(-1).user&&!run&&!t.checkpoint?'<button class="sub" id="retry">Retry last request</button>':'')+pendingMarkup(t)+'</div>'+
+ '<small id="state" role="status">'+(run&&!run.partial?'<span class="thinking">● ● ●</span> ':'')+escapeHTML(run?run.status:db.provider+' · '+db.models[db.provider])+'</small>'+
  '<div class="row" id="compose"><button id="photo" aria-label="Attach or remove photo" class="sub">'+(db.image?picture(db.image)+' ×':'▧')+'</button><button class="sub" id="attach" aria-label="Attach text">＋</button><textarea rows="1" maxlength="64000" id="prompt" placeholder="Message your crew">'+escapeHTML(db.draft)+'</textarea><button class="primary" id="send">'+(run?'Stop':'Send')+'</button></div></section>';
+ if($('#setupGuide'))$('#setupGuide').onclick=()=>providerGuide(db.provider);
  $('#log').scrollTop=$('#log').scrollHeight;
  requestAnimationFrame(scrollLatest);
  $('#who').disabled=!!run||!!t?.checkpoint;
@@ -249,7 +250,7 @@ function drawStream(r){
  if(follow)scrollLatest();
 }
 const modeName=mode=>({team:'Team',council:'Council',audit:'Audit'})[mode]||'Solo';
-const capabilities='GuildSwarmAI 0.10.1 stores chats, drafts, notes, tasks and crew locally. You have no filesystem, script execution, browsing, remote control, access to other threads or ability to take device actions. When asked for a PDF, DOCX, TXT, CSV, JSON, HTML or Markdown file, return only one fenced code block with opening line ```file:hello.txt or ```file:notes.md using the requested filename. For PDF or DOCX supply Markdown body text. Explicit multi-file instructions override the single-file rule. Put only the exact file content inside. GuildSwarmAI provides editing, project save and download. You can only read supplied messages and reply in text. Never claim to have run code, contacted other agents or saved files. The user is the requester. Speak only for yourself. Mark new scope as proposed, never approved. If a decision is needed before work can continue, begin with [APPROVAL_REQUIRED] and ask the question.';
+const capabilities='GuildSwarmAI 0.11.0 stores chats, drafts, notes, tasks and crew locally. You have no filesystem, script execution, browsing, remote control, access to other threads or ability to take device actions. When asked for a PDF, DOCX, TXT, CSV, JSON, HTML or Markdown file, return only one fenced code block with opening line ```file:hello.txt or ```file:notes.md using the requested filename. For PDF or DOCX supply Markdown body text. Explicit multi-file instructions override the single-file rule. Put only the exact file content inside. GuildSwarmAI provides editing, project save and download. You can only read supplied messages and reply in text. Never claim to have run code, contacted other agents or saved files. The user is the requester. Speak only for yourself. Mark new scope as proposed, never approved. If a decision is needed before work can continue, begin with [APPROVAL_REQUIRED] and ask the question.';
 function stages(mode){
  if(mode==='team')return activeWorkflow().steps.map(({agent,instruction,pause})=>({agent,instruction,pause}));
  if(mode==='audit')return [{agent:auditor().id,instruction:'Independently audit the latest answer against the original brief. Separate facts from assumptions, recompute examples, test edge cases and flag scope drift, missing evidence and unrun tests. Give a verdict and corrections, not a rewrite.'}];
@@ -324,7 +325,7 @@ function showPlan(request){
   (multi?outputChoices(cp):'')+
   '<ol id="route" start="'+(cp.next+1)+'">'+route+'</ol>'+
   (multi?'<label>Delegation<select id="delegation" name="delegation">'+options([['manual','Manual · approve this plan'],['supervised','Supervised · approve each step']],cp.supervised?'supervised':'manual')+'</select></label>':'')+
-  '<label class="choice"><input id="economy" name="economy" type="checkbox" '+(cp.economy?'checked':'')+'>Economy · 512 tokens per reply</label>'+
+  '<label>Reply style<select name="replyStyle">'+options(presets.map(x=>[x,x]),db.style||'Balanced')+'</select></label>'+
   (rest.length>1?'<label class="choice"><input id="singleStage" name="singleStage" type="checkbox">Test one step and pause</label>':'')+
   (resuming?field('revision','Next step instructions',rest[0].instruction,true)+field('note','Approve with changes · optional',db.draft,true)+'<label class="choice"><input name="all" type="checkbox">Apply note to all remaining steps</label>':'')+
   '<p id="estimate" aria-live="polite"></p>',f=>{
@@ -335,19 +336,19 @@ function showPlan(request){
    if(image&&plan.slice(cp.next).some(x=>!passesFilter(x.provider,x.model,'vision'))){$('#estimate').textContent='Choose a supported vision model for every recipient, such as Gemini Flash or GPT-4o.';return false}
    if(multi){
     cp.outputs=f.getAll('output');
-    cp.extended=f.has('extended')&&!!cp.outputs.length&&!f.has('economy')
+    cp.extended=f.has('extended')&&!!cp.outputs.length
    }
    cp.steps=trial.steps;
    request.change=cp.steps.flatMap((x,i)=>x.instruction===before[i]?[]:['Step '+(i+1)+' · '+x.instruction]).join(' / ');
    if(multi)db.supervised=cp.supervised=f.get('delegation')==='supervised';
-   db.economy=cp.economy=f.has('economy');
+   db.style=f.get('replyStyle')||'Balanced';db.economy=cp.economy=false;
    request.single=f.has('singleStage');
    execute(request);
   },resuming?'Approve & resume':multi?'Approve plan':'Send');
  document.querySelectorAll('#route input').forEach((input,i)=>modelPicker(input,rest[i].provider));
  const update=()=>{
   const one=$('#singleStage')?.checked||$('#delegation')?.value==='supervised';
-  $('#estimate').textContent=(one&&rest.length>1?'1 now · ':'')+rest.length+' planned call'+(rest.length===1?'':'s')+' · '+($('#economy').checked?512:2048)+' tokens max each'+($('#extended')?.checked&&!$('#economy').checked&&$('#editor [name=output]:checked')?' · final deliverables step up to 8,192 instead':'')+' · Cost unknown';
+  $('#estimate').textContent=(one&&rest.length>1?'1 now · ':'')+rest.length+' planned call'+(rest.length===1?'':'s')+($('#extended')?.checked&&$('#editor [name=output]:checked')?' · final deliverables step up to 8,192 instead':'')+' · Cost unknown';
   document.querySelectorAll('#route li').forEach((li,i)=>li.classList.toggle('later',!!one&&i>0));
  };
  for(const control of document.querySelectorAll('#editor select,#editor input'))control.onchange=update;
@@ -426,9 +427,9 @@ async function execute({cp,plan,thread:original,prompt,retry,resuming,context,si
    cp.calls++;delete cp.reason;t.messages[cp.brief].usage=usage(cp);save();
    if(view==='Chat')render();
    signal('start',r);
-   const text=await native('chat',{system,messages,provider,model,effort,maxTokens:cp.economy?512:cp.extended&&i===plan.length-1?8192:2048},delta=>{
+   const text=await native('chat',{system,messages,provider,model,effort,maxTokens:cp.extended&&i===plan.length-1?8192:0},delta=>{
     if(r.cancel)return;
-    r.partial+=delta;
+    r.partial+=delta;$('.thinking')?.remove();
     if(!r.frame)r.frame=requestAnimationFrame(()=>{r.frame=0;drawStream(r)});
    });
    if(r.cancel)return;
@@ -540,7 +541,7 @@ function settings(){
  '<p class="muted">Use an API key with access to the selected model. Each send shares your agent instructions, shared context and up to 20 recent messages with the active agent’s provider, which can override this default. API charges may apply.</p></div>'+
  '<div class="card"><h2>Shared context</h2><label>Included in every request<textarea id="context" rows="4" maxlength="12000" placeholder="Your goals, preferences or project context">'+escapeHTML(db.context)+'</textarea></label></div>'+
  '<div class="card"><h2>Local data</h2><p class="muted">Chats, drafts, crew, notes and tasks are saved on this device. Backup files contain readable text. API keys are excluded.</p><div class="row wrap"><button id="backup" class="sub">Export backup</button><button id="restore" class="sub">Restore</button><button id="clear" class="warn">Clear workspace</button></div></div>'+
- '<small>GuildSwarmAI · 0.10.1</small><details class="card"><summary>What can it do?</summary><p>Browse models, personalise and reorder your crew, choose a provider per agent and adjust reasoning on supported models. Chat streams text where supported. Stop retains text already received.</p><p>Team runs your saved workflow. Council gathers independent opinions for the last agent to compare. Audit reviews the latest answer. Each step can send earlier replies to a different provider. Agents cannot execute code or control your phone.</p><p>Moving from a previous app? Restore a trusted JSON backup here and enter provider keys again. Choose your Guild style separately.</p></details>';
+ '<small>GuildSwarmAI · 0.11.0</small><details class="card"><summary>What can it do?</summary><p>Browse models, personalise and reorder your crew, choose a provider per agent and adjust reasoning on supported models. Chat streams text where supported. Stop retains text already received.</p><p>Team runs your saved workflow. Council gathers independent opinions for the last agent to compare. Audit reviews the latest answer. Each step can send earlier replies to a different provider. Agents cannot execute code or control your phone.</p><p>Moving from a previous app? Restore a trusted JSON backup here and enter provider keys again. Choose your Guild style separately.</p></details>';
  function resetInherited(){
   for(const a of db.crew)if(!a.provider&&!resolveAgent(a).effort){a.effort='';a.effortModel=''}
  }
@@ -559,3 +560,26 @@ function settings(){
  setupPicker();priceControls();careSettings();connections();keyStatus();
 }
 load();
+
+function providerGuide(p){
+ sheet('Provider setup','<label>Provider<select id="helpProvider">'+options(Object.keys(db.models).map(x=>[x,x]),p)+'</select></label><p id="helpText"></p><button type="button" id="keySite">Open provider key page</button>',()=>{});
+ const choose=()=>{
+  const provider=$('#helpProvider').value,local=provider==='Ollama';
+  $('#helpText').textContent=local?'No API key. On your PC run tailscale serve status. Copy the HTTPS .ts.net address into Settings → Ollama. Connect both devices to your tailnet. Keep Funnel off. For 403 check the reverse proxy Host header and access rules.':'Create a key at the provider, then paste it in Settings for '+provider+'. Never paste keys into chat.'+(provider==='Groq'?' If the website fails, try your PC browser.':'');
+  $('#keySite').hidden=local;$('#keySite').onclick=()=>native('link',{provider}).catch(e=>alert(e.message))
+ };$('#helpProvider').onchange=choose;choose()
+}
+let tapAudio;
+function interfaceTap(e){
+ if(localStorage.getItem('guildswarmai.fx')==='no'||typeof AudioContext==='undefined'||document.hidden)return;
+ const b=e.target.closest?.('button,summary,select');if(!b||b.disabled||b.id==='sound')return;
+ try{
+  const c=tapAudio??=new AudioContext();c.resume().catch(()=>{});
+  const theme=hallStyle(),base=({forest:523,spire:659,forge:330})[theme]||392;
+  const menu=b.matches('summary,select,nav button'),pitch=base*(menu?1.5:b.type==='submit'?1.25:1);
+  const o=c.createOscillator(),g=c.createGain(),t=c.currentTime;
+  o.type=theme==='forge'?'triangle':'sine';o.frequency.setValueAtTime(pitch,t);o.frequency.setValueAtTime(pitch*(menu?.75:1.5),t+.035);
+  g.gain.setValueAtTime(.035,t);g.gain.exponentialRampToValueAtTime(.0001,t+.12);o.connect(g);g.connect(c.destination);o.start();o.stop(t+.13)
+ }catch{}
+}
+document.addEventListener('click',interfaceTap,true);

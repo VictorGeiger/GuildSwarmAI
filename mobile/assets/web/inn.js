@@ -11,11 +11,11 @@ function leaveInn(force=false){
 }
 function breakRoom(){
  const w=initWorkspace(db);
- $('#actions').innerHTML='<button id="music" aria-label="Tavern music">♫ Music</button><button id="fx">Sounds</button><button id="innModels">Models</button>';
+ $('#actions').innerHTML='<button id="music" aria-label="Tavern music">♫ Music</button><button id="innModels">Models</button>';
  $('#content').innerHTML= '<details id="tavern"><summary>✦ '+innName()+'</summary><canvas id="scene" width="256" height="116" aria-label="Your crew gathered around the hearth"></canvas></details><small>Tap a guest for care. Hold a guest or drag a mug, then flick. New breaks start fresh. Only Keep going continues the conversation.</small>'+
  '<div id="fireside"></div><div id="round"></div><label>Join the conversation<textarea id="topic" maxlength="600" placeholder="Share a short update or say hello"></textarea></label>'+
  '<div class="innActions"><button class="primary" id="talk"></button><button id="join" aria-label="Yap! Post locally"><svg viewBox="0 0 20 16" width="24" height="21" aria-hidden="true"><path fill="currentColor" d="M2 3h7v2h2v3h2v2h-3v3H8v3H3v-5H1V5h1zm12 4h6v2h-6zm0-4h2V1h3v2h-2v2h-3zm0 8h3v2h2v2h-3v-2h-2z"/><path fill="#ffce74" d="M7 5h2v2H7z"/></svg> Yap!</button></div>';
- openTavern();$('#fx').onclick=soundSettings;$('#innModels').onclick=loungeSettings;
+ openTavern();$('#innModels').onclick=loungeSettings;
  const music=$('#music');
  music.onclick=()=>{localStorage.setItem('guild.inn.music',tunes()?'off':'on');innMusic(tunes())};
  innMusic(tunes());
@@ -25,7 +25,7 @@ function breakRoom(){
   const text=$('#topic').value.trim();if(!text)return;
   w.innDraft=$('#topic').value='';revealEnd?.();
   if(!social&&!round)w.freshPost=w.lounge.length;w.lounge.push({name:'You',text});save();paintLounge();
-  if(social)social.interrupted=true;else if(round)round.interrupted=true;
+  if(social){social.interrupted=true;social.wake?.()}else if(round)round.interrupted=true;
   main.scrollTop=main.scrollHeight;
  };
  mountMic($("#topic"));
@@ -118,6 +118,24 @@ function inviteCrew(){
   save();startRound({...db.breakPrefs,pool,cursor:0,notes:f.getAll('note').map(i=>(notes[i].title+' — '+notes[i].text).slice(0,260))});
  },'Approve round');
  const boxes=[...modal.querySelectorAll('[name=guest]')];
+ const order=document.createElement('div');boxes[0]?.parentNode.before(order);
+ for(const b of boxes){
+  const row=b.parentNode;order.append(row);
+  const handle=document.createElement('button');handle.type='button';handle.textContent='↕';handle.style.touchAction='none';handle.setAttribute('aria-label','Drag to reorder or tap to move up');
+  let moving=false,dragged=false;
+  handle.onpointerdown=e=>{moving=true;dragged=false;handle.setPointerCapture(e.pointerId)};
+  handle.onpointermove=e=>{
+   if(!moving)return;
+   const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('label');
+   if(target&&target!==row&&target.parentNode===order){
+    dragged=true;order.insertBefore(row,target.compareDocumentPosition(row)&4?target:target.nextSibling);
+    handle.setPointerCapture(e.pointerId);preview()
+   }
+  };
+  handle.onpointerup=handle.onpointercancel=()=>moving=false;
+  handle.onclick=e=>{e.preventDefault();if(!dragged){const prev=row.previousElementSibling;if(prev)prev.before(row);else order.append(row);preview()}dragged=false};
+  row.append(handle)
+ }
  const preview=()=>{
   const f=new FormData($('#editor'));
   for(const el of modal.querySelectorAll('input[type=range]'))el.previousElementSibling.textContent=el.name==='energy'?moods[el.value]:el.value;
@@ -129,13 +147,13 @@ function inviteCrew(){
  $('#shuffle').onclick=()=>{
   let count=1+Math.floor(Math.random()*Math.min(10,boxes.length));
   const bag=boxes.slice();boxes.forEach(b=>b.checked=false);
-  while(count--&&bag.length)bag.splice(Math.floor(Math.random()*bag.length),1)[0].checked=true;
+  while(bag.length){const b=bag.splice(Math.floor(Math.random()*bag.length),1)[0];b.checked=count-->0;order.append(b.parentNode)}
   preview();
  };
  $('#editor').oninput=preview;preview();
 }
 function stopSocial(checkIn=false){
- const s=social;social=null;
+ const s=social;social=null;if(typeof syncHall==='function')syncHall();
  if(typeof document.querySelector==='function'&&$('#project'))$('#project').disabled=!!run;
  if(!checkIn&&s&&typeof document.querySelector==='function')innMusic(false);
  round=checkIn?s:null;
@@ -155,20 +173,30 @@ function startRound(opts){
  const s=social={pool,limit,endless,cursor,minutes,delay,recent,tokens,energy,keep,notes,nick,first,
   routes:opts.routes||pool.map(loungeRoute),topic:opts.topic||topics[Math.floor(Math.random()*topics.length)],
   interrupted:opts.interrupted||first<db.lounge.length&&opts.first==null,used:0,deadline:Date.now()+minutes*60000};
+ if(typeof syncHall==='function')syncHall();
  s.clock=setTimeout(()=>{if(social===s)stopSocial(endless)},minutes*60000);
  converse(s,db);
 }
 async function converse(s,w){
  try{
   while(s.used<s.limit){
-   if(s.used)await new Promise(resolve=>{
+   if(s.used&&!s.interrupted)await new Promise(resolve=>{
     s.label='Pausing '+s.delay+'s before the next request';roundControls();
     const timer=setTimeout(resolve,s.delay*1000);
     s.wake=()=>{clearTimeout(timer);resolve()};
    });
    if(s!==social||document.hidden||(!s.keep&&view!=='Lounge')||db!==w)return;
    if(Date.now()>=s.deadline)break;
-   const turn=s.cursor++%s.pool.length,a=s.pool[turn],{provider,model}=s.routes[turn];
+   const previous=w.lounge.length>s.first?w.lounge.at(-1):null;
+   const addressed=s.pool.findIndex(a=>{
+    if(!previous||previous.agentId===a.id)return false;
+    const line=previous.text.trim().toLowerCase().replace(/^(?:hey|hi|thanks|please)[, ]+/, '').replace(/^@/,'');
+    const name=a.name.trim().toLowerCase();
+    return line.startsWith(name)&&/^(?:$|[,!:?—]|\s+(?:can|could|would|please|what|how)\b)/.test(line.slice(name.length))
+   });
+   const turn=addressed>=0?addressed:s.cursor%s.pool.length;
+   if(turn===s.cursor%s.pool.length)s.cursor++;
+   const a=s.pool[turn],{provider,model}=s.routes[turn];
    revealEnd?.();s.used++;s.label=a.name+' is thinking…';roundControls();
    const prompt=s.interrupted?'Reply directly to the latest message from You.':'Continue the conversation naturally.';
    const history=w.lounge.slice(s.first);

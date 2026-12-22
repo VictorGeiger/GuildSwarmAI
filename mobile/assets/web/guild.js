@@ -19,7 +19,7 @@ function upgradeGuild(w){
  (w.others||[]).forEach(upgradeGuild);
 }
 function news(){
- sheet('New in 0.10.1','<p>54 new crew designs · Choose Detailed Pixel Art in Settings, then edit a crew member to preview and save a design.</p><p> Open Projects for deliverables and image generation. Select files at workflow approval. Choose your crew artwork in Settings.</p><p>Visit 🍺 Tavern to invite your crew, throw a mug or start a fresh conversation. In Crew, try the workflow library and recruit missing specialists. Find project search under Projects.</p><h3>Visit the Guild</h3><p>Tap a character once for work and care. Try treats and games to find favourites. Friendship lasts, even when you’re away.</p><h3>Meet by the fire</h3><p>Invite your crew, try sound effects and set separate Tavern models. Tap a reply to finish it instantly.</p><h3>AI Connections</h3><p>Choose Grok or Groq, sign in through OpenRouter or connect Ollama. Ollama Cloud uses its own key, separate from a private PC. Test your model before a long round.</p><p>Find nine starter profiles in Crew → Add agent.</p>');
+ sheet('New in 0.11.0','<p>Choose Short replies in Controls, reorder Tavern speakers and pick an image style.</p><p> Open Projects for deliverables and image generation. Select files at workflow approval. Choose your crew artwork in Settings.</p><p>Visit 🍺 Tavern to invite your crew, throw a mug or start a fresh conversation. In Crew, try the workflow library and recruit missing specialists. Find project search under Projects.</p><h3>Visit the Guild</h3><p>Tap a character once for work and care. Try treats and games to find favourites. Friendship lasts, even when you’re away.</p><h3>Meet by the fire</h3><p>Invite your crew, try sound effects and set separate Tavern models. Tap a reply to finish it instantly.</p><h3>AI Connections</h3><p>Choose Grok or Groq, sign in through OpenRouter or connect Ollama. Ollama Cloud uses its own key, separate from a private PC. Test your model before a long round.</p><p>Find nine starter profiles in Crew → Add agent.</p>');
 }
 const features=new Map();
 function passesFilter(provider,id,type){
@@ -60,9 +60,9 @@ function connections(){
   };
  }
  const area=document.createElement('div');area.className='card';
- area.innerHTML='<h2>At the fireside</h2><button id="routes">Tavern models</button> <button id="sounds">Sounds</button> <button id="news">What’s new</button>';
+ area.innerHTML='<h2>At the fireside</h2><button id="routes">Tavern models</button> <button id="news">What’s new</button>';
  $('#context').closest('.card').before(area);
- $('#routes').onclick=loungeSettings;$('#sounds').onclick=soundSettings;$('#news').onclick=news;
+ $('#routes').onclick=loungeSettings;$('#news').onclick=news;
 }
 function loungeRoute(a){
  const r=db.innRoutes?.[a.id]||db.innRoutes?.all;

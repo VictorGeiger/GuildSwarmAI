@@ -1,6 +1,6 @@
 'use strict';
 let fx,activeGuest='',roomGuests=[],stopScene;
-const fxEnabled=()=>localStorage.getItem('guild.fx')==='on';
+const fxEnabled=()=>true;
 function quietEffects(){
  if(fx){fx.close().catch(()=>{});fx=null}
 }

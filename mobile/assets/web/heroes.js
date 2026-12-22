@@ -95,7 +95,7 @@ function paintHero(ctx,realm,i,x,y,size,step,look='original'){
   }
   const image=painted.get(key),cell=artCells[i];
   if(!image||cell===undefined)return false;
-  ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+  ctx.save();ctx.imageSmoothingEnabled=size>48&&ctx.canvas?.id!=='scene';ctx.imageSmoothingQuality='high';
   ctx.drawImage(image,cell%3*256,Math.floor(cell/3)*256,256,256,x,y-(step===1?size*.035:0),size,size);
   ctx.restore();return true
  }

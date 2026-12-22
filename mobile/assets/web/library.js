@@ -139,8 +139,8 @@ function previewFlow(i,editCopy=false){
   if(editCopy)queueMicrotask(openWorkflow);
  },'Activate workflow');
 }
-const presets=['Balanced','Concise','Detailed','Executive','Tutor','Technical'];
-function styleGuide(){return 'Response style: '+(presets.includes(db.style)?db.style:'Balanced')+'. Prioritise the requested output format.'}
+const presets=['Balanced','Concise','Detailed','Executive','Tutor','Technical','Short'];
+function styleGuide(){return 'Response style: '+(presets.includes(db.style)?db.style:'Balanced')+(db.style==='Short'?'. Answer in one or two complete sentences':db.style==='Concise'?'. Give a compact answer with essential details only':'')+'. Prioritise the requested output format.'}
 function mountPresets(){
  $('#context').closest('label').insertAdjacentHTML('beforebegin','<label>Work reply style<select id="preset">'+options(presets.map(x=>[x,x]),db.style||'Balanced')+'</select></label>');
  $('#preset').onchange=e=>{db.style=e.target.value;save()};

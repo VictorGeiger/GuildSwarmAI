@@ -1,6 +1,6 @@
 'use strict';
 let fx,activeGuest='',roomGuests=[],stopScene;
-const fxEnabled=()=>localStorage.getItem('guild.fx')==='on';
+const fxEnabled=()=>true;
 function quietEffects(){
  if(fx){fx.close().catch(()=>{});fx=null}
 }
@@ -169,6 +169,7 @@ function voiceIndex(a){
 
 function resetThemeAudio(){
  quietEffects();
+ if(view==='Station'&&!social?.keep){innMusic(false);innMusic(true);return}
  if(view==='Lounge'||social?.keep){
   unlockEffects();innMusic(false);innMusic(tunes())
  }

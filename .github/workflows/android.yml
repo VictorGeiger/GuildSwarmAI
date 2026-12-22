@@ -27,15 +27,17 @@ jobs:
           set -euo pipefail
           export JAVA_HOME="$JAVA_HOME_21_X64"
           export PATH="$JAVA_HOME/bin:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/build-tools/36.0.0:$PATH"
-          sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+          if [[ ! -s "$ANDROID_HOME/platforms/android-36/android.jar" || ! -x "$ANDROID_HOME/build-tools/36.0.0/d8" ]]; then
+            time timeout 180 sdkmanager 'platforms;android-36' 'build-tools;36.0.0' || time timeout 180 sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+          fi
           export ANDROID_JAR="$ANDROID_HOME/platforms/android-36/android.jar"
-          bash tests/test-provider.sh
-          npm install --prefix "$RUNNER_TEMP/browser" --ignore-scripts playwright@1.62.1
+          time bash tests/test-provider.sh
+          time npm install --fetch-retries=2 --no-fund --no-audit --prefix "$RUNNER_TEMP/browser" --ignore-scripts playwright@1.62.1
           export NODE_PATH="$RUNNER_TEMP/browser/node_modules"
-          "$NODE_PATH/.bin/playwright" install --with-deps chromium
+          time "$NODE_PATH/.bin/playwright" install --with-deps chromium
           export CHROMIUM="$(node -p 'require("playwright").chromium.executablePath()')"
-          bash check.sh
-          bash compile.sh
+          time bash check.sh
+          time bash compile.sh
           zipalign -c 4 tmp/aligned.apk
       - name: Save synthetic test screenshots
         if: success() && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main')

@@ -1,12 +1,14 @@
 # GuildSwarmAI
 
+**[0.11.0 · The Connected Guild](docs/Android-0.11.0.md)** — reviewed source excerpts, shared project layouts, Tavern ordering and reply styles.
+
 **[0.10.1 · Guild portraits](docs/Android-0.10.1.md)** — 54 new designs and saved per-agent artwork choices.
 
 **0.10.0 · The Workshop** — [Build notes and acceptance checks](docs/Android-0.10.0.md)
 
 A personal AI crew for Android. Pick an agent to work with, or build a workflow, compare independent recommendations or audit an answer. See who is working in the Guild Hall and keep your notes and tasks on your own phone.
 
-**0.10.1 • Android 9 and later • Cloud providers or your own Ollama PC**
+**0.11.0 • Android 9 and later • Cloud providers or your own Ollama PC**
 
 ## Using the app
 

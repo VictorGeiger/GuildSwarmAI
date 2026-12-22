@@ -100,6 +100,9 @@ final class Bridge {
   void receive(JSONObject q)throws Exception{
     String id=q.getString("id"),op=q.getString("op"),p=q.optString("provider");
     currentProject=q.optString("workspaceId","");
+    if(op.equals("source")){
+      try{new Sources(this,q).start(q);}catch(Exception ex){reply(id,"","Check the project and HTTPS server address.");}return;
+    }
     if(op.equals("listen")){voice.start(id,q.optBoolean("system"));return;}
     if(op.equals("pauseSpeech")){voice.pause();reply(id,"","");return;}
     if(op.equals("silence")){voice.cancel();reply(id,"","");return;}
@@ -111,6 +114,11 @@ final class Bridge {
       try{app.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(docs[index])));reply(id,"","");}
       catch(Exception ex){reply(id,"","Browser unavailable");}
       return;
+    }
+    if(op.equals("artModels")){
+      if(!("OpenAI".equals(p)||"Gemini".equals(p))||!prefs.contains(p)){reply(id,"[]","");return;}
+      catalog.execute(()->{try{reply(id,Workshop.artModels(p,key(p,null)),"");}
+        catch(Exception ex){reply(id,"","Model catalogue unavailable.");}});return;
     }
     if(op.equals("generate")){
       if(!("OpenAI".equals(p)||"Gemini".equals(p))||!prefs.contains(p)){reply(id,"","Choose a supported image provider with a saved key.");return;}

@@ -24,7 +24,7 @@ function tabletop(scene,c,reduce,redraw){
   const n=guests.length,width=Math.min(43,Math.floor(225/n));
   for(let i=0;i<n;i++){
    const x=Math.round(128+(i-(n-1)/2)*Math.min(51,224/n));
-   objects.push({a:guests[i],x,y:86,seat:x,walkAt:performance.now()+2500+Math.random()*17000,pad:width/2,height:width,floor:101});
+   objects.push({a:guests[i],x,y:86,arrival:performance.now()+i*185,seat:x,walkAt:performance.now()+2500+Math.random()*17000,pad:width/2,height:width,floor:101});
   }
   for(const actor of objects.slice())objects.push({mug:true,x:actor.x+4,y:98,height:11,pad:6,floor:99});
  }
@@ -110,8 +110,9 @@ function tabletop(scene,c,reduce,redraw){
   for(const o of objects){
    const lifted=press?.o===o&&press.held;
    if(!!(o.mug||o.air||lifted||o.y>88)!==front)continue;
-   const walking=o.goal&&!(o.goal.after>performance.now())&&!reduce.matches;
-   const x=Math.round(o.x),y=Math.round(o.y)-(walking?Math.round(Math.abs(Math.sin(performance.now()/115))*2):0);
+   const entering=o.a&&!reduce.matches&&performance.now()<o.arrival+1200;
+   const walking=entering||o.goal&&!(o.goal.after>performance.now())&&!reduce.matches;
+   const x=Math.round(entering?-o.pad+(o.x+o.pad)*Math.max(0,(performance.now()-o.arrival)/1200):o.x),y=Math.round(o.y)-(walking?Math.round(Math.abs(Math.sin(performance.now()/115))*2):0);
    if(o.mug){
     pixel(x-5,y-10,10,11,'#341e27');pixel(x+4,y-8,3,6,'#e6a652');pixel(x-4,y-8,8,8,'#cf7127');pixel(x-3,y-7,2,6,'#ffcb55');pixel(x-5,y-10,10,3,'#ffefbc');pixel(x-2,y-11,5,2,'#fff9e0');
    }else{

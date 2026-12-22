@@ -172,7 +172,7 @@ function runControls(){
 function chat(){
  const t=thread(),items=t?.messages||[];
  main.innerHTML='<section id="chat"><div class="row"><select aria-label="Active agent" id="who">'+options(teams(),db.agent)+'</select><button id="history">History</button><button class="sub" id="new">New</button></div>'+
- '<div id="modeRow"><button id="flowLink">✦ '+escapeHTML(modeName(db.agent)+(db.agent==='team'||db.agent==='council'?' · '+activeWorkflow().name:'')+' · '+(db.style||'Balanced'))+' ›</button><button id="limits">Controls</button></div>'+
+ '<div id="modeRow"><button id="flowLink">✦ '+escapeHTML(modeName(db.agent)+(db.agent==='team'||db.agent==='council'?' · '+activeWorkflow().name:'')+' · '+(db.style||'Balanced'))+' ›</button><button id="limits">Controls</button><button id="sources">Sources</button></div>'+
  '<div id="log">'+(!items.length?'<div class="empty"><img src="sigil.svg" width="50" alt=""><h2>What are we working on?</h2><p class="muted">'+escapeHTML(modeHelp(db.agent))+'</p><button hidden id="connect" class="sub">Set up AI</button></div>':'')+
  items.map((m,i)=>'<article class="'+(m.user?'mine':'')+'"><div class="bar"><small>'+escapeHTML(m.user?'You':m.name)+'</small><div><button data-file="'+i+'">File</button><button data-copy="'+i+'">Copy</button><button data-pin="'+i+'">Note</button><button data-task="'+i+'">Task</button></div></div>'+
   (m.user&&m.usage?'<small class="meta">'+escapeHTML(m.usage)+'</small>':m.stage?'<small class="meta">'+escapeHTML(m.stage+' · '+m.provider+' / '+m.model)+'</small>':'')+
@@ -188,6 +188,7 @@ function chat(){
  $('#send').disabled=!!t?.checkpoint&&!run;
  $('#flowLink').onclick=()=>db.agent==='team'||db.agent==='council'?openWorkflow():$('#who').focus();
  $('#limits').onclick=runControls;
+ $('#sources').disabled=!!run||!!t?.checkpoint;$('#sources').onclick=sourcePanel;
  if($('#resume'))$('#resume').onclick=()=>send(false,true);
  if($('#discard'))$('#discard').onclick=()=>confirmAction('End this run? Completed replies will remain.',()=>{finishPending(t);notice='Run ended.'});
  $('#who').onchange=e=>{db.agent=e.target.value;save();render()};
@@ -536,7 +537,7 @@ function validate(v,nested=false){
  v.format='guildswarmai-1';return v;
 }
 function settings(){
- $('#content').innerHTML='<div class="card"><h2>AI Connections</h2><label>Provider<select id="provider">'+options(Object.keys(providers).map(x=>[x,x]),db.provider)+'</select></label>'+
+ $('#content').innerHTML='<div class="card"><h2>AI Connections</h2><button id="providerGuide">Setup guide</button><label>Provider<select id="provider">'+options(Object.keys(providers).map(x=>[x,x]),db.provider)+'</select></label>'+
  '<label>Model ID<input id="model" maxlength="180" value="'+escapeHTML(db.models[db.provider])+'"></label><button class="primary" id="key">Manage key</button> <button id="reset">Reset model</button>'+
  '<p class="muted">Use an API key with access to the selected model. Each send shares your agent instructions, shared context and up to 20 recent messages with the active agent’s provider, which can override this default. API charges may apply.</p></div>'+
  '<div class="card"><h2>Shared context</h2><label>Included in every request<textarea id="context" rows="4" maxlength="12000" placeholder="Your goals, preferences or project context">'+escapeHTML(db.context)+'</textarea></label></div>'+
@@ -550,6 +551,7 @@ function settings(){
  $('#reset').onclick=()=>{db.models[db.provider]=providers[db.provider];resetInherited();save();settings()};
  mountPresets();spriteSettings();$('#context').oninput=e=>{db.context=e.target.value;save()};
  $('#key').onclick=async()=>{try{await native('key',{provider:db.provider});if(view==='Settings')settings()}catch(e){say(e.message)}};
+ $('#providerGuide').onclick=()=>providerGuide($('#provider').value);
  $('#backup').onclick=async()=>{try{const text=JSON.stringify(db);if(new Blob([text]).size>16777216)throw Error('Workspace exceeds the 16 MiB restore limit. Backup not written.');await native('backup',{text});say('Backup saved')}catch(e){say(e.message)}};
  $('#restore').onclick=async()=>{
   if(run||social)return say('Stop the session first.');

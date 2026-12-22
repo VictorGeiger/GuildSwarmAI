@@ -100,6 +100,9 @@ final class Bridge {
   void receive(JSONObject q)throws Exception{
     String id=q.getString("id"),op=q.getString("op"),p=q.optString("provider");
     currentProject=q.optString("workspaceId","");
+    if(op.equals("source")){
+      try{new Sources(this,q).start(q);}catch(Exception ex){reply(id,"","Check the project and HTTPS server address.");}return;
+    }
     if(op.equals("listen")){voice.start(id,q.optBoolean("system"));return;}
     if(op.equals("pauseSpeech")){voice.pause();reply(id,"","");return;}
     if(op.equals("silence")){voice.cancel();reply(id,"","");return;}

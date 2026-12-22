@@ -42,9 +42,14 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  await click('#talk');await p.locator('[name=limit]').evaluate(el=>{el.value='1';el.dispatchEvent(new Event('input',{bubbles:true}))});await submit();
  await p.waitForSelector('#fireside .face');
  assert.equal(await p.evaluate(()=>chats[0].provider),'Ollama');
- await click('#fx');await click('#chime');await click('#cancel');await tab('Chat');
+ assert.equal(await p.locator('#fx').count(),0);assert.equal(await p.evaluate(()=>fxEnabled()),true);await tab('Chat');
  assert.equal(await p.evaluate(()=>fx===null),true);
  await p.evaluate(()=>{const w=defaults();delete w.models.Ollama;delete w.models.Groq;upgradeGuild(w);validate(w);});
+ await click('#sources');await p.fill('#selection','owner/project');
+ assert.match(await p.innerText('#outbound'),/owner\\?\/project/);
+ await p.selectOption('#service','MCP');await p.fill('#selection','https://example.org/mcp');
+ await p.selectOption('#operation','Run');await p.fill('#toolName','read');await p.fill('#args','{"limit":2}');
+ assert.match(await p.innerText('#outbound'),/"limit": 2/);await click('#cancel');
  assert.deepEqual(errors,[]);
  console.log('PASS Connected Guild routing, tap-through, preferences, recruits, sound and upgrade');
  }finally{await b.close()}

@@ -20,7 +20,6 @@ final class Provider {
     switch(name){
       case "Grok": return "https://api.x.ai/v1/"+(catalog?"models":"chat/completions");
       case "Ollama Cloud": return "https://ollama.com/v1/"+(catalog?"models":"chat/completions");
-      case "Groq": return "https://api.groq.com/openai/v1/"+(catalog?"models":"chat/completions");
       case "OpenAI": return "https://api.openai.com/v1/"+(catalog?"models":"chat/completions");
       case "OpenRouter": return "https://openrouter.ai/api/v1/"+(catalog?"models":"chat/completions");
       case "Gemini": return "https://generativelanguage.googleapis.com/v1beta/"+(catalog?"models?pageSize=1000":"openai/chat/completions");
@@ -104,7 +103,6 @@ final class Provider {
       String lower=id.toLowerCase(Locale.ROOT);
       if(provider.equals("Grok")&&lower.matches(".*(imagine|video|voice).*"))continue;
       if(lower.matches(".*(embedding|tts|realtime|transcribe|whisper|moderation|dall-e|audio|image|imagen|veo-|sora-|native-audio|robotics|computer-use|deep-research|codex).*"))continue;
-      if(provider.equals("Groq")&&lower.matches(".*(guard|safeguard|orpheus).*"))continue;
       if(provider.equals("OpenAI")&&!lower.matches("(ft:)?(gpt-|chatgpt-|o[134]).*"))continue;
       ids.add(id);
     }

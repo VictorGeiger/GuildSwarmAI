@@ -9,7 +9,7 @@ const recruits=[
 const traits=['Warm and decisive. Turn messy ideas into clear next steps.','Curious and observant. Point out uncertainty and ask precise questions.','Witty and thoughtful. Use vivid, economical language.','Direct and practical. Explain the trade-offs behind every fix.'];
 function upgradeGuild(w){
  if(!w)return;
- delete w.freshPost;
+ migrateRoutes(w);delete w.freshPost;
  for(const a of w.crew){
   const i=recruits.findIndex(b=>b.name===a.name&&b.role===a.role);
   if(!a.identity&&i>=0){a.identity=a.name.toLowerCase();if(a.avatar===recruits[i].avatar)a.avatar=String(i+4)}
@@ -19,7 +19,7 @@ function upgradeGuild(w){
  (w.others||[]).forEach(upgradeGuild);
 }
 function news(){
- sheet('New in 0.11.0','<p>Choose Short replies in Controls, reorder Tavern speakers and pick an image style.</p><p> Open Projects for deliverables and image generation. Select files at workflow approval. Choose your crew artwork in Settings.</p><p>Visit 🍺 Tavern to invite your crew, throw a mug or start a fresh conversation. In Crew, try the workflow library and recruit missing specialists. Find project search under Projects.</p><h3>Visit the Guild</h3><p>Tap a character once for work and care. Try treats and games to find favourites. Friendship lasts, even when you’re away.</p><h3>Meet by the fire</h3><p>Invite your crew, try sound effects and set separate Tavern models. Tap a reply to finish it instantly.</p><h3>AI Connections</h3><p>Choose Grok or Groq, sign in through OpenRouter or connect Ollama. Ollama Cloud uses its own key, separate from a private PC. Test your model before a long round.</p><p>Find nine starter profiles in Crew → Add agent.</p>');
+ sheet('New in 0.11.1','<p>Choose Short replies in Controls, reorder Tavern speakers and pick an image style.</p><p> Open Projects for deliverables and image generation. Select files at workflow approval. Choose your crew artwork in Settings.</p><p>Visit 🍺 Tavern to invite your crew, throw a mug or start a fresh conversation. In Crew, try the workflow library and recruit missing specialists. Find project search under Projects.</p><h3>Visit the Guild</h3><p>Tap a character once for work and care. Try treats and games to find favourites. Friendship lasts, even when you’re away.</p><h3>Meet by the fire</h3><p>Invite your crew, try sound effects and set separate Tavern models. Tap a reply to finish it instantly.</p><h3>AI Connections</h3><p>Choose Grok, sign in through OpenRouter or connect Ollama. Ollama Cloud uses its own key, separate from a private PC. Test your model before a long round.</p><p>Find nine starter profiles and five fictional Legendary Guests in Crew → Add agent.</p>');
 }
 const features=new Map();
 function passesFilter(provider,id,type){
@@ -45,7 +45,13 @@ function connections(){
   $('#keys').parentElement.style.display='none';
   $('#price').nextElementSibling.textContent='Tailscale Serve only. On the PC disable cloud models, restrict access to trusted devices and keep Funnel off. Use Browse to select an installed model.';
  }
+ if(db.reviewRoutes){
+  const confirm=document.createElement('button');confirm.textContent='Groq removed · Confirm '+p+' for cleared routes';
+  confirm.onclick=()=>{delete db.reviewRoutes;save();settings()};
+  $('#connections').prepend(confirm);
+ }
  if(p==='OpenRouter'){
+  $('#connections').insertAdjacentHTML('afterbegin','<p>New here? Sign in below to register or connect OpenRouter. Approve in the browser, then return here. Or create a key on the provider site and paste it using the key button. New setups use openrouter/free. Availability varies and quotas apply.</p>');
   const b=document.createElement('button');
   b.id='login';b.textContent=loggingIn?'Cancel sign-in':'Sign in with OpenRouter ↗';
   $('#key').before(b);
@@ -53,7 +59,7 @@ function connections(){
    if(loggingIn){await native('routerCancel').catch(()=>{});return}
    confirmAction('OpenRouter will create a key for GuildSwarmAI. Set a spending limit in the browser. Success replaces your saved OpenRouter key on this phone. Return here after approval.',async()=>{
    loggingIn=true;b.textContent='Cancel sign-in';
-   try{await native('routerLogin',{provider:p});say('OpenRouter connected')}
+   const w=db;try{await native('routerLogin',{provider:p});if(db===w)finishRouter(w);say('OpenRouter connected')}
    catch(e){say(e.message)}
    finally{loggingIn=false;if(view==='Settings'&&db.provider===p)settings()}
    });

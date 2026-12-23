@@ -63,8 +63,8 @@ async function downloadOutput(f){
  }catch(e){say(e.message)}
 }
 function imageForm(){
- sheet('Generate image','<label>Image model<select name="model" id="artModel"><option value="Gemini">Gemini · 2.5 Flash Image</option><option value="OpenAI">OpenAI · GPT Image 1.5</option></select></label><button type="button" id="discoverArt">Find compatible models</button><small id="catalogNotice">Lists supported Gemini and OpenAI image generators. Access depends on your account.</small><label>Output<select name="size" id="artSize"></select></label><label>Width (px)<input type="number" name="width" value="1024" required></label><label>Height (px)<input type="number" name="height" value="1024" required></label><label>Style<select id="imageStyle">'+options(['As described','Pixel art','Watercolour','Anime','Oil painting','Photographic','Illustration','Custom'].map(x=>[x,x]),'As described')+'</select></label><input id="customStyle" aria-label="Custom style" hidden maxlength="300">'+field('prompt','Describe the image','',true)+'<p>One image request using the selected provider key. Charges may apply. Only the prompt and size are sent. Download before closing.</p><div id="artResult" role="status"></div>',f=>{
-  const [provider,chosen]=f.get('model').split('/'),model=chosen||(provider==='Gemini'?'gemini-2.5-flash-image':'gpt-image-1.5'),size=f.get('width')+'x'+f.get('height'),style=$('#imageStyle').value,extra=style==='Custom'?$('#customStyle').value.trim():style==='As described'?'':style,prompt=f.get('prompt').trim()+(extra?'\nStyle: '+extra:''),box=$('#artResult'),submit=$('#editor [type=submit]');
+ sheet('Generate image','<label>Image model<select name="model" id="artModel"><option value="OpenAI">OpenAI · GPT Image 2.6 Sunburst</option></select></label><button type="button" id="discoverArt">Find compatible models</button><small id="catalogNotice">Lists supported OpenAI image generators. Access depends on your account.</small><label>Output<select name="size" id="artSize"></select></label><label>Width (px)<input type="number" name="width" value="1024" required></label><label>Height (px)<input type="number" name="height" value="1024" required></label><label>Style<select id="imageStyle">'+options(['As described','Pixel art','Watercolour','Anime','Oil painting','Photographic','Illustration','Custom'].map(x=>[x,x]),'As described')+'</select></label><input id="customStyle" aria-label="Custom style" hidden maxlength="300">'+field('prompt','Describe the image','',true)+'<p>One image request using the selected provider key. Charges may apply. Only the prompt and size are sent. Download before closing.</p><div id="artResult" role="status"></div>',f=>{
+  const [provider,chosen]=f.get('model').split('/'),model=chosen||'gpt-image-2.6-sunburst',size=f.get('width')+'x'+f.get('height'),style=$('#imageStyle').value,extra=style==='Custom'?$('#customStyle').value.trim():style==='As described'?'':style,prompt=f.get('prompt').trim()+(extra?'\nStyle: '+extra:''),box=$('#artResult'),submit=$('#editor [type=submit]');
   if(!Array.from($('#artSize').options).some(o=>o.value===size)){box.textContent='Choose a native size listed for this model.';return false}
   if(style==='Custom'&&!extra){box.textContent='Describe your custom style.';return false}
   if(!f.get('prompt').trim()||prompt.length>4000){box.textContent='Enter 1–4000 characters.';return false}
@@ -89,12 +89,12 @@ function imageForm(){
  $('#discoverArt').onclick=async e=>{
   const button=e.target,select=$('#artModel'),info=$('#catalogNotice');button.disabled=true;
   const found=[];
-  for(const provider of ['OpenAI','Gemini']){
+  for(const provider of ['OpenAI']){
    try{
     const models=JSON.parse(await native('artModels',{provider}));
     for(const m of models){
      const value=provider+'/'+m;
-     if(![...select.options].some(o=>o.value===value)&&!['gpt-image-1.5','gemini-2.5-flash-image'].includes(m))select.add(new Option(provider+' · '+m,value));
+     if(![...select.options].some(o=>o.value===value)&&!['gpt-image-2.6-sunburst'].includes(m))select.add(new Option(provider+' · '+m,value));
     }
     found.push(provider+' · '+models.length)
    }catch{found.push(provider+' unavailable')}
@@ -104,7 +104,7 @@ function imageForm(){
  $('#imageStyle').onchange=e=>$('#customStyle').hidden=e.target.value!=='Custom';
  const dimensions=()=>{const [w,h]=$('#artSize').value.split('x');$('#editor [name=width]').value=w;$('#editor [name=height]').value=h};
  $('#artSize').onchange=dimensions;$('#artModel').addEventListener('change',dimensions);
- $('#artModel').value=db.provider==='OpenAI'?'OpenAI':'Gemini';$('#artModel').onchange()
+ $('#artModel').value='OpenAI';$('#artModel').onchange()
 }
 async function previewPDF(text,page){
  const box=$('#pageView');box.textContent='Preparing preview…';

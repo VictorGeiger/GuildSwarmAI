@@ -1,7 +1,7 @@
 'use strict';
 const $=s=>document.querySelector(s), main=$('main'), modal=$('dialog');
 const escapeHTML=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
-const uid=()=>crypto.randomUUID(), providers={Grok:'grok-4.3','Ollama Cloud':'gpt-oss:120b',Groq:'openai/gpt-oss-20b',Ollama:'gemma3:4b',OpenRouter:'openai/gpt-4o-mini',OpenAI:'gpt-4o-mini',Gemini:'gemini-2.5-flash',Anthropic:'claude-sonnet-4-6'};
+const uid=()=>crypto.randomUUID(), providers={Grok:'grok-4.3','Ollama Cloud':'gpt-oss:120b',Ollama:'gemma3:4b',OpenRouter:'openai/gpt-4o-mini',OpenAI:'gpt-4o-mini',Gemini:'gemini-2.5-flash',Anthropic:'claude-sonnet-4-6'};
 const roster=[
  ['agent','Nova','Coordinator','Organise the work and give clear, practical answers.'],
  ['scout','Scout','Analyst','Examine claims, assumptions, missing evidence and tradeoffs.'],
@@ -24,9 +24,10 @@ window.addEventListener('message',e=>{
  if(view==='Settings')keyStatus();else if(view==='Chat')refreshConnection();
 });
 function native(op,data={},delta){
+ if(op==='chat'&&db?.reviewRoutes)return Promise.reject(Error('Groq was removed. Confirm a replacement provider in Settings.'));
  return new Promise((resolve,reject)=>{
   if(!port)return reject(Error('Android connection unavailable. Reopen GuildSwarmAI.'));
-  const id=uid(),timer=setTimeout(()=>{pending.delete(id);if(op==='chat')native('stop').catch(()=>{});reject(Error('Timed out. Check your connection.'));},op==='chat'?600000:op==='routerLogin'?330000:180000);
+  const id=uid(),timer=setTimeout(()=>{pending.delete(id);if(op==='chat')native('stop').catch(()=>{});reject(Error('Timed out. Check your connection.'));},op==='chat'?600000:op==='routerLogin'?365000:180000);
   pending.set(id,{resolve,reject,timer,delta});
   port.postMessage(JSON.stringify({...data,id,op,workspaceId:db.workspaceId}));
  });
@@ -68,10 +69,10 @@ function load(){
   }
  };
  function ready(){db.workspaceId??=uid();upgradeGuild(db);go(db.threads.length?'Chat':'Station');
- if(localStorage.getItem('guild.news')!=='10'){
-  localStorage.setItem('guild.news','10');
-  const banner=document.createElement('button');banner.id='welcome';banner.textContent='✦ 0.11.0 · What’s new';
-  banner.onpointerdown=e=>e.stopPropagation();document.addEventListener('pointerdown',()=>banner.remove(),{once:true});banner.onclick=()=>{banner.remove();news()};document.querySelector('header').after(banner);
+ if(localStorage.getItem('guild.news')!=='11'){
+  localStorage.setItem('guild.news','11');
+  const banner=document.createElement('button');banner.id='welcome';banner.textContent=db.reviewRoutes?'Groq removed · Choose a provider':db.provider==='OpenRouter'&&!db.threads.length?'Get started with OpenRouter':'✦ 0.11.1 · What’s new';
+  banner.onpointerdown=e=>e.stopPropagation();banner.onclick=()=>{banner.remove();if(db.reviewRoutes||db.provider==='OpenRouter'&&!db.threads.length)go('Settings');else news()};document.querySelector('header').after(banner);
   setTimeout(()=>banner.remove(),11000);
  }
  };};
@@ -102,7 +103,7 @@ $('#project').onclick=projectMenu;
 function go(next){careTick();if(next!=='Lounge'&&view==='Lounge')leaveInn();view=next;lastCare=null;careTick();render();main.scrollTop=0}
 window.mobileBack=()=>{if(modal.open){modal.close();return true}if(view!=='Station'){go('Station');return true}return false};
 function render(){
- if(!social?.keep&&!round?.keep&&view!=='Lounge'&&typeof AudioContext!=='undefined')innMusic(view==='Station'&&!document.hidden);
+ if(!social?.keep&&!round?.keep&&view!=='Lounge'&&typeof AudioContext!=='undefined')innMusic(false);
  updateBreakBadge();dress(hallStyle());
  stopVoice();
  $('#project').textContent=(db.project||'Home')+' ▾';
@@ -252,7 +253,7 @@ function drawStream(r){
  if(follow)scrollLatest();
 }
 const modeName=mode=>({team:'Team',council:'Council',audit:'Audit'})[mode]||'Solo';
-const capabilities='GuildSwarmAI 0.11.0 stores chats, drafts, notes, tasks and crew locally. You have no filesystem, script execution, browsing, remote control, access to other threads or ability to take device actions. When asked for a PDF, DOCX, TXT, CSV, JSON, HTML or Markdown file, return only one fenced code block with opening line ```file:hello.txt or ```file:notes.md using the requested filename. For PDF or DOCX supply Markdown body text. Explicit multi-file instructions override the single-file rule. Put only the exact file content inside. GuildSwarmAI provides editing, project save and download. You can only read supplied messages and reply in text. Never claim to have run code, contacted other agents or saved files. The user is the requester. Speak only for yourself. Mark new scope as proposed, never approved. If a decision is needed before work can continue, begin with [APPROVAL_REQUIRED] and ask the question.';
+const capabilities='GuildSwarmAI 0.11.1 stores chats, drafts, notes, tasks and crew locally. You have no filesystem, script execution, browsing, remote control, access to other threads or ability to take device actions. When asked for a PDF, DOCX, TXT, CSV, JSON, HTML or Markdown file, return only one fenced code block with opening line ```file:hello.txt or ```file:notes.md using the requested filename. For PDF or DOCX supply Markdown body text. Explicit multi-file instructions override the single-file rule. Put only the exact file content inside. GuildSwarmAI provides editing, project save and download. You can only read supplied messages and reply in text. Never claim to have run code, contacted other agents or saved files. The user is the requester. Speak only for yourself. Mark new scope as proposed, never approved. If a decision is needed before work can continue, begin with [APPROVAL_REQUIRED] and ask the question.';
 function stages(mode){
  if(mode==='team')return activeWorkflow().steps.map(({agent,instruction,pause})=>({agent,instruction,pause}));
  if(mode==='audit')return [{agent:auditor().id,instruction:'Independently audit the latest answer against the original brief. Separate facts from assumptions, recompute examples, test edge cases and flag scope drift, missing evidence and unrun tests. Give a verdict and corrections, not a rewrite.'}];
@@ -494,6 +495,7 @@ async function keyStatus(){
  }catch{if($('#key'))$('#key').textContent='Add API key'}
 }
 function validate(v,nested=false){
+ migrateRoutes(v);
  if(v?.models&&typeof v.models==='object')for(const k of Object.keys(providers))v.models[k]??=providers[k];
  if(v?.bonds&&(typeof v.bonds!=='object'||Array.isArray(v.bonds)||Object.values(v.bonds).some(b=>!b||!Number.isFinite(b.points)||b.points<0||!Array.isArray(b.gifts)||!b.gifts.every(g=>typeof g==='string')||!Array.isArray(b.known)||!Array.isArray(b.likes)||b.likes.length!==2||!b.likes.every(n=>Number.isInteger(n)&&n>=0&&n<4))))throw Error('Invalid friendship data');
  if(v?.innRoutes&&Object.values(v.innRoutes).some(r=>!r||!Object.hasOwn(providers,r.provider)||typeof r.model!=='string'||!r.model.trim()))throw Error('Invalid Lounge routing');
@@ -543,7 +545,7 @@ function settings(){
  '<p class="muted">Use an API key with access to the selected model. Each send shares your agent instructions, shared context and up to 20 recent messages with the active agent’s provider, which can override this default. API charges may apply.</p></div>'+
  '<div class="card"><h2>Shared context</h2><label>Included in every request<textarea id="context" rows="4" maxlength="12000" placeholder="Your goals, preferences or project context">'+escapeHTML(db.context)+'</textarea></label></div>'+
  '<div class="card"><h2>Local data</h2><p class="muted">Chats, drafts, crew, notes and tasks are saved on this device. Backup files contain readable text. API keys are excluded.</p><div class="row wrap"><button id="backup" class="sub">Export backup</button><button id="restore" class="sub">Restore</button><button id="clear" class="warn">Clear workspace</button></div></div>'+
- '<small>GuildSwarmAI · 0.11.0</small><details class="card"><summary>What can it do?</summary><p>Browse models, personalise and reorder your crew, choose a provider per agent and adjust reasoning on supported models. Chat streams text where supported. Stop retains text already received.</p><p>Team runs your saved workflow. Council gathers independent opinions for the last agent to compare. Audit reviews the latest answer. Each step can send earlier replies to a different provider. Agents cannot execute code or control your phone.</p><p>Moving from a previous app? Restore a trusted JSON backup here and enter provider keys again. Choose your Guild style separately.</p></details>';
+ '<small>GuildSwarmAI · 0.11.1</small><details class="card"><summary>What can it do?</summary><p>Browse models, personalise and reorder your crew, choose a provider per agent and adjust reasoning on supported models. Chat streams text where supported. Stop retains text already received.</p><p>Team runs your saved workflow. Council gathers independent opinions for the last agent to compare. Audit reviews the latest answer. Each step can send earlier replies to a different provider. Agents cannot execute code or control your phone.</p><p>Moving from a previous app? Restore a trusted JSON backup here and enter provider keys again. Choose your Guild style separately.</p></details>';
  function resetInherited(){
   for(const a of db.crew)if(!a.provider&&!resolveAgent(a).effort){a.effort='';a.effortModel=''}
  }
@@ -551,7 +553,7 @@ function settings(){
  $('#model').oninput=e=>{db.models[db.provider]=e.target.value.trim();resetInherited();save()};
  $('#reset').onclick=()=>{db.models[db.provider]=providers[db.provider];resetInherited();save();settings()};
  mountPresets();spriteSettings();$('#context').oninput=e=>{db.context=e.target.value;save()};
- $('#key').onclick=async()=>{try{await native('key',{provider:db.provider});if(view==='Settings')settings()}catch(e){say(e.message)}};
+ $('#key').onclick=async()=>{try{const selected=db.provider,w=db;const saved=await native('key',{provider:selected});if(saved==='saved'&&db===w&&selected==='OpenRouter')finishRouter(w);if(view==='Settings')settings()}catch(e){say(e.message)}};
  $('#providerGuide').onclick=()=>providerGuide($('#provider').value);
  $('#backup').onclick=async()=>{try{const text=JSON.stringify(db);if(new Blob([text]).size>16777216)throw Error('Workspace exceeds the 16 MiB restore limit. Backup not written.');await native('backup',{text});say('Backup saved')}catch(e){say(e.message)}};
  $('#restore').onclick=async()=>{
@@ -568,15 +570,15 @@ function providerGuide(p){
  sheet('Provider setup','<label>Provider<select id="helpProvider">'+options(Object.keys(db.models).map(x=>[x,x]),p)+'</select></label><p id="helpText"></p><button type="button" id="keySite">Open provider key page</button>',()=>{});
  const choose=()=>{
   const provider=$('#helpProvider').value,local=provider==='Ollama';
-  $('#helpText').textContent=local?'No API key. On your PC run tailscale serve status. Copy the HTTPS .ts.net address into Settings → Ollama. Connect both devices to your tailnet. Keep Funnel off. For 403 check the reverse proxy Host header and access rules.':'Create a key at the provider, then paste it in Settings for '+provider+'. Never paste keys into chat.'+(provider==='Groq'?' If the website fails, try your PC browser.':'');
+  $('#helpText').textContent=local?'No API key. On your PC run tailscale serve status. Copy the HTTPS .ts.net address into Settings → Ollama. Connect both devices to your tailnet. Keep Funnel off. For 403 check the reverse proxy Host header and access rules.':'Create a key at the provider, then paste it in Settings for '+provider+'. Never paste keys into chat.';
   $('#keySite').hidden=local;$('#keySite').onclick=()=>native('link',{provider}).catch(e=>alert(e.message))
  };$('#helpProvider').onchange=choose;choose()
 }
 let tapAudio;
 function interfaceTap(e){
  if(view==='Station'&&innAudio?.state==='suspended')innAudio.resume().catch(()=>{});
- if(localStorage.getItem('guildswarmai.fx')==='no'||typeof AudioContext==='undefined'||document.hidden)return;
- const b=e.target.closest?.('button,summary,select');if(!b||b.disabled||b.id==='sound')return;
+ if(typeof AudioContext==='undefined'||document.hidden)return;
+ const b=e.target.closest?.('button,summary,select');if(!b||b.disabled)return;
  try{
   const c=tapAudio??=new AudioContext();c.resume().catch(()=>{});
   const theme=hallStyle(),base=({forest:523,spire:659,forge:330,snow:784,sea:440,flower:587,gear:392,cosmos:698})[theme]||392;

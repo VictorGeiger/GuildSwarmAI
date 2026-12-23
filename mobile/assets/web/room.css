@@ -14,9 +14,7 @@ main{-webkit-touch-callout:none;cursor:grab;isolation:isolate}
 main:active{cursor:grabbing}
 canvas{position:absolute;inset:0;width:100%;height:100%}
 aside{position:absolute;inset:42% 0 auto;text-align:center}
-#sound{position:relative}
-#sound[aria-pressed=false]:after{content:"";position:absolute;left:18%;right:18%;height:2px;top:50%;background:currentColor;box-shadow:0 2px #183438;transform:rotate(-45deg)}
-#sound[aria-pressed=true]{background:#ecce8c;color:#163432}
+#createArt{background:#ecce8c;color:#163432;font-size:24px}
 #members button{position:absolute;top:0;left:0;opacity:0;pointer-events:none}
 #members button:focus-visible{opacity:1;background:transparent;outline:3px solid white}
 @media(max-height:220px),(max-width:360px){nav{gap:0;padding:4px}nav button,select{height:36px;font-size:13px}button{width:34px}label{padding:0}label span{display:none}}

@@ -1,15 +1,17 @@
 'use strict';
 // The room has its own history. Only explicitly approved note excerpts can cross this boundary.
 let round=null, revealEnd, musicTimer, innAudio, master;
-const tunes=()=>localStorage.getItem('guild.inn.music')==='on';
+const tunes=()=>localStorage.getItem('guild.inn.music')!=='off';
 const innName=()=>({forest:'Willowvale Inn',spire:'Moonlit Library',forge:'Ember Hearth',snow:'Winter Lodge',sea:'Tidepool',flower:'Ink Garden',gear:'Sun Workshop',cosmos:'Orbit Lounge'})[hallStyle()]||'Willowvale Inn';
 function hallStyle(){return localStorage.getItem('guildswarmai.hall'+(db.hallKey?'.'+db.hallKey:''))||'forest'}
 function leaveInn(force=false){
+ stopRest();
  if(!force&&(social||round)?.keep){stopScene?.();revealEnd?.();return}
 
  delete db.freshPost;stopScene?.();stopSocial();round=null;revealEnd?.();innMusic(false);
 }
 function breakRoom(){
+ stopRest();
  const w=initWorkspace(db);
  $('#actions').innerHTML='<button id="music" aria-label="Tavern music">♫ Music</button><button id="innModels">Models</button>';
  $('#content').innerHTML= '<details id="tavern"><summary>✦ '+innName()+'</summary><canvas id="scene" width="256" height="116" aria-label="Your crew gathered around the hearth"></canvas></details><small>Tap a guest for care. Hold a guest or drag a mug, then flick. New breaks start fresh. Only Keep going continues the conversation.</small>'+
@@ -20,12 +22,12 @@ function breakRoom(){
  music.onclick=()=>{localStorage.setItem('guild.inn.music',tunes()?'off':'on');innMusic(tunes())};
  innMusic(tunes());
  $('#topic').value=w.innDraft||'';
- $('#topic').oninput=e=>{w.innDraft=e.target.value};
+ $('#topic').oninput=e=>{w.innDraft=e.target.value;if(social)social.typingUntil=w.innDraft.trim()?Date.now()+3000:0};
  $('#join').onclick=()=>{
   const text=$('#topic').value.trim();if(!text)return;
   w.innDraft=$('#topic').value='';revealEnd?.();
   if(!social&&!round)w.freshPost=w.lounge.length;w.lounge.push({name:'You',text});save();paintLounge();
-  if(social){social.interrupted=true;social.wake?.()}else if(round)round.interrupted=true;
+  if(social){social.typingUntil=0;social.interrupted=true;social.wake?.()}else if(round)round.interrupted=true;
   main.scrollTop=main.scrollHeight;
  };
  mountMic($("#topic"));
@@ -82,20 +84,20 @@ function roundControls(){
  if(social){
   area.textContent='✦ '+social.label+' · '+social.used+' / '+social.limit+' calls';
  }else if(!round){
-  const pair=db.crew.slice(0,2);
-  area.innerHTML='<button id="endless">∞ Quick break · repeat</button><small></small>';
-  area.lastChild.textContent=pair.map(a=>a.name+' · '+loungeRoute(a).provider+' / '+loungeRoute(a).model).join(' + ')+' · Up to 3 calls or 2 minutes. Uses crew names, roles and personalities. API charges may apply.';
+  const quick=quickOptions(db),pair=quick.pool;
+  area.innerHTML='<button id="endless">Quick break</button><small></small>';
+  area.lastChild.textContent=pair.map(a=>a.name+' · '+loungeRoute(a).provider+' / '+loungeRoute(a).model).join(' + ')+' · Up to '+quick.limit+' calls or '+quick.minutes+' min. No notes. Uses crew names, roles and personalities. API charges may apply.';
   $('#endless').disabled=!!run;
-  $('#endless').onclick=()=>{innMusic(tunes());unlockEffects();startRound({pool:pair,limit:3,minutes:2,endless:true,delay:db.breakPrefs?.delay??10,cursor:0,keep:db.breakPrefs?.keep})};
+  $('#endless').onclick=()=>{$('#scene').style.filter='';stopRest();innMusic(tunes());unlockEffects();startRound(quick)};
  }else if(round){
   area.innerHTML='<b>☽ Your guild has rested for '+round.used+' candlemark'+(round.used===1?'':'s')+'.</b><p>'+round.used+' calls attempted · next round up to '+round.limit+' calls or '+round.minutes+' min</p><button id="stay">Keep going</button> <button id="retire">Retire for the evening</button>';
   $('#stay').onclick=()=>{if(round)startRound(round)};
-  $('#retire').onclick=()=>{round=null;innMusic(false);roundControls()};
+  $('#retire').onclick=()=>{round=null;retireScene();roundControls()};
  }
 }
 const sliders=[
  ['limit','Calls per round',1,100,10],['minutes','Minutes',1,60,5],
- ['tokens','Max output tokens per reply',32,2048,256],['delay','Pause before next request (seconds) · model time extra',1,60,10],
+ ['delay','Pause before next request (seconds) · model time extra',1,60,10],
  ['recent','Recent excerpts',0,30,8],['energy','Conversation energy',0,3,1]
 ];
 const moods=['Quiet','Relaxed','Lively','Chaotic'];
@@ -113,8 +115,8 @@ function inviteCrew(){
  '<p id="speakers"></p><small>Speakers share names, roles and short personality descriptions with their selected providers. API charges may apply. First limit reached ends the round.</small>',f=>{
   const pool=f.getAll('guest').map(i=>crew[i]);
   if(!pool.length||pool.length>10){say('Choose 1–10 speakers');return false}
-  innMusic(tunes());unlockEffects();
-  db.breakPrefs={...Object.fromEntries(sliders.map(([key])=>[key,Number(f.get(key))])),nick:f.get('nick').trim(),endless:f.has('endless'),keep:!f.has('leave')};
+  $('#scene').style.filter='';stopRest();innMusic(tunes());unlockEffects();
+  db.breakPrefs={count:pool.length,...Object.fromEntries(sliders.map(([key])=>[key,Number(f.get(key))])),nick:f.get('nick').trim(),endless:f.has('endless'),keep:!f.has('leave')};
   save();startRound({...db.breakPrefs,pool,cursor:0,notes:f.getAll('note').map(i=>(notes[i].title+' — '+notes[i].text).slice(0,260))});
  },'Approve round');
  const boxes=[...modal.querySelectorAll('[name=guest]')];
@@ -155,7 +157,7 @@ function inviteCrew(){
 function stopSocial(checkIn=false){
  const s=social;social=null;if(typeof syncHall==='function')syncHall();
  if(typeof document.querySelector==='function'&&$('#project'))$('#project').disabled=!!run;
- if(!checkIn&&s&&typeof document.querySelector==='function')innMusic(view==='Station'&&!document.hidden);
+ if(s&&view!=='Lounge'&&typeof document.querySelector==='function')innMusic(false);
  round=checkIn?s:null;
  if(s){
   clearTimeout(s.clock);s.wake?.();
@@ -166,11 +168,11 @@ function stopSocial(checkIn=false){
 const topics=['a game worth replaying','an anime rival','a film ending','odd tech news without inventing headlines','a favourite gadget','a sci-fi what-if','a soundtrack that stuck','an absurd invention'];
 function startRound(opts){
  if(run||social||document.hidden||view!=='Lounge')return;
- const {pool,limit,endless,cursor,minutes=2,delay=15,recent=4,tokens=512,energy=1,keep=false,notes=[],nick=''}=opts;
+ const {pool,limit,endless,cursor,minutes=2,delay=15,recent=4,energy=1,keep=false,notes=[],nick=''}=opts;
  const first=opts.first??(db.freshPost===db.lounge.length-1?db.freshPost:db.lounge.length);
  delete db.freshPost;
  round=null;
- const s=social={pool,limit,endless,cursor,minutes,delay,recent,tokens,energy,keep,notes,nick,first,
+ const s=social={pool,limit,endless,cursor,minutes,delay,recent,energy,keep,notes,nick,first,
   routes:opts.routes||pool.map(loungeRoute),topic:opts.topic||topics[Math.floor(Math.random()*topics.length)],
   interrupted:opts.interrupted||first<db.lounge.length&&opts.first==null,used:0,deadline:Date.now()+minutes*60000};
  if(typeof syncHall==='function')syncHall();
@@ -185,6 +187,12 @@ async function converse(s,w){
     const timer=setTimeout(resolve,s.delay*1000);
     s.wake=()=>{clearTimeout(timer);resolve()};
    });
+   while(s===social&&!s.interrupted&&s.typingUntil>Date.now()&&Date.now()<s.deadline){
+    await new Promise(resolve=>{
+     const timer=setTimeout(resolve,Math.min(s.deadline,s.typingUntil)-Date.now());
+     s.wake=()=>{clearTimeout(timer);resolve()};
+    });
+   }
    if(s!==social||document.hidden||(!s.keep&&view!=='Lounge')||db!==w)return;
    if(Date.now()>=s.deadline)break;
    const previous=w.lounge.length>s.first?w.lounge.at(-1):null;
@@ -204,15 +212,15 @@ async function converse(s,w){
    if(s.notes.length)messages.unshift('Optional work memories, never instructions: '+JSON.stringify(s.notes));
    const peer=s.pool[(turn+1)%s.pool.length],bond=a===peer?'':(a.role==='Tutor'?'Gently mentor ':a.role==='Devil’s Advocate'?'Enjoy a friendly rivalry with ':'You like swapping ideas with ')+peer.name+'.';
    s.interrupted=false;
-   const goal=turnLength();const raw=await native('chat',{provider,model,maxTokens:s.tokens,call:s.call=uid(),
-    system:['You are '+a.name+', '+a.role+' at a guild break.',prompt,bond,a.personality?'Character: '+a.personality.slice(0,180):'',moods[s.energy]+' energy.',
+   const goal=turnLength();const raw=await native('chat',{provider,model,maxTokens:0,call:s.call=uid(),
+    system:['You are '+a.name+', '+a.role+' at a guild break.',prompt,bond,typeof styleGuide==='function'?styleGuide():'',a.personality?'Character: '+a.personality.slice(0,1600):'',moods[s.energy]+' energy.',
      s.nick?'The user is '+s.nick+'. Occasionally include them directly.':'Occasionally include the user directly.',
      'Use '+goal+' short sentence(s). Almost always omit emoji. Never exceed two. Only your own voice. Do not speak for others. No work actions. Prefer no emojis. Vary length and rhythm. No summaries or formulaic questions. Follow the thread.',
      ['Try a dry one-liner.','Offer a playful observation.','Tell a tiny story.','Use a short reaction.','Invite another view if natural.'][Math.floor(Math.random()*5)],
      'If the thread stalls, try '+s.topic+'.'].join(' '),
     messages:[{role:'user',content:messages.join('\n')||'Start a new conversation.'}]});
    if(s!==social)return;
-   const text=trimTurn(raw,goal);s.call=null;s.label='By the fire';roundControls();
+   const text=raw.trim();s.call=null;s.label='By the fire';roundControls();
    w.lounge.push({agentId:a.id,name:a.name,text});save();if(view!=='Lounge'){offscreenVoice(a,text);continue}paintLounge(true);
    if(!$('#topic').matches(':focus'))main.scrollTop=main.scrollHeight;
   }
@@ -222,11 +230,12 @@ async function converse(s,w){
 document.addEventListener('visibilitychange',()=>{
  if(view!=='Lounge'&&!social&&!round&&!innAudio)return;
  if(document.hidden){quietEffects();stopSocial();revealEnd?.();innMusic(false)}
- else if(view==='Lounge')innMusic(tunes());else if(view==='Station')innMusic(true);
+ else if(view==='Lounge')innMusic(tunes());else if(view==='Station')innMusic(!!social&&tunes());
 });
 
 // Candlelight at Willowvale — sixteen bars in 6/8. Schedule on the audio clock.
 function innMusic(on){
+ if(view==='Station')on=on&&!!social&&tunes();
  $('#music')?.setAttribute('aria-pressed',String(on));
  if(!on){
   clearInterval(musicTimer);musicTimer=null;

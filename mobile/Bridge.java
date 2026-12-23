@@ -116,14 +116,14 @@ final class Bridge {
       return;
     }
     if(op.equals("artModels")){
-      if(!("OpenAI".equals(p)||"Gemini".equals(p))||!prefs.contains(p)){reply(id,"[]","");return;}
+      if(!"OpenAI".equals(p)||!prefs.contains(p)){reply(id,"[]","");return;}
       catalog.execute(()->{try{reply(id,Workshop.artModels(p,key(p,null)),"");}
         catch(Exception ex){reply(id,"","Model catalogue unavailable.");}});return;
     }
     if(op.equals("generate")){
-      if(!("OpenAI".equals(p)||"Gemini".equals(p))||!prefs.contains(p)){reply(id,"","Choose a supported image provider with a saved key.");return;}
+      if(!"OpenAI".equals(p)||!prefs.contains(p)){reply(id,"","Choose a supported image provider with a saved key.");return;}
       network.execute(()->{try{reply(id,Workshop.generate(q,key(p,null)),"");}
-        catch(Exception e){reply(id,"","Image unavailable. Check model access, quota and connection.");}});return;
+        catch(Exception e){reply(id,"","Image unavailable. Check OpenAI API billing, model access, quota and connection.");}});return;
     }
     if(op.equals("page")){
       io.execute(()->{try{reply(id,Workshop.preview(q),"");}catch(Exception e){reply(id,"","PDF preview unavailable.");}});return;
@@ -170,7 +170,6 @@ final class Bridge {
         case "Anthropic": address=price?"https://platform.claude.com/docs/en/about-claude/pricing":"https://platform.claude.com/settings/keys";break;
         case "Grok": address=price?"https://docs.grok.com/developers/pricing":"https://console.x.ai/";break;
         case "Ollama Cloud": address=price?"https://ollama.com/pricing":"https://ollama.com/settings/keys";break;
-        case "Groq": address=price?"https://groq.com/pricing":"https://console.groq.com/keys";break;
         case "OpenRouter": address=price?"https://openrouter.ai/models":"https://openrouter.ai/settings/keys";break;
         default: return;
       }

@@ -123,14 +123,13 @@ final class Workshop {
     }finally{b.recycle();}
   }
   static boolean supportedArt(String p,String m){
-    return "OpenAI".equals(p)?m.matches("gpt-image-(1[.]5|2|2[.]5-(sunburst|flare))"):
-      "Gemini".equals(p)&&m.matches("gemini-(2[.]5-flash-image|3(-pro|[.]1-flash)-image(-preview)?)");
+    return "OpenAI".equals(p)&&"gpt-image-2.6-sunburst".equals(m);
   }
   static String artModels(String p,String key)throws Exception{
     HttpsURLConnection c=Provider.open(p,key,true);
     try{
       JSONObject catalogue=new JSONObject(Provider.read(c.getInputStream(),4000000));
-      JSONArray all=catalogue.getJSONArray(p.equals("Gemini")?"models":"data"),out=new JSONArray();
+      JSONArray all=catalogue.getJSONArray("data"),out=new JSONArray();
       for(int i=0;i<all.length();i++){
         JSONObject row=all.getJSONObject(i);
         String model=row.optString("id",row.optString("name")).replaceFirst("^models/","");
@@ -140,30 +139,23 @@ final class Workshop {
     }finally{c.disconnect();}
   }
   static String generate(JSONObject q,String key)throws Exception{
-    boolean gem=q.getString("provider").equals("Gemini");
+    
     String size=q.getString("size"),prompt=q.getString("prompt");
     String model=q.getString("model");
     if(!supportedArt(q.getString("provider"),model)||prompt.trim().isEmpty()||prompt.length()>4000)throw new IOException();
-    if(!size.equals("1024x1024")&&(gem||!size.matches("1536x1024|1024x1536")))throw new IOException();
+    if(!size.equals("1024x1024")&&(!size.matches("1536x1024|1024x1536")))throw new IOException();
     JSONObject body=new JSONObject();
-    if(gem)body.put("contents",new JSONArray().put(new JSONObject().put("parts",new JSONArray().put(new JSONObject().put("text",prompt)))))
-      .put("generationConfig",new JSONObject().put("responseModalities",new JSONArray().put("IMAGE")).put("imageConfig",new JSONObject().put("aspectRatio","1:1")));
-    else body.put("model",model).put("prompt",prompt).put("size",size).put("quality","medium").put("output_format","png");
-    HttpsURLConnection c=(HttpsURLConnection)new URL(gem?"https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent":"https://api.openai.com/v1/images/generations").openConnection();
+    body.put("model",model).put("prompt",prompt).put("size",size).put("quality","medium").put("output_format","png");
+    HttpsURLConnection c=(HttpsURLConnection)new URL("https://api.openai.com/v1/images/generations").openConnection();
     try{
       c.setInstanceFollowRedirects(false);c.setConnectTimeout(12000);c.setReadTimeout(150000);
       c.setRequestMethod("POST");c.setDoOutput(true);c.setRequestProperty("Content-Type","application/json");
-      c.setRequestProperty(gem?"x-goog-api-key":"Authorization",gem?key:"Bearer "+key);
+      c.setRequestProperty("Authorization","Bearer "+key);
       try(OutputStream o=c.getOutputStream()){o.write(Bridge.rawBytes(body.toString()));}
       if(c.getResponseCode()!=200)throw new IOException();
       JSONObject response=new JSONObject(Provider.read(c.getInputStream(),12000000));
-      if(!gem)return response.getJSONArray("data").getJSONObject(0).getString("b64_json");
-      JSONArray parts=response.getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts");
-      for(int i=0;i<parts.length();i++){
-        JSONObject image=parts.getJSONObject(i).optJSONObject("inlineData");
-        if(image!=null)return image.getString("data");
-      }
-      throw new IOException();
+      return response.getJSONArray("data").getJSONObject(0).getString("b64_json");
+
     }finally{c.disconnect();}
   }
 }

@@ -51,8 +51,9 @@ final class RouterLogin implements Runnable {
           int ch=in.read();if(ch<0)break;
           matched=ch==end.charAt(matched)?matched+1:(ch==13?1:0);
         }
-        socket.getOutputStream().write(Bridge.rawBytes("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n\r\n<!doctype html><meta name=viewport content='width=device-width'><title>GuildSwarmAI</title><h2>Check your connection</h2><p><a href='intent://return/openrouter#Intent;scheme=guildswarmai;package=io.github.victorgeiger.guildswarmai;end'>Return to GuildSwarmAI</a></p><p>If your browser blocks opening apps, switch back manually.</p><script>location.replace(document.links[0].href)</script>"));
-        if(code==null||code.isEmpty())throw new IOException();
+        try{socket.getOutputStream().write(Bridge.rawBytes("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n\r\n<!doctype html><meta name=viewport content='width=device-width'><title>GuildSwarmAI</title><h2>Returning to GuildSwarmAI</h2><p><a href='intent://return/openrouter#Intent;scheme=guildswarmai;package=io.github.victorgeiger.guildswarmai;end'>Return to GuildSwarmAI</a></p><p>If your browser blocks opening apps, switch back manually.</p><script>location.replace(document.links[0].href)</script>"));
+        }catch(IOException browserClosed){/* The browser can switch apps before reading the response. */}
+        if(code==null||code.isEmpty())continue;
         return code;
       }catch(SocketTimeoutException | SocketException ignored){if(cancelled)throw new IOException();}
     }
@@ -61,12 +62,13 @@ final class RouterLogin implements Runnable {
   String exchange(String code,String verifier)throws Exception{
     HttpsURLConnection c=(HttpsURLConnection)new URL("https://openrouter.ai/api/v1/auth/keys").openConnection();
     try{
-      c.setInstanceFollowRedirects(false);c.setConnectTimeout(8000);c.setReadTimeout(15000);
+      c.setInstanceFollowRedirects(false);c.setConnectTimeout(15000);c.setReadTimeout(30000);
       c.setRequestMethod("POST");c.setDoOutput(true);c.setRequestProperty("Content-Type","application/json");
       byte[] payload=Bridge.rawBytes(new JSONObject().put("code",code).put("code_verifier",verifier).put("code_challenge_method","S256").toString());
       c.setFixedLengthStreamingMode(payload.length);
       try(OutputStream stream=c.getOutputStream()){stream.write(payload);}
-      if(c.getResponseCode()!=200)throw new IOException();
+      int status=c.getResponseCode();
+      if(status<200||status>=300)throw new IOException("HTTP "+status);
       String key=new JSONObject(Provider.read(c.getInputStream(),65536)).getString("key");
       if(!key.startsWith("sk-or-"))throw new IOException();
       return key;

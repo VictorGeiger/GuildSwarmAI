@@ -2,6 +2,7 @@
 set -eu
 mkdir -p tmp
 node inn-test.cjs
+node adventure-test.cjs
 node throw-test.cjs
 node workshop-test.cjs
 export TMPDIR="${TMPDIR:-$PWD/tmp}"

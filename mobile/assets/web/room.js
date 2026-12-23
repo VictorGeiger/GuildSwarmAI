@@ -12,7 +12,7 @@ const styles=[
 const $=q=>document.querySelector(q), viewport=$('main'),canvas=$('canvas'),ctx=canvas.getContext('2d',{alpha:false}),select=$('select');
 const bg=document.createElement('canvas'),reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let c=ctx, W,H,scale,dpr,zoom=1,dx=0,dy=0,kind,sky,dawn,hill,ink,gold,oak,glow;
-let frame,active=true,last=0,time=0,dirty=true,cast=[],seen=[],held=null,sound=false,audio;
+let frame,active=true,last=0,time=0,dirty=true,cast=[],seen=[],held=null,sound=true,audio;
 const TAU=Math.PI*2,clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const jobs=new Map(), images={};
 for(const name of ['realms','peoples','atlas','night']){
@@ -145,7 +145,11 @@ window.setCrew=list=>{
  const old=new Map(cast.map(a=>[a.id,a]));
  cast=list.map(({id,name,avatar,voice,look,away},i)=>{
   const a=old.get(id)||{id,...home(i),wait:2+i*2,place:0};
-  if(a.away&&!away&&!reduced.matches){a.goal=home(i);a.x=0;a.y=wide?-282:-200;a.flight=null}
+  if(a.away&&!away){
+   a.flight=a.visit=a.goal=null;a.wait=1+Math.random()*2;
+   a.entry=reduced.matches?null:{elapsed:0,y:wide?-282:-200};
+   Object.assign(a,a.entry?{x:0,y:a.entry.y}:home(i));
+  }
   a.away=away;a.look=look;a.index=i;a.name=name;a.voice=voice;a.skin=/^[0-8]$/.test(avatar)?Number(avatar):heroIds.includes(id)?heroIds.indexOf(id):i%4;
   if(!a.button){
    const b=document.createElement('button');b.type='button';b.onclick=()=>parent.openAgentMenu?.(a.id);a.button=b;
@@ -169,7 +173,7 @@ window.signal=(event,{agentId:id,runId,reason})=>{
  wake();
 };
 styles.forEach(([title,id])=>select.add(new Option(title,id)));
-try{const id=localStorage.getItem('guildswarmai.hall');if(styles.some(s=>s[1]===id))select.value=id;sound=localStorage.getItem('guildswarmai.fx')!=='no'}catch{}
+try{const id=localStorage.getItem('guildswarmai.hall');if(styles.some(s=>s[1]===id))select.value=id}catch{}
 function theme(){
  const [title,id,...colors]=styles[select.selectedIndex];kind=id;loadLayout();parent.dress?.(id);
  [sky,dawn,hill,ink,gold,oak,glow]=colors.map(v=>'#'+v);
@@ -189,8 +193,8 @@ function tone(n,fall=false){
  }catch{}
 }
 function unlock(){try{audio??=new AudioContext();audio.resume().catch(()=>{})}catch{}}
-$('#sound').setAttribute('aria-pressed',sound);
-$('#sound').onclick=()=>{sound=!sound;$('#sound').setAttribute('aria-pressed',sound);unlock();tone(440);try{localStorage.setItem('guildswarmai.fx',sound?'yes':'no')}catch{}};
+
+
 function line(points,color,width=1,fill){
  c.beginPath();c.moveTo(points[0],points[1]);
  for(let i=2;i<points.length;i+=2)c.lineTo(points[i],points[i+1]);
@@ -318,7 +322,15 @@ function loop(now){
  const z=scale*zoom,t=reduced.matches?0:time;
  c.setTransform(z*dpr,0,0,z*dpr,(W/2+dx)*dpr,(H/2+dy)*dpr);c.translate(0,52);
  for(const a of cast){
-  if(a===held)continue;
+  if(a.away)continue;
+  if(a===held){a.entry=null;continue}
+  // Door is outside the walkable polygon. Complete arrival before collision checks.
+  if(a.entry){
+   const t=reduced.matches?1:Math.min(1,(a.entry.elapsed+=dt)/1.65),h=home(a.index);
+   a.x=h.x*t;a.y=a.entry.y+(h.y-a.entry.y)*t;
+   if(t===1){a.entry=null;if(jobs.has(a.id))a.goal=workstation(a)}
+   continue;
+  }
   if(a.flight){
    const f=a.flight;
    for(let j=0;j<6;j++){
@@ -448,4 +460,7 @@ new ResizeObserver(()=>{
 window.setCrew(heroIds.map((id,i)=>({id,name:['Nova','Scout','Quill','Forge'][i]})));theme();
 
 document.addEventListener('pointerdown',()=>parent.resumeGuildMusic?.(),true);
-$('#sound').setAttribute('aria-label','Interface tap sounds');document.addEventListener('click',e=>parent.interfaceTap?.(e),true);
+
+
+$('#createArt').onclick=()=>parent.imageForm?.();
+document.addEventListener('click',e=>parent.interfaceTap?.(e),true);

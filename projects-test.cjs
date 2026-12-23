@@ -45,7 +45,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  await click('#talk');await p.locator('[name=limit]').evaluate(el=>{el.value='1';el.dispatchEvent(new Event('input',{bubbles:true}))});await p.check('[name=endless]');
  await click('#shuffle');await submit();await p.waitForSelector('#stay');
  assert.equal(await p.evaluate(()=>chats.length),6);
- await click('#retire');await click('#music');assert.equal(await p.getAttribute('#music','aria-pressed'),'true');
+ await click('#retire');assert.equal(await p.evaluate(()=>tunes()),true);await click('#music');assert.equal(await p.getAttribute('#music','aria-pressed'),'false');
  await tab('Chat');assert.equal(await p.evaluate(()=>innAudio===null),true);
  await click('#new');await p.selectOption('#who','agent');await click('#photo');
  await p.waitForSelector('#photo img');await p.fill('#prompt','Image test');await click('#send');

@@ -134,7 +134,7 @@ function member(a){
    const selected=resolveAgent(values);
    values.effort=selected.effort;
    values.effortModel=selected.effort?selected.model:'';
-   if(values.reuse){delete values.reuse;db.templates.push({...values})}
+   values.identity=a.identity||a.id||"";if(values.reuse){delete values.reuse;db.templates.push({...values})}
    values.identity=a.identity||a.id||"";Object.assign(a,values);if(a.id)Object.assign(agent(a.id),values);if(!a.id){a.id=uid();db.crew.push(a)}
   });
  previewAvatar(a);
@@ -142,6 +142,7 @@ function member(a){
   const v=e.target.value;
   if(!v&&!a.id)return member({name:'',role:'',prompt:''});
   const x=v.startsWith('r')?starters()[Number(v.slice(1))]:db.templates[v];if(!x)return;
+  if(guestById(x))playCue(guestById(x).cue);
   member({...x,id:a.id});
  };
  const selector=$('#agentProvider'),route=$('#agentRoute'),effort=$('#agentEffort'),choice=effort.querySelector('select');

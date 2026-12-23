@@ -1,6 +1,6 @@
 # GuildSwarmAI
 
-**[0.11.0 · The Connected Guild](docs/Android-0.11.0.md)** — reviewed source excerpts, shared project layouts, Tavern ordering and reply styles.
+**[0.11.1 · The First Adventure](docs/Android-0.11.1.md)** — Internal Android build with guided OpenRouter setup, five Legendary Guests and improved Tavern breaks.
 
 **[0.10.1 · Guild portraits](docs/Android-0.10.1.md)** — 54 new designs and saved per-agent artwork choices.
 
@@ -8,11 +8,11 @@
 
 A personal AI crew for Android. Pick an agent to work with, or build a workflow, compare independent recommendations or audit an answer. See who is working in the Guild Hall and keep your notes and tasks on your own phone.
 
-**0.11.0 • Android 9 and later • Cloud providers or your own Ollama PC**
+**0.11.1 • Android 9 and later • Cloud providers or your own Ollama PC**
 
 ## Using the app
 
-1. Open Settings → AI Connections. Set up Gemini, OpenAI, Anthropic, Groq, Grok, Ollama Cloud or OpenRouter, or enter your private Ollama address. Browse models and test your choice. A model listing does not guarantee access.
+1. Open Settings → AI Connections. Set up Gemini, OpenAI, Anthropic, Grok, Ollama Cloud or OpenRouter, or enter your private Ollama address. Browse models and test your choice. A model listing does not guarantee access.
 2. In Crew, edit a profile to choose a model even when the provider follows Settings. Choose Use defaults to clear the override.
 3. In Crew → Workflows, save a named workflow with up to 24 stages. Choose Team to pass work along in sequence. Council asks each distinct member for a separate opinion and gives the final member the comparison. Use at least three distinct members for Council. Audit asks Forge to check the previous answer or an example you paste.
 4. Review the recipients and planned calls before sending. Manual approves the plan once. Supervised pauses for approval between stages. Economy requests up to 512 output tokens per reply instead of 2,048. Actual charges depend on your provider. A failed request may already have incurred charges.
@@ -38,7 +38,7 @@ See [the device checklist](docs/Android-0.10.0.md) for migration, authentication
 
 ## What changed in 0.8.0
 
-[The Connected Guild · setup and device checklist](docs/Android-0.8.0.md) covers private PC connections, OpenRouter browser approval, Groq, Lounge overrides, starter profiles, friendship, furniture and the new fireside scene. [Research notes](docs/Research-0.8.0.md) record the integration decisions.
+[The Connected Guild · setup and device checklist](docs/Android-0.8.0.md) covers private PC connections, OpenRouter browser approval, Lounge overrides, starter profiles, friendship, furniture and the new fireside scene. [Research notes](docs/Research-0.8.0.md) record the integration decisions.
 
 ## What changed in 0.7.0
 

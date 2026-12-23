@@ -69,7 +69,7 @@ const blueprints=[
 ];
 const identityOf=a=>a.identity||a.id;
 function starters(){
- return [...recruits.map((a,i)=>({...a,identity:a.name.toLowerCase(),avatar:String(i+4)})),...roster.map(({id,...a},i)=>({...a,identity:id,personality:traits[i],avatar:String(i)}))];
+ return [...recruits.map((a,i)=>({...a,identity:a.name.toLowerCase(),avatar:String(i+4)})),...roster.map(({id,...a},i)=>({...a,identity:id,personality:traits[i],avatar:String(i)})),...legendary];
 }
 function auditor(){return db.crew.find(a=>identityOf(a)==='forge')||db.crew[0]}
 function replaceMember(a){

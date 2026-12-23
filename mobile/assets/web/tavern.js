@@ -40,6 +40,7 @@ function skin(a){
 }
 function portrait(c,a,x,y,size,step=0){drawCompanion(c,hallStyle(),skin(a),x,y,size,step,a?.artLook)}
 function iconFor(a){
+ const portraitGuest=guestImage(a);if(portraitGuest)return portraitGuest;
  const el=document.createElement('canvas');el.width=el.height=32;el.className='face';
  portrait(el.getContext('2d'),a,-3,0,38);return el;
 }
@@ -169,7 +170,7 @@ function voiceIndex(a){
 
 function resetThemeAudio(){
  quietEffects();
- if(view==='Station'&&!social?.keep){innMusic(false);innMusic(true);return}
+ if(view==='Station'&&!social?.keep){innMusic(false);return}
  if(view==='Lounge'||social?.keep){
   unlockEffects();innMusic(false);innMusic(tunes())
  }

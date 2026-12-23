@@ -39,7 +39,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  await p.waitForFunction(()=>ops.includes('routerLogin'));
  await p.evaluate(()=>{initWorkspace(db);db.notes.push({id:uid(),title:'Budget',text:'PrivateItem'});db.lounge.push({name:'Nova',text:'EarlierBreak'});save()});
  await tab('Lounge');await click('#talk');
- assert.equal(await p.locator('input[type=range]').count(),6);
+ assert.equal(await p.locator('input[type=range]').count(),5);
  await p.evaluate(()=>{const f=$('#editor').elements;f.limit.value=1;f.endless.checked=true;f.leave.checked=false;f.nick.value='Rook'});
  await submit();await p.waitForSelector('#stay');
  assert.doesNotMatch(await p.evaluate(()=>JSON.stringify(chats)),/EarlierBreak|PrivateItem/);

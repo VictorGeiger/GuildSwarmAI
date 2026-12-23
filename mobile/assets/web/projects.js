@@ -82,7 +82,7 @@ function previewAvatar(a){
  function draw(){
   const el=document.createElement('canvas');el.width=el.height=160;el.style.width='112px';
   paintHero(el.getContext('2d'),hallStyle(),current(),0,0,160,0,look.value);
-  preview.replaceChildren(el)
+  preview.replaceChildren(guestImage(a,112)||el)
  }
  function refresh(value){
   const choices=[['a','Variant A'],['b','Variant B']];

@@ -17,5 +17,5 @@ select,select option{background-color:var(--card);color:inherit;border-color:var
  select option{white-space:normal;overflow-wrap:anywhere;padding:10px}
  select option:checked,select option:hover{color:var(--mint);background:color-mix(in srgb,var(--mint) 12%,var(--card))}
 }
-#content:has(#topic:focus) .innActions{position:sticky;bottom:0;background:var(--card)}
-#content:has(#topic:focus) #topic{height:60px;min-height:40px}
+#content:has(#tavern[data-keyboard]) .innActions{position:sticky;bottom:0;background:var(--card)}
+#content:has(#tavern[data-keyboard]) #topic{height:60px;min-height:40px}

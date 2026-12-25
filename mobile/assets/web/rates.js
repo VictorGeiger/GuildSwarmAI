@@ -32,7 +32,7 @@ function priceInfo(provider,id,short=false){
  const tier=total?['$ Low','$$ Medium','$$$ High'][rank]:'Free text';
  const estimate=' · ≈ $'+Number((total/20).toPrecision(4))+' / 100 requests';
  return short?tier+estimate:tier+' within '+provider+estimate+(original===id?'':' · based on '+id)+(rate[2]?' · Free tier offered':'')+
-  ' · $'+Number(rate[0].toPrecision(6))+' in / $'+Number(rate[1].toPrecision(6))+' out per million tokens · '+(routerDate&&provider==='OpenRouter'?routerDate:priceDate);
+  ' · $'+Number(rate[0].toPrecision(6))+' in / $'+Number(rate[1].toPrecision(6))+' out per million tokens · '+(routerDate&&provider==='OpenRouter'?routerDate:provider==='OpenAI'?'OpenAI · 2026-12-25':priceDate);
 }
 function priceControls(){
  const p=db.provider,input=$('#model');

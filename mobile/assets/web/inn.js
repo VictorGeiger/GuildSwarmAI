@@ -31,9 +31,26 @@ function breakRoom(){
   main.scrollTop=main.scrollHeight;
  };
  const topic=$('#topic'),sceneBox=$('#tavern');
- let reopen=false;
- topic.addEventListener('focus',()=>{reopen=sceneBox.open;sceneBox.open=false;topic.scrollIntoView({block:'nearest'})});
- topic.addEventListener('blur',()=>{if(reopen)sceneBox.open=true;reopen=false});
+ // A focus change alone may be a tap on Send, not an IME transition.
+ const viewport=window.visualViewport||window;
+ const height=()=>window.visualViewport?.height||innerHeight;
+ let baseline=height(),reopen=false,gap=0;
+ function keyboard(){
+  const h=height();
+  if(!reopen&&!topic.matches(':focus')){baseline=h;return}
+  if(!reopen&&baseline-h>90){
+   gap=main.scrollHeight-main.scrollTop-main.clientHeight;
+   reopen=true;sceneBox.dataset.keyboard=sceneBox.open?'open':'closed';
+   sceneBox.open=false;
+   requestAnimationFrame(()=>{if(topic.isConnected)main.scrollTop=main.scrollHeight})
+  }else if(reopen&&h>=baseline-60){
+   reopen=false;sceneBox.open=sceneBox.dataset.keyboard==='open';delete sceneBox.dataset.keyboard;
+   requestAnimationFrame(()=>{if(topic.isConnected)main.scrollTop=main.scrollHeight-main.clientHeight-gap})
+  }
+ }
+ viewport.addEventListener('resize',keyboard);
+ const cleanup=stopScene;
+ stopScene=()=>{viewport.removeEventListener('resize',keyboard);cleanup?.()};
  topic.onkeydown=e=>{
   if(e.key!=='Enter'||e.shiftKey||e.isComposing||e.keyCode===229)return;
   e.preventDefault();
@@ -236,7 +253,7 @@ function startRound(opts){
  delete db.freshPost;
  round=null;
  const s=social={pool,limit,endless,cursor,minutes,delay,recent,energy,keep,notes,nick,first,
-  retry:opts.retry,skip:opts.skip,routes:opts.routes||pool.map(a=>({...loungeRoute(a)})),topic:opts.topic||topics[Math.floor(Math.random()*topics.length)],
+  lastTopics:opts.lastTopics||[],retry:opts.retry,skip:opts.skip,routes:opts.routes||pool.map(a=>({...loungeRoute(a)})),topic:opts.topic||topics[Math.floor(Math.random()*topics.length)],
   interrupted:opts.interrupted||first<db.lounge.length&&opts.first==null,used:0,deadline:Date.now()+minutes*60000};
  if(typeof syncHall==='function')syncHall();
  s.clock=setTimeout(()=>{
@@ -409,8 +426,13 @@ function innMusic(on){
 
 function stripLabel(raw,name){
  const s=raw.trim(),i=s.indexOf(':');
- if(i<1||s.slice(0,i).replace(/[*_`]/g,'').trim().toLowerCase()!==name.trim().toLowerCase())return s;
- return s.slice(i+1).replace(/^[*_`]+/,'').trim()
+ if(i<1)return s;
+ const prefix=s.slice(0,i).trim(),marks=prefix.match(/^[*_`]+/)?.[0]||'';
+ const bare=prefix.slice(marks.length);
+ const closed=marks&&bare.endsWith(marks);
+ if((closed?bare.slice(0,-marks.length):bare).trim().toLowerCase()!==name.trim().toLowerCase())return s;
+ const rest=s.slice(i+1);
+ return (marks&&!closed&&rest.startsWith(marks)?rest.slice(marks.length):rest).trim()
 }
 function turnLength(n=Math.random()){return n<.2?1:n<.75?2:n<.95?3:4}
 function trimTurn(text,n){

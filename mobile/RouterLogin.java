@@ -17,9 +17,14 @@ final class RouterLogin implements Runnable {
   final String request;
   volatile ServerSocket server;
   volatile boolean cancelled;
+  volatile HttpsURLConnection exchangeConnection;
+  int exchangeStatus;
+  boolean missingCode;
   RouterLogin(Bridge b,String id){host=b;request=id;}
   void cancel(){
     cancelled=true;
+    HttpsURLConnection pending=exchangeConnection;
+    if(pending!=null)new Thread(pending::disconnect).start();
     try{if(server!=null)server.close();}catch(IOException ignored){}
   }
   static String encode(byte[] data){
@@ -44,6 +49,9 @@ final class RouterLogin implements Runnable {
         Uri query=Uri.parse("http://localhost"+parts[1]);
         if(!state.equals(query.getQueryParameter("state")))continue;
         String code=query.getQueryParameter("code");
+        // Once validated, the callback belongs to this attempt. A browser
+        // disconnect while draining headers must never discard its code.
+        try{
         // The request line consumed the first carriage return.
         int matched=1;
         String end="\r\n\r\n";
@@ -51,9 +59,10 @@ final class RouterLogin implements Runnable {
           int ch=in.read();if(ch<0)break;
           matched=ch==end.charAt(matched)?matched+1:(ch==13?1:0);
         }
-        try{socket.getOutputStream().write(Bridge.rawBytes("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n\r\n<!doctype html><meta name=viewport content='width=device-width'><title>GuildSwarmAI</title><h2>Returning to GuildSwarmAI</h2><p><a href='intent://return/openrouter#Intent;scheme=guildswarmai;package=io.github.victorgeiger.guildswarmai;end'>Return to GuildSwarmAI</a></p><p>If your browser blocks opening apps, switch back manually.</p><script>location.replace(document.links[0].href)</script>"));
+        socket.getOutputStream().write(Bridge.rawBytes("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n\r\n<!doctype html><meta name=viewport content='width=device-width'><title>GuildSwarmAI</title><h2>Returning to GuildSwarmAI</h2><p><a href='intent://return/openrouter#Intent;scheme=guildswarmai;package=io.github.victorgeiger.guildswarmai;end'>Return to GuildSwarmAI</a></p><p>If your browser blocks opening apps, switch back manually.</p><script>location.replace(document.links[0].href)</script>"));
         }catch(IOException browserClosed){/* The browser can switch apps before reading the response. */}
-        if(code==null||code.isEmpty())continue;
+        if(code==null||code.isEmpty()){missingCode=true;throw new IOException();}
+        if(cancelled)throw new IOException();
         return code;
       }catch(SocketTimeoutException | SocketException ignored){if(cancelled)throw new IOException();}
     }
@@ -62,17 +71,20 @@ final class RouterLogin implements Runnable {
   String exchange(String code,String verifier)throws Exception{
     HttpsURLConnection c=(HttpsURLConnection)new URL("https://openrouter.ai/api/v1/auth/keys").openConnection();
     try{
+      exchangeConnection=c;
+      if(cancelled)throw new IOException();
+      c.setUseCaches(false);
       c.setInstanceFollowRedirects(false);c.setConnectTimeout(15000);c.setReadTimeout(30000);
       c.setRequestMethod("POST");c.setDoOutput(true);c.setRequestProperty("Content-Type","application/json");
       byte[] payload=Bridge.rawBytes(new JSONObject().put("code",code).put("code_verifier",verifier).put("code_challenge_method","S256").toString());
       c.setFixedLengthStreamingMode(payload.length);
       try(OutputStream stream=c.getOutputStream()){stream.write(payload);}
-      int status=c.getResponseCode();
+      int status=exchangeStatus=c.getResponseCode();
       if(status<200||status>=300)throw new IOException("HTTP "+status);
       String key=new JSONObject(Provider.read(c.getInputStream(),65536)).getString("key");
       if(!key.startsWith("sk-or-"))throw new IOException();
       return key;
-    }finally{c.disconnect();}
+    }finally{exchangeConnection=null;c.disconnect();}
   }
   public void run(){
     String result=null;boolean returned=false;
@@ -95,10 +107,14 @@ final class RouterLogin implements Runnable {
       if(!cancelled)result=exchange(code,verifier);
     }catch(Exception ignored){}
     final String received=result;
-    final boolean exchangeFailed=returned;
+    final String failure=missingCode?"Browser returned without an authorisation code. Start sign-in again.":
+      !returned?"No valid browser return. Retry or use a manual key.":
+      exchangeStatus>0?"OpenRouter key exchange failed (HTTP "+exchangeStatus+"). Start sign-in again or use a manual key.":
+      "Browser returned but OpenRouter could not be reached. Check your connection and retry.";
     host.app.runOnUiThread(()->{
+      if(host.login!=this)return;
       host.login=null;
-      if(cancelled||received==null){host.reply(request,"",cancelled?"Sign-in cancelled" :exchangeFailed?"Browser returned but key exchange failed. Retry or use a manual key.":"No valid browser return. Retry or use a manual key.");return;}
+      if(cancelled||received==null){host.reply(request,"",cancelled?"Sign-in cancelled":failure);return;}
       try{host.reply(request,host.key("OpenRouter",received),"");}
       catch(Exception e){host.reply(request,"","Could not save key.");}
     });

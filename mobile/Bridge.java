@@ -106,7 +106,7 @@ final class Bridge {
     if(op.equals("listen")){voice.start(id,q.optBoolean("system"));return;}
     if(op.equals("pauseSpeech")){voice.pause();reply(id,"","");return;}
     if(op.equals("silence")){voice.cancel();reply(id,"","");return;}
-    if(op.equals("stop")){cancel();reply(id,"","");return;}
+    if(op.equals("stop")){if(!q.has("target")||(active!=null&&active.id.equals(q.optString("target"))))cancel();reply(id,"","");return;}
     if(op.equals("learn")){
       String[] docs={"https://www.lean.org/lexicon-terms/5-whys/","https://www.designcouncil.org.uk/resources/the-double-diamond/","https://agilealliance.org/glossary/given-when-then/","https://www.atlassian.com/team-playbook/plays/daci","https://www.designcouncil.org.uk/resources/the-double-diamond/","https://www.learningscientists.org/retrieval-practice","https://www.lean.org/lexicon-terms/pdca/","https://www.cochrane.org/authors/handbooks-and-manuals/handbook/current/chapter-09","https://www.gov.uk/government/publications/a-guide-to-red-teaming","https://owl.purdue.edu/owl/general_writing/the_writing_process/proofreading/steps_for_revising.html","https://www.fca.org.uk/investsmart/5-smart-investment-checks"};
       int index=q.optInt("index",-1);
@@ -123,6 +123,7 @@ final class Bridge {
     if(op.equals("generate")){
       if(!"OpenAI".equals(p)||!prefs.contains(p)){reply(id,"","Choose a supported image provider with a saved key.");return;}
       network.execute(()->{try{reply(id,Workshop.generate(q,key(p,null)),"");}
+        catch(Provider.Failure e){reply(id,"",e.getMessage());}
         catch(Exception e){reply(id,"","Image unavailable. Check OpenAI API billing, model access, quota and connection.");}});return;
     }
     if(op.equals("page")){
@@ -154,7 +155,11 @@ final class Bridge {
       return;
     }
     boolean local=p.equals("Ollama");
-    if(op.equals("routerCancel")){if(login!=null)login.cancel();reply(id,"","");return;}
+    if(op.equals("routerCancel")){
+      RouterLogin old=login;login=null;
+      if(old!=null){old.cancel();reply(old.request,"","Sign-in cancelled");}
+      reply(id,"","");return;
+    }
     if(op.equals("routerLogin")&&p.equals("OpenRouter")){
       if(login!=null){reply(id,"","Sign-in already pending");return;}
       login=new RouterLogin(this,id);
@@ -210,6 +215,7 @@ final class Bridge {
     active=task;
     network.execute(()->{
       try{task.check();task.finish(Provider.chat(p,key(p,null),q,task),"");}
+      catch(SocketTimeoutException e){task.finish("","The model request timed out. Check the connection or choose a faster model.");}
       catch(Exception e){task.finish("",e instanceof Failure?e.getMessage():local?"PC unavailable. Check Tailscale, Serve and Ollama. No cloud fallback.":"Request failed. Check your connection, key and model.");}
     });
   }

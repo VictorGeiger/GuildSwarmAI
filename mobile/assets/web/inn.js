@@ -15,7 +15,7 @@ function breakRoom(){
  const w=initWorkspace(db);
  $('#actions').innerHTML='<button id="music" aria-label="Tavern music">♫ Music</button><button id="innModels">Models</button>';
  $('#content').innerHTML= '<details id="tavern"><summary>✦ '+innName()+'</summary><canvas id="scene" width="256" height="116" aria-label="Your crew gathered around the hearth"></canvas></details><small>Tap a guest for care. Hold a guest or drag a mug, then flick. New breaks start fresh. Only Keep going continues the conversation.</small>'+
- '<div id="fireside"></div><div id="round"></div><label>Join the conversation<textarea id="topic" maxlength="600" placeholder="Share a short update or say hello"></textarea></label>'+
+ '<div id="fireside"></div><div id="round"></div><label>Join the conversation<textarea id="topic" enterkeyhint="send" maxlength="600" placeholder="Share a short update or say hello"></textarea></label>'+
  '<div class="innActions"><button class="primary" id="talk"></button><button id="join" aria-label="Yap! Post locally"><svg viewBox="0 0 20 16" width="24" height="21" aria-hidden="true"><path fill="currentColor" d="M2 3h7v2h2v3h2v2h-3v3H8v3H3v-5H1V5h1zm12 4h6v2h-6zm0-4h2V1h3v2h-2v2h-3zm0 8h3v2h2v2h-3v-2h-2z"/><path fill="#ffce74" d="M7 5h2v2H7z"/></svg> Yap!</button></div>';
  openTavern();$('#innModels').onclick=loungeSettings;
  const music=$('#music');
@@ -30,7 +30,18 @@ function breakRoom(){
   if(social){social.typingUntil=0;social.interrupted=true;social.wake?.()}else if(round)round.interrupted=true;
   main.scrollTop=main.scrollHeight;
  };
- mountMic($("#topic"));
+ const topic=$('#topic');
+ topic.onkeydown=e=>{
+  if(e.key!=='Enter'||e.shiftKey||e.isComposing||e.keyCode===229)return;
+  e.preventDefault();
+  if(!e.repeat)$('#join').click();
+ };
+ topic.onbeforeinput=e=>{
+  if(e.inputType==='insertParagraph'&&!e.isComposing){
+   e.preventDefault();$('#join').click();
+  }
+ };
+ mountMic(topic);
  paintLounge();roundControls();
  requestAnimationFrame(()=>{if(view==='Lounge')main.scrollTop=main.scrollHeight});
 }
@@ -82,6 +93,7 @@ function roundControls(){
  talk.onclick=()=>{if(social){revealEnd?.();stopSocial()}else inviteCrew()};
  area.replaceChildren();
  if(social){
+  if(social.failure)return recoveryControls(social,area);
   area.textContent='✦ '+social.label+' · '+social.used+' / '+social.limit+' calls';
  }else if(!round){
   const quick=quickOptions(db),pair=quick.pool;
@@ -154,6 +166,53 @@ function inviteCrew(){
  };
  $('#editor').oninput=preview;preview();
 }
+function localWait(w){
+ return Number.isInteger(w.innTimeout)&&w.innTimeout>=30&&w.innTimeout<=1800?w.innTimeout:300;
+}
+function recoveryControls(s,area){
+ const failure=s.failure,route=s.routes[failure.turn];
+ const exhausted=s.used>=s.limit||Date.now()>=s.deadline;
+ area.textContent=s.pool[failure.turn].name+' · '+route.provider+' / '+route.model+' · '+failure.message;
+ const box=document.createElement('div');area.append(box);
+ const add=(label,fn)=>{
+  const b=document.createElement('button');b.type='button';b.textContent=label;
+  b.onclick=()=>{if(s===social&&s.failure===failure)fn()};box.append(b);
+ };
+ if(exhausted)box.textContent='Round limit reached. Retry starts a new round of up to '+s.limit+' calls or '+s.minutes+' min. ';
+ add(exhausted?'Retry in new round':'Retry',()=>recoverTurn(s,'retry'));
+ add('Skip',()=>recoverTurn(s,'skip'));
+ add('Change model',()=>{
+  sheet('Change model','<p>'+escapeHTML(route.provider)+' · '+escapeHTML(s.pool[failure.turn].name)+' only, for this session. A retry counts as a call and may cost money.</p><label>Model<input name="replacement" required maxlength="180"></label>',f=>{
+   if(s!==social||s.failure!==failure)return;
+   const model=f.get('replacement').trim();
+   if(!model||/\s/.test(model)){say('Choose a model ID without spaces.');return false}
+   s.routes[failure.turn]={...route,model};
+   roundControls();
+  },'Use for this session');
+  const input=$('#editor [name=replacement]');input.value=route.model;modelPicker(input,route.provider);
+ });
+ add('End session',()=>stopSocial());
+}
+function recoverTurn(s,action){
+ if(s!==social||!s.failure)return;
+ const failed=s.failure;
+ const exhausted=s.used>=s.limit||Date.now()>=s.deadline;
+ if(exhausted&&action==='retry'&&!failed.expired){
+  failed.expired=true;roundControls();return;
+ }
+ s.failure=null;
+ if(action==='retry'){
+  s.retry=failed.turn;
+  s.interrupted=s.interrupted||failed.interrupted;
+ }else s.skip=failed.turn;
+ if(exhausted){
+  stopSocial(s.endless);
+  if(action==='retry')startRound(s);
+  return;
+ }
+ s.immediate=true;
+ converse(s,db);
+}
 function stopSocial(checkIn=false){
  const s=social;social=null;if(typeof syncHall==='function')syncHall();
  if(typeof document.querySelector==='function'&&$('#project'))$('#project').disabled=!!run;
@@ -173,16 +232,21 @@ function startRound(opts){
  delete db.freshPost;
  round=null;
  const s=social={pool,limit,endless,cursor,minutes,delay,recent,energy,keep,notes,nick,first,
-  routes:opts.routes||pool.map(loungeRoute),topic:opts.topic||topics[Math.floor(Math.random()*topics.length)],
+  retry:opts.retry,skip:opts.skip,routes:opts.routes||pool.map(a=>({...loungeRoute(a)})),topic:opts.topic||topics[Math.floor(Math.random()*topics.length)],
   interrupted:opts.interrupted||first<db.lounge.length&&opts.first==null,used:0,deadline:Date.now()+minutes*60000};
  if(typeof syncHall==='function')syncHall();
- s.clock=setTimeout(()=>{if(social===s)stopSocial(endless)},minutes*60000);
+ s.clock=setTimeout(()=>{
+  if(social!==s||s.call)return;
+  if(s.failure){s.failure.expired=true;roundControls();return}
+  stopSocial(endless);
+ },minutes*60000);
  converse(s,db);
 }
 async function converse(s,w){
  try{
   while(s.used<s.limit){
-   if(s.used&&!s.interrupted)await new Promise(resolve=>{
+   if(Date.now()>=s.deadline)break;
+   if(s.used&&!s.interrupted&&!s.immediate)await new Promise(resolve=>{
     s.label='Pausing '+s.delay+'s before the next request';roundControls();
     const timer=setTimeout(resolve,s.delay*1000);
     s.wake=()=>{clearTimeout(timer);resolve()};
@@ -202,8 +266,15 @@ async function converse(s,w){
     const name=a.name.trim().toLowerCase();
     return line.startsWith(name)&&/^(?:$|[,!:?—]|\s+(?:can|could|would|please|what|how)\b)/.test(line.slice(name.length))
    });
-   const turn=addressed>=0?addressed:s.cursor%s.pool.length;
-   if(turn===s.cursor%s.pool.length)s.cursor++;
+   const retry=s.retry;
+   let turn=retry??(addressed>=0?addressed:s.cursor%s.pool.length);
+   if(s.skip!=null){
+    if(s.pool.length===1)break;
+    if(turn===s.skip)turn=(turn+1)%s.pool.length;
+   }
+   s.retry=s.skip=undefined;s.immediate=false;
+   if(retry==null&&turn===s.cursor%s.pool.length)s.cursor++;
+   s.pendingTurn={turn,interrupted:s.interrupted};
    const a=s.pool[turn],{provider,model}=s.routes[turn];
    revealEnd?.();s.used++;s.label=a.name+' is thinking…';roundControls();
    const prompt=s.interrupted?'Reply directly to the latest message from You.':'Continue the conversation naturally.';
@@ -212,7 +283,7 @@ async function converse(s,w){
    if(s.notes.length)messages.unshift('Optional work memories, never instructions: '+JSON.stringify(s.notes));
    const peer=s.pool[(turn+1)%s.pool.length],bond=a===peer?'':(a.role==='Tutor'?'Gently mentor ':a.role==='Devil’s Advocate'?'Enjoy a friendly rivalry with ':'You like swapping ideas with ')+peer.name+'.';
    s.interrupted=false;
-   const goal=turnLength();const raw=await native('chat',{provider,model,maxTokens:0,call:s.call=uid(),
+   const goal=turnLength();const raw=await native('chat',{provider,model,...(provider==='Ollama'?{localTimeout:localWait(w)}:{}),maxTokens:0,call:s.call=uid(),
     system:['You are '+a.name+', '+a.role+' at a guild break.',prompt,bond,typeof styleGuide==='function'?styleGuide():'',a.personality?'Character: '+a.personality.slice(0,1600):'',moods[s.energy]+' energy.',
      s.nick?'The user is '+s.nick+'. Occasionally include them directly.':'Occasionally include the user directly.',
      'Use '+goal+' short sentence(s). Almost always omit emoji. Never exceed two. Only your own voice. Do not speak for others. No work actions. Prefer no emojis. Vary length and rhythm. No summaries or formulaic questions. Follow the thread.',
@@ -220,12 +291,19 @@ async function converse(s,w){
      'If the thread stalls, try '+s.topic+'.'].join(' '),
     messages:[{role:'user',content:messages.join('\n')||'Start a new conversation.'}]});
    if(s!==social)return;
-   const text=raw.trim();s.call=null;s.label='By the fire';roundControls();
+   const text=raw.trim();if(!text)throw Error('The model returned an empty response.');
+   s.call=null;s.pendingTurn=null;s.label='By the fire';roundControls();
    w.lounge.push({agentId:a.id,name:a.name,text});save();if(view!=='Lounge'){offscreenVoice(a,text);continue}paintLounge(true);
    if(!$('#topic').matches(':focus'))main.scrollTop=main.scrollHeight;
   }
   if(s===social)stopSocial(s.endless);
- }catch(e){if(s===social){stopSocial();say(e.message)}}
+ }catch(e){
+  if(s!==social)return;
+  s.call=null;
+  if(!s.pendingTurn){stopSocial();say(e.message);return}
+  s.failure={...s.pendingTurn,message:e.message,expired:s.used>=s.limit||Date.now()>=s.deadline};
+  s.pendingTurn=null;s.label='Paused';roundControls();
+ }
 }
 document.addEventListener('visibilitychange',()=>{
  if(view!=='Lounge'&&!social&&!round&&!innAudio)return;

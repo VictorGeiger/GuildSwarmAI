@@ -178,6 +178,8 @@ final class Provider {
       sink.check();
       HttpsURLConnection c=open(p,key,false);
       try{
+        if(p.equals("Ollama")&&q.has("localTimeout"))
+          c.setReadTimeout(Math.max(30,Math.min(1800,q.optInt("localTimeout",300)))*1000);
         sink.connect(c);
         c.setRequestMethod("POST");c.setDoOutput(true);c.setRequestProperty("Content-Type","application/json");
         byte[] bytes=body.toString().getBytes(StandardCharsets.UTF_8);
@@ -196,7 +198,7 @@ final class Provider {
           text=stream(c.getInputStream(),sink);
         else text=complete(p,new JSONObject(read(c.getInputStream(),2097152)));
         sink.check();
-        if(text.trim().isEmpty())throw new Failure("No text returned. Try a text chat model.");
+        if(text.trim().isEmpty())throw new Failure("The model returned an empty response.");
         return text;
       }finally{c.disconnect();}
     }

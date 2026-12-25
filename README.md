@@ -1,6 +1,6 @@
 # GuildSwarmAI
 
-**[0.11.1 · The First Adventure](docs/Android-0.11.1.md)** — Internal Android build with guided OpenRouter setup, five Legendary Guests and improved Tavern breaks.
+**[0.11.2 · Tavern recovery](docs/Android-0.11.2.md)** — Internal Android update with recoverable Tavern turns, simpler new guest profiles, custom image requests and full-length Markdown exports.
 
 **[0.10.1 · Guild portraits](docs/Android-0.10.1.md)** — 54 new designs and saved per-agent artwork choices.
 
@@ -8,7 +8,7 @@
 
 A personal AI crew for Android. Pick an agent to work with, or build a workflow, compare independent recommendations or audit an answer. See who is working in the Guild Hall and keep your notes and tasks on your own phone.
 
-**0.11.1 • Android 9 and later • Cloud providers or your own Ollama PC**
+**0.11.2 • Android 9 and later • Cloud providers or your own Ollama PC**
 
 ## Using the app
 

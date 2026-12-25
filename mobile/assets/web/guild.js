@@ -19,12 +19,13 @@ function upgradeGuild(w){
  (w.others||[]).forEach(upgradeGuild);
 }
 function news(){
- sheet('New in 0.11.2','<p>Press Enter to send in the Tavern. Recover failed turns without losing your chat. New Legendary Guests use simpler prompts. Try custom image sizes and open Markdown attachments for the full answer.</p><p> Open Projects for deliverables and image generation. Select files at workflow approval. Choose your crew artwork in Settings.</p><p>Visit 🍺 Tavern to invite your crew, throw a mug or start a fresh conversation. In Crew, try the workflow library and recruit missing specialists. Find project search under Projects.</p><h3>Visit the Guild</h3><p>Tap a character once for work and care. Try treats and games to find favourites. Friendship lasts, even when you’re away.</p><h3>Meet by the fire</h3><p>Invite your crew, try sound effects and set separate Tavern models. Tap a reply to finish it instantly.</p><h3>AI Connections</h3><p>Choose Grok, sign in through OpenRouter or connect Ollama. Ollama Cloud uses its own key, separate from a private PC. Test your model before a long round.</p><p>Find nine starter profiles and five fictional Legendary Guests in Crew → Add agent.</p>');
+ sheet('What’s new','<label>Release<select id="versions">'+options(releases.map(([v])=>[v,v]),releases[0][0])+'</select></label><p id="changes"></p>');
+ const sel=$('#versions');sel.onchange=()=>$('#changes').textContent=releases[sel.selectedIndex][1];sel.onchange()
 }
 const features=new Map();
 function passesFilter(provider,id,type){
  const caps=features.get(provider)?.[id]||[];
- const rate=prices[provider]?.[id];
+ const rate=prices[provider]?.[canonicalPrice(provider,id)];
  if(type==='all')return true;
  if(type==='local')return provider==='Ollama';
  if(type==='free')return provider!=='Ollama'&&(priceInfo(provider,id,true).startsWith('Free')||rate?.[2]);

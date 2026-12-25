@@ -26,7 +26,7 @@ for(const model of ['base','custom']){
 const templates=vm.runInContext('legendary',env);
 assert.equal(templates.length,5);
 for(const t of templates){
- assert.equal(t.personality,t.name);assert.equal(t.prompt,'Casually chat like '+t.name+' in a tavern.');
+ assert.equal(t.personality,t.name);assert.equal(t.prompt,'Channel '+t.name);
  assert.match(t.role,/Fictional AI interpretation/);
 }
 for(const guest of vm.runInContext('guestData',env)){

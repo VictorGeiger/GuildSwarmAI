@@ -281,6 +281,8 @@ function background(){
  if(fancy)sprite(moon?1:forge?13:5,0,doorY,141,141);
  c=ctx;dirty=false;
 }
+const careMarks=new Map();
+window.careMark=(id,icon)=>{const start=performance.now();careMarks.set(id,{icon,start,until:start+950});wake()};
 function actor(a,t){
  const moving=a.goal&&!reduced.matches,busy=jobs.get(a.id);
  const phase=t*(moving?10:busy?6:2)+a.index*1.7;
@@ -296,6 +298,12 @@ function actor(a,t){
  drawCompanion(c,kind,a.skin,-height/2,4-height,height,moving?1+Math.abs(Math.floor(phase/3)%2):0,a.look);c.restore();
  if(held===a){aura(x+44,y-height-20,27);c.font='bold 26px system-ui';c.fillStyle='#fff';c.fillText(['✧','!','♫','?'][a.skin%4],x+43,y-height-13)}
  a.top=y-height-bounce;
+ const mark=careMarks.get(a.id);
+ if(mark&&performance.now()<mark.until){
+  const top=a.top-26-(mark.icon==='♥'?(performance.now()-mark.start)/35:0);
+  c.save();c.fillStyle='#fff3cf';c.fillRect(x-18,top-17,36,34);c.fillRect(x-4,top+17,8,5);
+  c.textAlign='center';c.fillStyle='#ad3841';c.font='bold 22px system-ui';c.fillText(mark.icon,x,top+8);c.restore()
+ }
 }
 function label(a,z){
  const busy=jobs.get(a.id),caption=busy?.text||(a.until>time?a.status:'');

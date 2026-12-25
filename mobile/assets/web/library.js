@@ -75,14 +75,20 @@ function auditor(){return db.crew.find(a=>identityOf(a)==='forge')||db.crew[0]}
 function replaceMember(a){
  const left=db.crew.filter(b=>b.id!==a.id);
  sheet('Remove '+a.name+'?', '<p>Past messages stay intact. Reassign future replies, tasks and workflow stages to:</p><select name="replacement">'+options(left.map(b=>[b.id,b.name]))+'</select>',f=>{
-  const id=f.get('replacement'),swap=x=>x===a.id?id:x;
+  const id=f.get('replacement');
   if(run||social||!left.some(b=>b.id===id))return false;
+  reassignCrew(a,id,left);
+ },'Remove and reassign');
+}
+function reassignCrew(a,id,left){
+  const swap=x=>x===a.id?id:x;
   db.team=db.team.map(swap);db.agent=swap(db.agent);
   for(const w of db.workflows||[])for(const s of w.steps)s.agent=swap(s.agent);
   for(const t of [...db.threads,...db.tasks])t.agent=swap(t.agent);
   if(db.innRoutes)delete db.innRoutes[a.id];
   db.crew=left;
- },'Remove and reassign');
+  if(db.care)delete db.care['agent-'+a.id];
+  if(db.bonds)delete db.bonds['member-'+a.id];
 }
 const lessons=[
  'Trace a recurring fault back through its causes. Ask why the evidence supports each link, then design a check that could disprove it.',

@@ -63,8 +63,8 @@ async function downloadOutput(f){
  }catch(e){say(e.message)}
 }
 function imageForm(){
- sheet('Generate image','<label>Image model<select name="model" id="artModel"><option value="OpenAI">OpenAI · GPT Image 2.6 Sunburst</option></select></label><button type="button" id="discoverArt">Find compatible models</button><small id="catalogNotice">Lists supported OpenAI image generators. Access depends on your account.</small><label>Output<select name="size" id="artSize"></select></label><small id="customWarning" hidden>Experimental. The provider may reject this size or return different dimensions. Charges may apply. No automatic retry or resizing.</small><label>Width (px)<input type="number" name="width" min="1" step="1" max="2147483647" value="1024" required></label><label>Height (px)<input type="number" name="height" min="1" step="1" max="2147483647" value="1024" required></label><label>Style<select id="imageStyle">'+options(['As described','Pixel art','Watercolour','Anime','Oil painting','Photographic','Illustration','Custom'].map(x=>[x,x]),'As described')+'</select></label><input id="customStyle" aria-label="Custom style" hidden maxlength="300">'+field('prompt','Describe the image','',true)+'<p>One image request using the selected provider key. Charges may apply. Only the prompt and size are sent. Download before closing.</p><div id="artResult" role="status"></div>',f=>{
-  const [provider,chosen]=f.get('model').split('/'),model=chosen||'gpt-image-2.6-sunburst',size=f.get('width')+'x'+f.get('height'),style=$('#imageStyle').value,extra=style==='Custom'?$('#customStyle').value.trim():style==='As described'?'':style,prompt=f.get('prompt').trim()+(extra?'\nStyle: '+extra:''),box=$('#artResult'),submit=$('#editor [type=submit]');
+ sheet('Generate image','<label>Image model<select name="model" id="artModel"><option value="OpenAI">OpenAI · GPT Image 2.6 Sunburst</option></select></label><button type="button" id="discoverArt">Find compatible models</button><small id="catalogNotice">Lists supported OpenAI image generators. Access depends on your account.</small><label>Generation size<select name="size" id="artSize"></select></label><small>Resize proportionally after generating, at no extra charge.</small><label>Style<select id="imageStyle">'+options(['As described','Pixel art','Watercolour','Anime','Oil painting','Photographic','Illustration','Custom'].map(x=>[x,x]),'As described')+'</select></label><input id="customStyle" aria-label="Custom style" hidden maxlength="300">'+field('prompt','Describe the image','',true)+'<p>One image request using the selected provider key. Charges may apply. Only the prompt and size are sent. Download before closing.</p><div id="artResult" role="status"></div>',f=>{
+  const [provider,chosen]=f.get('model').split('/'),model=chosen||'gpt-image-2.6-sunburst',size=f.get('size'),style=$('#imageStyle').value,extra=style==='Custom'?$('#customStyle').value.trim():style==='As described'?'':style,prompt=f.get('prompt').trim()+(extra?'\nStyle: '+extra:''),box=$('#artResult'),submit=$('#editor [type=submit]');
   if(!/^[1-9]\d{0,9}x[1-9]\d{0,9}$/.test(size)||size.split('x').some(n=>Number(n)>2147483647)){box.textContent='Use positive whole pixels for width and height.';return false}
   if(style==='Custom'&&!extra){box.textContent='Describe your custom style.';return false}
   if(!f.get('prompt').trim()||prompt.length>4000){box.textContent='Enter 1–4000 characters.';return false}
@@ -81,11 +81,12 @@ function imageForm(){
    const save=document.createElement('button');save.type='button';save.textContent='Download PNG';
    save.onclick=()=>native('publish',{name:'Artwork.png',png:canvas.toDataURL().split(',')[1]}).catch(e=>say(e.message));
    box.replaceChildren(canvas.width+' × '+canvas.height+(size===canvas.width+'x'+canvas.height?'':' · provider returned a different size'),canvas,save);
+   resizePanel(box,canvas,style==='Pixel art');
    canvas.style.cssText='display:block;max-width:100%;width:100%;image-rendering:pixelated';
   })().catch(e=>box.textContent=e.message).finally(()=>submit.disabled=false);
   return false
  },'Generate');
- $('#artModel').onchange=()=>{$('#artSize').innerHTML=options([['1024x1024','Square · 1024 × 1024'],...($('#artModel').value.split('/')[0]==='OpenAI'?[['1536x1024','Landscape · 1536 × 1024'],['1024x1536','Portrait · 1024 × 1536']]:[]),['custom','Custom · experimental']],'1024x1024')};
+ $('#artModel').onchange=()=>{$('#artSize').innerHTML=options([['1024x1024','Square · 1024 × 1024'],...($('#artModel').value.split('/')[0]==='OpenAI'?[['1536x1024','Landscape · 1536 × 1024'],['1024x1536','Portrait · 1024 × 1536']]:[])],'1024x1024')};
  $('#discoverArt').onclick=async e=>{
   const button=e.target,select=$('#artModel'),info=$('#catalogNotice');button.disabled=true;
   const found=[];
@@ -102,15 +103,6 @@ function imageForm(){
   info.textContent=found.join(' / ')+' compatible catalogue entries. Default options remain for manual access.';button.disabled=false
  };
  $('#imageStyle').onchange=e=>$('#customStyle').hidden=e.target.value!=='Custom';
- for(const input of modal.querySelectorAll('[name=width],[name=height]'))input.oninput=()=>{
-  $('#artSize').value='custom';$('#customWarning').hidden=false;
- };
- const dimensions=()=>{
-  const custom=$('#artSize').value==='custom';
-  $('#customWarning').hidden=!custom;
-  if(custom)return;
-  const [w,h]=$('#artSize').value.split('x');$('#editor [name=width]').value=w;$('#editor [name=height]').value=h};
- $('#artSize').onchange=dimensions;$('#artModel').addEventListener('change',dimensions);
  $('#artModel').value='OpenAI';$('#artModel').onchange()
 }
 async function previewPDF(text,page){

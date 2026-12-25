@@ -25,26 +25,14 @@ final class Sources {
   void start(JSONObject q)throws Exception{
     String action=q.getString("action");
     if(action.equals("forget")){host.prefs.edit().remove(slot).apply();host.reply(id,"Removed","");return;}
-    if(action.equals("connect")){
-      EditText input=new EditText(host.app);input.setSingleLine();input.setImportantForAutofill(8);input.setInputType(129);
-      new AlertDialog.Builder(host.app).setTitle(service+" · read-only access")
-        .setMessage(target+"\nUse a short-lived read-only access token. Stored encrypted for this project. Remove here and revoke at the provider.")
-        .setView(input).setPositiveButton("Save",(d,w)->{
-          try{
-            String value=input.getText().toString().trim();
-            if(!value.matches("[!-~]{8,5000}"))throw new IOException();
-            host.reply(id,host.key(slot,value),"");
-          }catch(Exception e){host.reply(id,"","Could not save token.");}
-        }).setNegativeButton("Cancel",(d,w)->host.reply(id,"","Cancelled"))
-        .setOnCancelListener(d->host.reply(id,"","Cancelled")).show();return;
-    }
+    if(!(service.equals("GitHub")&&action.equals("read")||service.equals("MCP")&&action.equals("list")))throw new IOException();
     host.network.execute(()->{
       try{
-        token=host.prefs.contains(slot)?host.key(slot,null):"";
+        token=""; // Public reads only. Never reuse an unverified legacy token.
         if(token.isEmpty()&&!service.matches("GitHub|MCP"))throw new IOException("Connect first");
         String result=service.equals("MCP")?mcp(q):read(q);
         host.reply(id,result.substring(0,Math.min(result.length(),12000)),"");
-      }catch(Exception e){host.reply(id,"","Read failed. Check access, selection and token expiry. MCP requires JSON responses and read-only tool annotations.");}
+      }catch(Exception e){host.reply(id,"","Read failed. Check the public repository or discovery endpoint.");}
     });
   }
   String request(String address,JSONObject body)throws Exception{
@@ -87,8 +75,6 @@ final class Sources {
       JSONObject t=tools.getJSONObject(i),a=t.optJSONObject("annotations");
       if(a==null||!a.optBoolean("readOnlyHint",false))continue;
       allowed.put(t);
-      if("call".equals(q.getString("action"))&&t.getString("name").equals(q.getString("tool")))
-        return rpc(3,"tools/call",new JSONObject().put("name",t.getString("name")).put("arguments",q.getJSONObject("arguments"))).toString(2);
     }
     return allowed.toString(2);
   }

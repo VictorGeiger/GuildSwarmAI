@@ -1,0 +1,21 @@
+.looks{display:flex;gap:6px;margin:8px 0}
+.looks button{flex:1;min-width:0;padding:5px;font-size:12px}
+.looks [aria-pressed=true]{outline:2px solid var(--mint)}
+.looks canvas,.avatar canvas,.avatar img{display:block;width:100%;max-width:96px;margin:auto;image-rendering:pixelated;object-fit:contain}
+#editor:has(#template){scroll-padding-block:68px}
+#editor:has(#template)>.bar:first-child,#editor:has(#template)>button[type=submit]{position:sticky;z-index:4;background:var(--card);padding:9px;top:-18px}
+#editor:has(#template)>button[type=submit]{top:auto;bottom:-18px;width:100%;background:var(--mint);color:#10242a}
+dialog:has(#template){scroll-padding-block:68px}
+#artResult canvas{max-width:100%;display:block;margin:auto}
+#artResult input{min-width:0}
+#round small{display:block;overflow-wrap:anywhere;font-size:12px}
+#editor details summary{padding:10px 0;color:var(--mint)}
+select,select option{background-color:var(--card);color:inherit;border-color:var(--edge)}
+@supports (appearance:base-select){
+ select,select::picker(select){appearance:base-select}
+ select::picker(select){background:var(--card);color:inherit;border:1px solid var(--mint);border-radius:12px;max-height:48dvh}
+ select option{white-space:normal;overflow-wrap:anywhere;padding:10px}
+ select option:checked,select option:hover{color:var(--mint);background:color-mix(in srgb,var(--mint) 12%,var(--card))}
+}
+#content:has(#tavern[data-keyboard]) .innActions{position:sticky;bottom:0;background:var(--card)}
+#content:has(#tavern[data-keyboard]) #topic{height:60px;min-height:40px}

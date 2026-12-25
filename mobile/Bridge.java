@@ -58,7 +58,8 @@ final class Bridge {
   volatile String currentProject="";
   final Dictation voice;
   RouterLogin login;
-  Bridge(Main a){app=a;voice=new Dictation(this);prefs=a.getSharedPreferences("providers",0);}
+  final DeviceSources devices;
+  Bridge(Main a){app=a;devices=new DeviceSources(this);voice=new Dictation(this);prefs=a.getSharedPreferences("providers",0);}
   void attach(WebView web){
     cancel();if(port!=null)port.close();
     WebMessagePort[] pair=web.createWebMessageChannel();
@@ -100,6 +101,7 @@ final class Bridge {
   void receive(JSONObject q)throws Exception{
     String id=q.getString("id"),op=q.getString("op"),p=q.optString("provider");
     currentProject=q.optString("workspaceId","");
+    if(devices.handle(q,op,id))return;
     if(op.equals("source")){
       try{new Sources(this,q).start(q);}catch(Exception ex){reply(id,"","Check the project and HTTPS server address.");}return;
     }
@@ -150,6 +152,7 @@ final class Bridge {
       i.setType(doc&&name.endsWith(".csv")?"text/csv":doc&&name.endsWith(".json")?"application/json":
         doc&&name.endsWith(".html")?"text/html":doc&&name.endsWith(".md")?"text/markdown":photo?"image/*":doc?"text/plain":op.equals("attach")?"text/*":"application/json");
       if(save)i.putExtra(Intent.EXTRA_TITLE,doc?name:"GuildSwarmAI-backup.json");
+      if(photo&&android.os.Build.VERSION.SDK_INT>=33)i=new Intent(android.provider.MediaStore.ACTION_PICK_IMAGES).setType("image/*");
       try{app.startActivityForResult(i,save?51:photo?54:op.equals("attach")?53:52);}
       catch(Exception ex){fileId=null;reply(id,"","File picker unavailable");}
       return;

@@ -5,6 +5,7 @@ node inn-test.cjs
 node adventure-test.cjs
 node throw-test.cjs
 node workshop-test.cjs
+node spring-test.cjs
 export TMPDIR="${TMPDIR:-$PWD/tmp}"
 python3 -m http.server 8765 --bind 127.0.0.1 --directory mobile/assets/web >tmp/server.log 2>&1 &
 pid=$!

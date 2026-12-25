@@ -15,24 +15,139 @@ function decay(v,minutes){
 let lastCare=null;
 function careTick(){
  const now=performance.now();
- if(lastCare!==null&&(view==='Station'||view==='Lounge')&&careOn()){
+ if(!away&&!document.hidden&&lastCare!==null&&(view==='Station'||view==='Lounge')&&careOn()){
   const minutes=Math.min(16000,now-lastCare)/60000;
   for(const a of db.crew){
    decay(stats(db,a.id),minutes);
    companion(a.id).points+=minutes/5;
   }
   save();
+  if(minutes>0)checkNeeds();
   const panel=$('#care');
   if(panel&&modal.open)paintCare(panel.dataset.id);
  }
  lastCare=(view==='Station'||view==='Lounge')&&!document.hidden&&careOn()?now:null;
 }
 setInterval(careTick,15000);
-document.addEventListener('visibilitychange',careTick);
+const careFlag=k=>localStorage.getItem('guild.'+k)==='on';
+const petMode=()=>careOn()&&careFlag('reminders');
+let away=false,careReady=false;
+function offlineDecay(v,ms){
+ if(!Number.isFinite(ms)||ms<=0)return;
+ const reduced=v.slice();decay(reduced,ms/240000);
+ reduced.forEach((x,i)=>v[i]=Math.min(v[i],Math.max(1,x)))
+}
+function resumeCare(){
+ if(!careReady||document.hidden)return;
+ away=false;lastCare=null;
+ const now=Date.now();
+ for(const w of [db,...(db.others||[])]){
+  if(petMode()&&Number.isFinite(w.awayAt)&&w.awayAt>0)
+   for(const a of w.crew)offlineDecay(stats(w,a.id),now-w.awayAt);
+  delete w.awayAt
+ }
+ save();if(port&&careFlag('reminders'))native('careAlarm',{delay:0}).catch(()=>{});
+ if($('#care')&&modal.open)paintCare($('#care').dataset.id);
+ careTick()
+}
+function suspendCare(){
+ if(!careReady||away)return;
+ away=true;lastCare=null;
+ if(!petMode())return;
+ let next=Infinity;
+ const now=Date.now();
+ for(const w of [db,...(db.others||[])]){
+  w.awayAt=now;
+  for(const a of w.crew)stats(w,a.id).forEach((v,i)=>{
+   next=Math.min(next,(v-30)*[60,90,120][i]*2400)
+  })
+ }
+ save();if(Number.isFinite(next))native('careAlarm',{delay:Math.max(900000,Math.ceil(next)+1000)}).catch(()=>{})
+}
+window.pausePets=suspendCare;
+window.resumePets=()=>{if(away)resumeCare()};
+document.addEventListener('visibilitychange',()=>document.hidden?suspendCare():window.resumePets());
+window.addEventListener('pagehide',suspendCare);
+window.addEventListener('pageshow',window.resumePets);
+function careOptions(){
+ const root=$('#petCare').closest('.card');
+ root.insertAdjacentHTML('beforeend','<label class="choice"><input type="checkbox" id="mortality"> Crew death</label><label class="choice"><input type="checkbox" id="reminders"> Tamagotchi mode</label><small>Optional reminders and slower offline needs. No battery exemption required.</small>');
+ const sync=()=>{
+  for(const key of ['mortality','reminders']){
+   const el=$('#'+key);el.disabled=!careOn();el.checked=careOn()&&careFlag(key)
+  }
+ };
+ sync();
+ for(const k of ['mortality','reminders']){
+  $('#'+k).onchange=e=>{
+   const on=e.target.checked;
+   const message=k==='mortality'?'During active play, crew members can die and be permanently removed if all three needs reach zero.':'Needs slowly decline while you’re away, at a quarter of normal speed. Reminders may appear on your lock screen.';
+   const apply=()=>{
+    localStorage.setItem('guild.'+k,on?'on':'off');
+    if(k==='reminders')native(on?'carePermission':'careAlarm',{delay:0}).catch(e=>say(e.message))
+   };
+   if(!on){apply();return}
+   sync();confirmAction(message,apply)
+  }
+ }
+ $('#petCare').addEventListener('change',()=>{
+  if(!careOn()){
+   for(const key of ['mortality','reminders'])localStorage.removeItem('guild.'+key);
+   native('careAlarm',{delay:0}).catch(()=>{})
+  }
+  sync()
+ })
+}
+const cryTimes=new WeakMap();
+function careSound(a,i,happy=false){
+ if(away||document.hidden||view!=='Station'||!careOn()||social?.pool.includes(a))return;
+ room?.contentWindow?.careMark?.(a.id,happy?'♥':['🍎','☾','🎲'][i]);
+ unlockEffects();if(!fx)return;
+ const osc=fx.createOscillator(),gain=fx.createGain(),now=fx.currentTime;
+ const pitch=340+(db.crew.indexOf(a)%9)*38;
+ osc.type='triangle';osc.frequency.setValueAtTime(pitch,now);
+ osc.frequency.exponentialRampToValueAtTime(pitch*1.65,now+.16);
+ osc.frequency.exponentialRampToValueAtTime(pitch*(happy?2:.64),now+.48);
+ osc.frequency.exponentialRampToValueAtTime(pitch*(happy?2.4:.86),now+.8);
+ gain.gain.setValueAtTime(.001,now);gain.gain.linearRampToValueAtTime(.075,now+.06);gain.gain.exponentialRampToValueAtTime(.001,now+.94);
+ osc.connect(gain).connect(fx.destination);osc.start(now);osc.stop(now+.95)
+}
+function loss(a){
+ if(!careFlag('mortality')||run||social||round||modal.open||db.threads.some(t=>t.checkpoint))return false;
+ const left=db.crew.filter(m=>m!==a);
+ if(left.length){
+  reassignCrew(a,left[0].id,left);save();render();
+  sheet(a.name+' has passed away.','<p>Their chair sits empty by the fireplace. The Guild will remember them.</p>');
+ }else{
+  const w=db;
+  sheet(a.name+' has fallen.','<p>The Guild cannot continue without its last companion. Perhaps there’s still hope…</p>',()=>{
+   if(db!==w||w.crew[0]!==a)return false;
+   stats(w,a.id).fill(20);careSound(a,0,true)
+  },'Use Phoenix Down')
+ }
+ return true
+}
+function checkNeeds(){
+ if(away||document.hidden||!careOn())return;
+ for(const a of db.crew){
+  const v=stats(db,a.id),min=Math.min(...v);
+  if(Math.max(...v)===0&&loss(a))break;
+  if(min>=30){cryTimes.delete(a);continue}
+  if(view==='Station'&&!social?.pool.includes(a)&&performance.now()-(cryTimes.get(a)??-Infinity)>=60000){
+   cryTimes.set(a,performance.now());careSound(a,v.indexOf(min))
+  }
+ }
+}
+function reward(id,i){
+ const a=db.crew.find(a=>a.id===id);
+ if(a){cryTimes.delete(a);careSound(a,i,true)}
+}
+
 function careSettings(){
- $('#context').closest('.card').insertAdjacentHTML('beforebegin','<div class="card"><label class="choice"><input type="checkbox" id="petCare"> Guild Care</label><small>Tap a character in Guild or Tavern, then choose Snack, Nap or Play. Needs only change while you visit. Moods never affect work.</small></div>');
+ $('#context').closest('.card').insertAdjacentHTML('beforebegin','<div class="card"><label class="choice"><input type="checkbox" id="petCare"> Guild Care</label><small>Tap a character in Guild or Tavern, then choose Snack, Nap or Play. Care for your crew during visits. Additional rules are optional.</small></div>');
  $('#petCare').checked=careOn();
  $('#petCare').onchange=e=>localStorage.setItem('guild.care',e.target.checked?'on':'off');
+ careOptions();
 }
 function paintCare(id){
  const values=stats(db,id);
@@ -61,6 +176,7 @@ function mountCare(id){
   if(e.target.dataset.treat===undefined)return;
   careTick();
   const i=Number(e.target.dataset.treat),values=stats(db,id);
+  if(values[i]<30)reward(id,i);
   values[i]=Math.min(100,values[i]+35);
   paintCare(id);
   const reply=$('#reaction');
@@ -90,7 +206,7 @@ function careTarget(id){
 }
 function recover(id,i){
  if(careTarget(id)!==i)return false;
- stats(db,id)[i]+=25;
+ const v=stats(db,id);if(v[i]<30&&v[i]+25>=30)reward(id,i);v[i]+=25;
  if($('#care')?.dataset.id===id)paintCare(id);
  save();return true;
 }

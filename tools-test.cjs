@@ -51,7 +51,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  await p.fill('#model','unknown');
  assert.equal(await p.textContent('#outcome'),'');
  assert.equal(await p.textContent('#price'),'Price unknown');
- assert.equal(await p.evaluate(()=>priceInfo('OpenAI','gpt-4.1',true)),'$$$ High');
+ assert.equal(await p.evaluate(()=>priceInfo('OpenAI','gpt-5.2-pro',true).split(' · ')[0]),'$$$ High');
  await click('#petCare');await tab('Station');await p.evaluate(()=>openAgentMenu('scout'));
  assert.equal(await p.locator('#care').count(),0);await click('#cancel');
  await tab('Chat');

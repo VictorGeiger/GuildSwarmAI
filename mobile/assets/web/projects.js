@@ -110,12 +110,21 @@ function attachment(m,i,items){
  const requested=ask.match(/\b([\w-]+\.(?:md|txt|csv|json|html|pdf|docx))\b/i)?.[1];
  if(!block?.[1]&&!requested&&!/\.(txt|md|csv|json|html|pdf|docx)\b|markdown file/i.test(ask))return null;
  const name=fileName(block?.[1]||requested||ask.match(/\.(csv|json|html|pdf|docx)\b/i)?.[0]?.replace('.','document.')||(/\.md\b|markdown/i.test(ask)?'notes.md':'document.txt'));
+ // A short, unsolicited Markdown file can accompany a much longer answer.
+ // Leave explicit file requests and ordinary code samples alone.
+ if(block?.[1]&&/\.md$/i.test(name)&&!requested&&!/\b(?:file|attachment|download|export|deliverable)\b|\.md\b/i.test(ask)){
+  const prose=(m.text.slice(0,block.index)+'\n'+m.text.slice(block.index+block[0].length)).trim();
+  const summary=block[2].trim();
+  if(prose.length>=1200&&summary&&prose.length>summary.length*2){
+   return {name,text:prose,summary};
+  }
+ }
  return {name,text:block?block[2].replace(/\r$/,''):m.text};
 }
 function attachmentView(m,i,items){
  const f=attachment(m,i,items);
  if(!f)return window.renderReply(m.text);
- return '<button class="delivery" data-file="'+i+'">▤ '+escapeHTML(f.name)+' · Edit &amp; download</button>'+filePreview(f.name,f.text);
+ return (f.summary?window.renderReply(f.summary):'')+'<button class="delivery" data-file="'+i+'">▤ '+escapeHTML(f.name)+' · Edit &amp; download</button>'+(f.summary?'':filePreview(f.name,f.text));
 }
 function openFile(items,i){
  const f=attachment(items[i],i,items);

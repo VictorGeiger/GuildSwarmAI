@@ -24,6 +24,19 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  const start=async(mode,brief)=>{await tab('Chat');await click('#new');await p.selectOption('#who',mode);await p.fill('#prompt',brief);await click('#send')};
  const idle=()=>p.waitForFunction(()=>!run);
  await p.goto('http://127.0.0.1:8765/mobile.html');await p.waitForSelector('#space');
+ const result=await p.evaluate(()=>{
+  const full=Array.from({length:2000},(_,i)=>'word'+i).join(' '),fence=String.fromCharCode(96).repeat(3);
+  const reply={text:full+'\n\n'+fence+'file:essay.md\nShort overview\n'+fence};
+  const items=[{user:true,text:'Write a long essay'},reply],raw=reply.text;
+  const html=attachmentView(reply,1,items);
+  openFile(items,1);
+  const same=$('#editor [name=text]').value===full;
+  $('#cancel').click();
+  items[0].text='Export the summary as essay.md';
+  return [same,html.includes('Short overview'),!html.includes('word1999'),reply.text===raw,
+   attachment(reply,1,items).text,attachmentView({text:full},0,[]).includes('word1999')];
+ });
+ assert.deepEqual(result,[true,true,true,true,'Short overview',true]);
  await click('#project');
  await p.fill('[name=memory]','Private pineapple');
  await p.check('[name=share]');await submit();

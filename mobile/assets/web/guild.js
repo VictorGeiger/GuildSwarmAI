@@ -19,7 +19,7 @@ function upgradeGuild(w){
  (w.others||[]).forEach(upgradeGuild);
 }
 function news(){
- sheet('New in 0.11.1','<p>Choose Short replies in Controls, reorder Tavern speakers and pick an image style.</p><p> Open Projects for deliverables and image generation. Select files at workflow approval. Choose your crew artwork in Settings.</p><p>Visit 🍺 Tavern to invite your crew, throw a mug or start a fresh conversation. In Crew, try the workflow library and recruit missing specialists. Find project search under Projects.</p><h3>Visit the Guild</h3><p>Tap a character once for work and care. Try treats and games to find favourites. Friendship lasts, even when you’re away.</p><h3>Meet by the fire</h3><p>Invite your crew, try sound effects and set separate Tavern models. Tap a reply to finish it instantly.</p><h3>AI Connections</h3><p>Choose Grok, sign in through OpenRouter or connect Ollama. Ollama Cloud uses its own key, separate from a private PC. Test your model before a long round.</p><p>Find nine starter profiles and five fictional Legendary Guests in Crew → Add agent.</p>');
+ sheet('New in 0.11.2','<p>Press Enter to send in the Tavern. Recover failed turns without losing your chat. New Legendary Guests use simpler prompts. Try custom image sizes and open Markdown attachments for the full answer.</p><p> Open Projects for deliverables and image generation. Select files at workflow approval. Choose your crew artwork in Settings.</p><p>Visit 🍺 Tavern to invite your crew, throw a mug or start a fresh conversation. In Crew, try the workflow library and recruit missing specialists. Find project search under Projects.</p><h3>Visit the Guild</h3><p>Tap a character once for work and care. Try treats and games to find favourites. Friendship lasts, even when you’re away.</p><h3>Meet by the fire</h3><p>Invite your crew, try sound effects and set separate Tavern models. Tap a reply to finish it instantly.</p><h3>AI Connections</h3><p>Choose Grok, sign in through OpenRouter or connect Ollama. Ollama Cloud uses its own key, separate from a private PC. Test your model before a long round.</p><p>Find nine starter profiles and five fictional Legendary Guests in Crew → Add agent.</p>');
 }
 const features=new Map();
 function passesFilter(provider,id,type){
@@ -60,7 +60,14 @@ function connections(){
    confirmAction('OpenRouter will create a key for GuildSwarmAI. Set a spending limit in the browser. Success replaces your saved OpenRouter key on this phone. Return here after approval.',async()=>{
    loggingIn=true;b.textContent='Cancel sign-in';
    const w=db;try{await native('routerLogin',{provider:p});if(db===w)finishRouter(w);say('OpenRouter connected')}
-   catch(e){say(e.message)}
+   catch(e){
+    say(e.message);
+    if(db===w&&view==='Settings'&&db.provider===p&&!modal.open&&e.message!=='Sign-in cancelled'){
+     sheet('OpenRouter sign-in','<p>'+escapeHTML(e.message)+'</p><p>Retry starts a fresh browser session. You can also enter an API key in Settings.</p>',()=>{
+      setTimeout(()=>{if(view==='Settings'&&db===w&&db.provider===p&&!loggingIn)$('#login')?.click()},0);
+     },'Retry');
+    }
+   }
    finally{loggingIn=false;if(view==='Settings'&&db.provider===p)settings()}
    });
   };
@@ -79,7 +86,7 @@ function loungeRoute(a){
 function loungeSettings(){
  if(social||round)return say('Retire the current break before changing its routes.');
  const group=[{id:'all',name:'Everyone'},...db.crew];
- sheet('Tavern models','<p>Individual choices take priority over Everyone. With no override, speakers use their work models. Only current break excerpts, nicknames and any notes you explicitly select go to these providers. Active breaks keep their approved routes.</p>'+group.map((a,i)=>
+ sheet('Tavern models','<label>Ollama PC response timeout (seconds)<input id="localWait" type="number" min="30" max="1800" required value="'+localWait(db)+'"></label><small>30–1800 seconds. A reply already started may finish after the round ends.</small><p>Individual choices take priority over Everyone. With no override, speakers use their work models. Only current break excerpts, nicknames and any notes you explicitly select go to these providers. Active breaks keep their approved routes.</p>'+group.map((a,i)=>
  '<section class="card"><label>'+escapeHTML(a.name)+'<select id="lp'+i+'">'+options([['',i?'Follow Everyone':'Use work models'],...Object.keys(providers).map(p=>[p,p])],db.innRoutes?.[a.id]?.provider||'')+'</select></label><div id="lm'+i+'"></div></section>').join(''),()=>{
   const next={};
   for(const [i,a] of group.entries()){
@@ -89,6 +96,7 @@ function loungeSettings(){
    next[a.id]={provider,model};
   }
   db.innRoutes=next;
+  db.innTimeout=Number($('#localWait').value);
  });
  group.forEach((a,i)=>{
   const pick=$('#lp'+i),area=$('#lm'+i);

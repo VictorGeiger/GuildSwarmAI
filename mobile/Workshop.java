@@ -143,7 +143,8 @@ final class Workshop {
     String size=q.getString("size"),prompt=q.getString("prompt");
     String model=q.getString("model");
     if(!supportedArt(q.getString("provider"),model)||prompt.trim().isEmpty()||prompt.length()>4000)throw new IOException();
-    if(!size.equals("1024x1024")&&(!size.matches("1536x1024|1024x1536")))throw new IOException();
+    if(!size.matches("[1-9][0-9]{0,9}x[1-9][0-9]{0,9}"))throw new IOException();
+    for(String side:size.split("x"))if(Long.parseLong(side)>Integer.MAX_VALUE)throw new IOException();
     JSONObject body=new JSONObject();
     body.put("model",model).put("prompt",prompt).put("size",size).put("quality","medium").put("output_format","png");
     HttpsURLConnection c=(HttpsURLConnection)new URL("https://api.openai.com/v1/images/generations").openConnection();
@@ -152,7 +153,9 @@ final class Workshop {
       c.setRequestMethod("POST");c.setDoOutput(true);c.setRequestProperty("Content-Type","application/json");
       c.setRequestProperty("Authorization","Bearer "+key);
       try(OutputStream o=c.getOutputStream()){o.write(Bridge.rawBytes(body.toString()));}
-      if(c.getResponseCode()!=200)throw new IOException();
+      int status=c.getResponseCode();
+      if(status!=200)throw new Provider.Failure("Image request failed (HTTP "+status+"). "+
+        (status==400||status==422?"Check the model, prompt and size. Try a listed size.":status==429?"Check your quota or rate limit.":"Check model access and billing."));
       JSONObject response=new JSONObject(Provider.read(c.getInputStream(),12000000));
       return response.getJSONArray("data").getJSONObject(0).getString("b64_json");
 

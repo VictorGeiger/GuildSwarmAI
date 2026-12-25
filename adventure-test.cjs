@@ -23,6 +23,12 @@ for(const model of ['base','custom']){
  const project={provider:'OpenRouter',models:{OpenRouter:model},threads:[]};env.finishRouter(project);
  assert.equal(project.models.OpenRouter,model==='base'?'openrouter/free':model);
 }
+const templates=vm.runInContext('legendary',env);
+assert.equal(templates.length,5);
+for(const t of templates){
+ assert.equal(t.personality,t.name);assert.equal(t.prompt,'Casually chat like '+t.name+' in a tavern.');
+ assert.match(t.role,/Fictional AI interpretation/);
+}
 for(const guest of vm.runInContext('guestData',env)){
  for(const file of [guest.id+'.webp',guest.cue])assert(fs.statSync(root+'adventure/'+file).size>0);
 }

@@ -98,10 +98,31 @@ function careOptions(){
   sync()
  })
 }
-const cryTimes=new WeakMap();
+function restParticipants(pool){
+ for(const a of pool)if(db.crew.some(m=>m.id===a.id))stats(db,a.id)[1]=100;
+ save()
+}
+let cryTimes=new WeakMap();
+function checkCries(){
+ const now=performance.now();
+ if(away||document.hidden||view!=='Station'||!careOn()){cryTimes=new WeakMap();return}
+ for(const a of db.crew){
+  const v=stats(db,a.id),min=Math.min(...v);
+  if(min>=30||social?.pool.some(m=>m.id===a.id)){cryTimes.delete(a);continue}
+  let due=cryTimes.get(a);
+  if(due===undefined||now-due>2000)due=now+1000+7000*Math.random();
+  if(now>=due){
+   careSound(a,v.indexOf(min));
+   due=now+(15000+1500*min)*(.88+.24*Math.random())
+  }
+  cryTimes.set(a,due)
+ }
+}
+setInterval(checkCries,500);
+document.addEventListener('visibilitychange',()=>{cryTimes=new WeakMap()});
 function careSound(a,i,happy=false){
  if(away||document.hidden||view!=='Station'||!careOn()||social?.pool.includes(a))return;
- room?.contentWindow?.careMark?.(a.id,happy?'♥':['🍎','☾','🎲'][i]);
+ room?.contentWindow?.careMark?.(a.id,happy?'♥':i);
  unlockEffects();if(!fx)return;
  const osc=fx.createOscillator(),gain=fx.createGain(),now=fx.currentTime;
  const pitch=340+(db.crew.indexOf(a)%9)*38;
@@ -132,10 +153,7 @@ function checkNeeds(){
  for(const a of db.crew){
   const v=stats(db,a.id),min=Math.min(...v);
   if(Math.max(...v)===0&&loss(a))break;
-  if(min>=30){cryTimes.delete(a);continue}
-  if(view==='Station'&&!social?.pool.includes(a)&&performance.now()-(cryTimes.get(a)??-Infinity)>=60000){
-   cryTimes.set(a,performance.now());careSound(a,v.indexOf(min))
-  }
+
  }
 }
 function reward(id,i){

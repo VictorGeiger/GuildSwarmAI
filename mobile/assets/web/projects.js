@@ -78,28 +78,29 @@ function supportsPhoto(id){
 }
 function previewAvatar(a){
  const pick=$('#editor [name=avatar]'),preview=$('#avatarPreview'),look=$('#editor [name=artLook]');
- const grid=document.createElement('div');grid.className='looks';preview.after(grid);
  const current=()=>pick.value===''?skin({...a,avatar:''}):Number(pick.value);
+ const choices=[['auto','Automatic']];
+ for(const [realm,title] of [['forest','Willowvale'],['spire','Moonspire'],['forge','Ashfang'],['guest','Legendary Guests']]){
+  const group=document.createElement('optgroup');group.label=title;
+  for(const [key,d] of designs)if(key.startsWith(realm+':'))group.append(new Option(d.name,key));
+  if(!look.length)look.innerHTML=options(choices,'auto');
+  look.append(group)
+ }
+ const legacy=['a','b'].includes(a.artLook)&&!guestById(a);
+ if(legacy)look.add(new Option('Theme variant '+a.artLook.toUpperCase()+' (saved)',a.artLook));
+ look.value=designs.has(a.artLook)||legacy?a.artLook:'auto';
  function draw(){
-  const el=document.createElement('canvas');el.width=el.height=160;el.style.width='112px';
-  paintHero(el.getContext('2d'),hallStyle(),current(),0,0,160,0,look.value);
-  preview.replaceChildren(guestImage(a,112)||el);
-  grid.replaceChildren();
-  for(const o of look.options){
-   const b=document.createElement('button'),c=document.createElement('canvas');
-   c.width=c.height=96;b.type='button';b.setAttribute('aria-pressed',String(o.selected));
-   paintHero(c.getContext('2d'),hallStyle(),current(),0,0,96,0,o.value);
-   b.append(c,o.text);b.onclick=()=>{look.value=o.value;draw();grid.children[look.selectedIndex]?.focus()};grid.append(b)
-  }
+  const el=document.createElement('canvas');el.width=el.height=160;
+  const value=chosenLook({...a,artLook:look.value});
+  paintHero(el.getContext('2d'),hallStyle(),current(),0,0,160,0,value);
+  preview.replaceChildren(el)
  }
- function refresh(value){
-  const choices=[['a','Variant A'],['b','Variant B']];
-  if(hasOriginal(hallStyle(),current()))choices.unshift(['original','Original']);
-  look.innerHTML=options(choices,value||'original');draw()
- }
- preview.redraw=draw;pick.onchange=()=>refresh(look.value);look.onchange=draw;
- $('#shuffleLook').onclick=()=>{look.selectedIndex=(look.selectedIndex+1+Math.floor(Math.random()*(look.length-1)))%look.length;draw()};
- refresh(a.artLook)
+ preview.redraw=draw;pick.onchange=draw;look.onchange=draw;
+ $('#shuffleLook').onclick=()=>{
+  const keys=[...designs.keys()].filter(k=>k!==look.value);
+  look.value=keys[Math.floor(Math.random()*keys.length)];draw()
+ };
+ draw()
 }
 function fileName(title){
  const ext=String(title).match(/\.(md|csv|json|html|pdf|docx)$/i)?.[0].toLowerCase()||'.txt';

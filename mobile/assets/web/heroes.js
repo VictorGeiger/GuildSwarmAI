@@ -1,8 +1,30 @@
 'use strict';
 // Shared 24 × 28 transparent sprite cells. Index order is stable across themes.
 const cells=new Map();
+// Stable keys are independent of UI order, agent identity and current hall.
+const designs=new Map();
+function addLooks(realm,style,names){
+ names.split('|').forEach((name,i)=>designs.set(realm+':'+style+':'+i,{realm,style,i,name}))
+}
+addLooks('forest','original','Aldwyn the Emerald Sage|Briar the Bowkeeper|Pip the Pathfinder|Borin Ironbraid');
+addLooks('forest','a','Seraphina the Sunweaver|Rowan Leafshot|Tilly Scrollbinder|Grim Goldhammer|Fenn Foxglove|Edda Oakheart|Oren Mapkeeper|Jasper Wayfinder|Lila Lutesong');
+addLooks('forest','b','Magnus the Crimson King|Kestrel Hawkeye|Mara Quillwind|Bruno Gearsmith|Sylvie Swiftstep|Ezra Lorewarden|Moss the Ancient|Percival Starwatch|Piper Goldreed');
+addLooks('spire','original','Ember the Enchanter|Ivy Runecloak|Celeste Starlight');
+addLooks('spire','a','Selene Moonveil|Ruby Glasswing|Violet Inkspell|Corvin Nightwatch|Lyra Silverthorn|Iris Flaskheart|Orion Stargazer|Indigo Starquill|Aria Harpglow');
+addLooks('spire','b','Aster Dawnstar|Nyx Ravenwing|Isolde Frostfire|Petra Clockheart|Rhea Nightblade|Merlin Mistwalker|Elara Dreamseer|Robin Roseglass|Viola Starbow');
+addLooks('forge','original','Ragnar Redmantle|Granit Boulderfist|Ash the Firebrand|Drake Ironcrown');
+addLooks('forge','a','Ares Bannerlord|Talon Wildhorn|Flint Stonewriter|Durn Blackanvil|Sable Shieldwall|Grom Cinderpack|Vesta Bonewitch|Axel Ropewalker|Rurik Thunderdrum');
+addLooks('forge','b','Kael Twinaxe|Rook Shadowsteel|Cedar Tomeguard|Hector Brasskey|Fenris Wolfspear|Slate Brewmaster|Garnet Ironpack|Cliff Earthscribe|Dante Flamepipe');
+for(const id of ['bob-marley','alan-watts','carl-sagan','leonardo-da-vinci','nikola-tesla']){
+ designs.set('guest:'+id,{guest:id,name:id.split('-').map(w=>w==='da'?w:w[0].toUpperCase()+w.slice(1)).join(' ')})
+}
+function chosenLook(a){
+ if(designs.has(a?.artLook))return a.artLook;
+ const guest='guest:'+a?.identity;
+ return designs.has(guest)?guest:a?.artLook
+}
 function drawCompanion(ctx,realm,index,x,y,size,step=0,look="original"){
- if(detailedCrew()==="detailed"&&paintHero(ctx,realm,+index||0,x,y,size,step,look))return;
+ if((designs.has(look)||detailedCrew()==="detailed")&&paintHero(ctx,realm,+index||0,x,y,size,step,look))return;
  const i=Number(index)||0,key=[realm,i,step].join('.');
  if(!cells.has(key)){
   const el=document.createElement('canvas');el.width=24;el.height=28;
@@ -80,6 +102,20 @@ function projectSpriteStyle(){return db.crewStyle}
 const artCells=[0,1,2,3,5,6,4,7,8];
 function hasOriginal(realm,i){return i<3||(i===3&&realm!=='spire')}
 function paintHero(ctx,realm,i,x,y,size,step,look='original'){
+ const design=designs.get(look);
+ if(design?.guest){
+  if(!painted.has(look)){
+   const img=new Image();painted.set(look,null);
+   img.onload=()=>{painted.set(look,img);window.invalidate?.();document.getElementById('scene')?.repaint?.();
+    document.querySelectorAll('.avatar,#avatarPreview').forEach(n=>n.redraw?.())};
+   img.onerror=()=>painted.delete(look);img.src='adventure/'+design.guest+'.webp'
+  }
+  const img=painted.get(look);if(!img)return false;
+  const scale=size/Math.max(img.width,img.height),w=img.width*scale,h=img.height*scale;
+  ctx.save();ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(img,x+(size-w)/2,y+size-h-(step===1?size*.035:0),w,h);ctx.restore();return true
+ }
+ if(design){realm=design.realm;i=design.i;look=design.style}
  if(look==='a'||look==='b'||!hasOriginal(realm,i)){
   const key=(['spire','forge'].includes(realm)?realm:'forest')+'-'+(look==='b'?'b':'a');
   if(!painted.has(key)){
@@ -95,7 +131,7 @@ function paintHero(ctx,realm,i,x,y,size,step,look='original'){
   }
   const image=painted.get(key),cell=artCells[i];
   if(!image||cell===undefined)return false;
-  ctx.save();ctx.imageSmoothingEnabled=size>48&&ctx.canvas?.id!=='scene';ctx.imageSmoothingQuality='high';
+  ctx.save();ctx.imageSmoothingEnabled=false;
   ctx.drawImage(image,cell%3*256,Math.floor(cell/3)*256,256,256,x,y-(step===1?size*.035:0),size,size);
   ctx.restore();return true
  }

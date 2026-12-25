@@ -101,7 +101,7 @@ function crew(){
   const a=db.crew[i],img=guestImage(a,48);
   if(img)return node.replaceChildren(img);
   const c=document.createElement('canvas');c.width=c.height=96;
-  node.redraw=()=>{if(paintHero(c.getContext('2d'),hallStyle(),skin(a),0,0,96,0,a.artLook))node.replaceChildren(c)};
+  node.redraw=()=>{if(paintHero(c.getContext('2d'),hallStyle(),skin(a),0,0,96,0,chosenLook(a)))node.replaceChildren(c)};
   node.redraw()
  });
  $('#activeFlow').onclick=openWorkflow;
@@ -120,7 +120,7 @@ function crew(){
 function member(a){
  const removable=a.id;
  const cfg=resolveAgent(a);
- sheet('Agent profile','<label>Use template<select id="template">'+options([['',a.id?'Current profile':'Blank profile'],...starters().map((x,i)=>['r'+i,x.name+' · '+x.role]),...initWorkspace(db).templates.map((x,i)=>[String(i),x.name])],'')+'</select></label><label>Avatar<select name="avatar">'+options([['','Automatic'],['0','Coordinator'],['1','Scout'],['2','Scribe'],['3','Smith'],...recruits.map((x,i)=>[String(i+4),x.name])],a.avatar||'')+'</select></label><label>Detailed artwork<select name="artLook"></select></label><div id="avatarPreview"></div><button type="button" id="shuffleLook">Pick a random design</button><small>Preview for Detailed Pixel Art. Enable it in Settings. Original uses A where no original exists.</small>'+field('name','Name',a.name)+field('role','Role',a.role)+
+ sheet('Agent profile','<label>Use template<select id="template">'+options([['',a.id?'Current profile':'Blank profile'],...starters().map((x,i)=>['r'+i,x.name+' · '+x.role]),...initWorkspace(db).templates.map((x,i)=>[String(i),x.name])],'')+'</select></label><label>Avatar<select name="avatar">'+options([['','Automatic'],['0','Coordinator'],['1','Scout'],['2','Scribe'],['3','Smith'],...recruits.map((x,i)=>[String(i+4),x.name])],a.avatar||'')+'</select></label><label>Detailed artwork<select name="artLook"></select></label><div id="avatarPreview"></div><button type="button" id="shuffleLook">Pick a random design</button><small>Automatic uses the guest artwork or your theme and art settings. Named designs stay fixed.</small>'+field('name','Name',a.name)+field('role','Role',a.role)+
   '<label>Personality<textarea rows="2" name="personality" maxlength="2000" placeholder="For example, direct and curious">'+escapeHTML(a.personality||'')+'</textarea></label>'+
   field('prompt','Instructions sent to your provider',a.prompt,true)+
   '<div class="route-card"><div class="bar"><b>AI connection</b><button class="link" type="button" id="agentReset">Use defaults</button></div>'+
@@ -166,7 +166,8 @@ function member(a){
   const model=initial?cfg.model:db.models[p];
   override=!!selector.value||!!(initial&&a.modelProvider===p&&a.model);
   if(!initial)choice.value='';
-  const updateEffort=id=>{effort.hidden=!effortSupported(p,id);choice.disabled=effort.hidden};
+  const updateEffort=id=>{choice.disabled=!effortSupported(p,id);
+   effort.querySelector('p').textContent=choice.disabled?'Unavailable for this connection. Supported here for OpenAI o3, o4-mini, gpt-5 and gpt-5-mini.':'Higher effort may increase response time and API charges.'};
   updateEffort(model);
   route.innerHTML='<label>Model ID<input id="agentModel" name="model" maxlength="180" value="'+escapeHTML(model)+'" autocomplete="off" spellcheck="false" autocapitalize="off"></label>'+
    '<small id="fit"></small><p class="muted" id="routeHint" role="status"></p>';

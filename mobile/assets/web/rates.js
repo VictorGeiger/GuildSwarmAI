@@ -7,9 +7,21 @@ const prices={
  Grok:{},'Ollama Cloud':{},Ollama:{},OpenRouter:{}
 };
 let routerDate,testingModel=false;
+const openRates={
+ 'gpt-4.1-mini-2025-04-14':'gpt-4.1-mini','gpt-4.1-2025-04-14':'gpt-4.1',
+ 'gpt-5.2-pro-2025-12-11':'gpt-5.2-pro','gpt-5.4-2026-03-05':'gpt-5.4'
+};
+Object.assign(prices.OpenAI,{'gpt-5.4':[2.5,15],'gpt-5.2-pro':[21,168],'gpt-4.1-nano':[.1,.4],'gpt-5-mini':[.25,2],'gpt-5-nano':[.05,.4]});
+function canonicalPrice(p,id){return p==='OpenAI'&&Object.hasOwn(openRates,id)?openRates[id]:id}
+function exampleCost(p,id){
+ if(p==='Ollama'||(p==='OpenRouter'&&(/:free$/.test(id)||id==='openrouter/free')))return 0;
+ const r=prices[p]?.[canonicalPrice(p,id)];
+ return Array.isArray(r)?(2*r[0]+r[1])/20:null
+}
 function priceInfo(provider,id,short=false){
  if(provider==='Ollama')return 'Local PC · no API fee';
- const ref=prices[provider];
+ const original=id;id=canonicalPrice(provider,id);
+ const ref=prices[provider]||{};
  const rate=Object.hasOwn(ref,id)?ref[id]:null;
  const cost=([a,b])=>2*a+b;
  if(provider==='OpenRouter'&&(/:free$/.test(id)||id==='openrouter/free'))return 'Free only · limits apply';
@@ -18,7 +30,8 @@ function priceInfo(provider,id,short=false){
  const paid=Object.values(ref).map(cost).filter(x=>x>0);
  const rank=Math.floor(3*paid.filter(x=>x<total).length/paid.length);
  const tier=total?['$ Low','$$ Medium','$$$ High'][rank]:'Free text';
- return short?tier:tier+' within '+provider+(rate[2]?' · Free tier offered':'')+
+ const estimate=' · ≈ $'+Number((total/20).toPrecision(4))+' / 100 requests';
+ return short?tier+estimate:tier+' within '+provider+estimate+(original===id?'':' · based on '+id)+(rate[2]?' · Free tier offered':'')+
   ' · $'+Number(rate[0].toPrecision(6))+' in / $'+Number(rate[1].toPrecision(6))+' out per million tokens · '+(routerDate&&provider==='OpenRouter'?routerDate:priceDate);
 }
 function priceControls(){

@@ -151,7 +151,7 @@ function openTavern(){
   for(let i=0;i<12;i++)rect(14+i*20,106,2,2,edge);
   play.layer(true);
  }
- box.ontoggle=()=>{localStorage.setItem('guild.scene',box.open?'open':'closed');paint()};
+ box.ontoggle=()=>{if(!$('#topic')?.matches(':focus'))localStorage.setItem('guild.scene',box.open?'open':'closed');paint()};
  paint();const timer=setInterval(()=>{if(!reduce.matches)paint()},40);
  stopScene=()=>{clearInterval(timer);play.cancel();activeGuest='';if(!social?.keep)quietEffects()};
  scene.repaint=paint;

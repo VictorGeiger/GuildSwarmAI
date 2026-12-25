@@ -25,11 +25,17 @@ function modelPicker(input,provider){
  const filter=document.createElement('select');
  filter.setAttribute('aria-label','Model filter');
  filter.innerHTML=options([['all','All models'],['free','Free or free tier'],['paid','Paid rates'],['local','Local'],['vision','Vision'],['tools','Tools']],'all');
- status.before(filter);filter.onchange=show;
+ const sort=document.createElement('select');sort.setAttribute('aria-label','Price order');
+ sort.innerHTML=options([['list','Catalogue order'],['low','Lowest cost first'],['high','Highest cost first']],'list');
+ sort.onchange=show;status.before(filter,sort);filter.onchange=show;
  let ids=[],loaded=false,loading=false;
  function show(){
   const term=search.value.trim().toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
   const matches=ids.filter(id=>passesFilter(provider,id,filter.value)&&term.every(t=>id.toLowerCase().includes(t)));
+  if(sort.value!=='list')matches.sort((a,b)=>{
+   const x=exampleCost(provider,a),y=exampleCost(provider,b);
+   return x==null?Number(y!=null):y==null?-1:(x-y)*(sort.value==='low'?1:-1)
+  });
   const out=document.createDocumentFragment();
   for(const id of matches){
    const option=document.createElement('button');
@@ -91,6 +97,13 @@ function crew(){
    '<small>'+(a.provider?'':a.modelProvider===cfg.provider?'Custom model · ':'Default · ')+escapeHTML(cfg.provider+' · '+(cfg.model||'Choose model')+(cfg.effort?' · '+cfg.effort+' reasoning':''))+'</small>'+
    '<div class="row"><button data-edit="'+id+'" class="link">Edit</button><button data-chat="'+id+'" class="sub">Chat</button></div></div>';
  }).join('');
+ document.querySelectorAll('#content .avatar').forEach((node,i)=>{
+  const a=db.crew[i],img=guestImage(a,48);
+  if(img)return node.replaceChildren(img);
+  const c=document.createElement('canvas');c.width=c.height=96;
+  node.redraw=()=>{if(paintHero(c.getContext('2d'),hallStyle(),skin(a),0,0,96,0,a.artLook))node.replaceChildren(c)};
+  node.redraw()
+ });
  $('#activeFlow').onclick=openWorkflow;
  $('#content').onclick=e=>{
   const d=e.target.dataset;
@@ -145,6 +158,7 @@ function member(a){
   if(guestById(x))playCue(guestById(x).cue);
   member({...x,id:a.id});
  };
+ $('#cancel').textContent='Cancel';
  const selector=$('#agentProvider'),route=$('#agentRoute'),effort=$('#agentEffort'),choice=effort.querySelector('select');
  let override=false,reset=false;
  function updateRoute(initial){

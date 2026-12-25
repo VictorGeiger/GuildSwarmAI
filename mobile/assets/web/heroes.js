@@ -86,7 +86,7 @@ function paintHero(ctx,realm,i,x,y,size,step,look='original'){
    const sheet=new Image();painted.set(key,null);
    sheet.onload=()=>{
     painted.set(key,sheet);
-    window.invalidate?.();
+    window.invalidate?.();document.querySelectorAll('.avatar').forEach(n=>n.redraw?.());document.getElementById('avatarPreview')?.redraw?.();
     document.getElementById('scene')?.repaint?.();
     document.getElementById('avatarPreview')?.redraw?.();
    };
@@ -108,7 +108,7 @@ function paintHero(ctx,realm,i,x,y,size,step,look='original'){
    if(moon){const data=g.getImageData(0,0,b.width,b.height);
     for(let j=3;j<data.data.length;j+=4)data.data[j]=(data.data[j]-215)*7;
     g.putImageData(data,0,0)}
-   painted.set(atlas,b);window.invalidate?.()
+   painted.set(atlas,b);window.invalidate?.();document.querySelectorAll('.avatar').forEach(n=>n.redraw?.());document.getElementById('avatarPreview')?.redraw?.()
   };
   img.src='art/'+atlas+'.png'
  }

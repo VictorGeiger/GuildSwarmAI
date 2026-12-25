@@ -87,4 +87,4 @@ const guestData=[
  }
 ];
 const legendary=guestData.map((g,i)=>({name:g.name,identity:g.id,role:g.title+' · Fictional AI interpretation',
- avatar:String([2,5,1,3,8][i]),personality:g.name,prompt:'Casually chat like '+g.name+' in a tavern.'}));
+ avatar:String([2,5,1,3,8][i]),personality:g.name,prompt:'Channel '+g.name}));

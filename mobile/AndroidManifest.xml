@@ -1,7 +1,9 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.victorgeiger.guildswarmai" android:versionCode="14" android:versionName="0.11.2">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.victorgeiger.guildswarmai" android:versionCode="15" android:versionName="0.12.0">
 <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="35"/>
 <uses-permission android:name="android.permission.INTERNET"/>
 <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+<uses-permission android:name="android.permission.READ_CALENDAR"/>
+<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
 <queries><intent><action android:name="android.speech.RecognitionService"/></intent></queries>
 <application android:label="GuildSwarmAI" android:theme="@android:style/Theme.Material.NoActionBar" android:icon="@drawable/icon" android:allowBackup="false" android:usesCleartextTraffic="false" android:hardwareAccelerated="true">
 <activity android:launchMode="singleTask" android:windowSoftInputMode="adjustResize" android:name="io.github.victorgeiger.guildswarmai.Main" android:screenOrientation="fullUser" android:configChanges="orientation|screenSize|keyboardHidden" android:exported="true">
@@ -11,4 +13,12 @@
  <category android:name="android.intent.category.DEFAULT"/>
  <category android:name="android.intent.category.BROWSABLE"/>
  <data android:scheme="guildswarmai" android:host="return" android:path="/openrouter"/>
-</intent-filter></activity></application></manifest>
+</intent-filter><intent-filter>
+ <action android:name="android.intent.action.SEND"/>
+ <category android:name="android.intent.category.DEFAULT"/>
+ <data android:mimeType="text/*"/>
+ <data android:mimeType="image/*"/>
+ <data android:mimeType="application/json"/>
+</intent-filter></activity>
+<receiver android:name=".CareAlarm" android:exported="false"/>
+</application></manifest>

@@ -60,7 +60,7 @@ public final class Main extends Activity {
         return new WebResourceResponse("text/plain","utf-8",404,"Not Found",Collections.emptyMap(),new ByteArrayInputStream(new byte[0]));
       }
     });
-    bridge=new Bridge(this);
+    bridge=new Bridge(this);bridge.devices.accept(getIntent());
     // WebView draws its own viewport and does not reliably honour View padding.
     // Size its parent instead. Legacy devices use decor fitting + adjustResize.
     FrameLayout host=new FrameLayout(this);
@@ -79,6 +79,8 @@ public final class Main extends Activity {
     host.requestApplyInsets();
     web.loadUrl("https://"+HOST+"/mobile.html");
   }
+  void signalShare(){web.evaluateJavascript("window.checkShared?.()",null);}
+  @Override protected void onNewIntent(android.content.Intent i){super.onNewIntent(i);bridge.devices.accept(i);}
   @Override public void onBackPressed(){
     web.evaluateJavascript("window.mobileBack ? mobileBack() : false",r->{if(!"true".equals(r))moveTaskToBack(true);});
   }
@@ -87,10 +89,11 @@ public final class Main extends Activity {
   }
   @Override public void onRequestPermissionsResult(int code,String[] names,int[] grants){
     super.onRequestPermissionsResult(code,names,grants);
+    bridge.devices.permission(code,grants.length>0&&grants[0]==0);
     if(code==701)bridge.voice.permission(grants.length>0&&grants[0]==0);
   }
   @Override protected void onStop(){bridge.voice.cancel();super.onStop();}
-  protected void onPause(){if(bridge.voice.engine!=null)bridge.voice.cancel();web.onPause();super.onPause();}
-  protected void onResume(){super.onResume();web.onResume();}
+  protected void onPause(){if(bridge.voice.engine!=null)bridge.voice.cancel();web.evaluateJavascript("window.pausePets?.()",null);web.onPause();super.onPause();}
+  protected void onResume(){super.onResume();web.onResume();CareAlarm.schedule(this,0);web.evaluateJavascript("window.resumePets?.()",null);}
   protected void onDestroy(){bridge.close();web.destroy();super.onDestroy();}
 }

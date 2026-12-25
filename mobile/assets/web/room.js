@@ -40,7 +40,7 @@ window.setProject=key=>{
 function visit(a){
  const i=parent.careTarget?.(a.id)??-1;
  if(i<0)return null;
- const prop=props.find(p=>p.type===['desk','bed','hearth'][i]);
+ const prop=props.find(p=>p.type===['basket','bed','hearth'][i]);
  if(!prop)return null;
  for(const offset of [48,-48]){
   const goal={x:prop.x+offset,y:prop.y+8};
@@ -103,6 +103,14 @@ function furniture(p){
  }else if(type==='hearth'){
   diamond(0,-2,36,20,ink,gold);aura(0,-26,48,'#ff8634');
   for(const i of [-1,1,0])diamond(i*9,-21,9,i?14:24,i?'#fa6a24':'#ffde63',gold);
+ }else if(type==='basket'){
+  const block=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
+  block(-24,-23,48,23,'#472339');block(-21,-20,42,17,'#cc7534');
+  for(let i=-18;i<=18;i+=9)block(i,-20,4,17,'#ffba5e');
+  for(const [x,y,col] of [[-15,-28,'#e53e38'],[12,-28,'#9aba33'],[0,-36,'#ff5844']]){
+   block(x-7,y-6,14,14,col);block(x-4,y-4,4,4,'#fff2a0');block(x,y-11,8,5,'#67ad37')
+  }
+  block(-26,-23,52,5,'#ffe58e')
  }else if(type==='lamp'){
   diamond(0,0,24,12,oak,gold);line([0,0,0,-52],gold,5);
   aura(0,-54,43);diamond(0,-54,13,22,glow,gold);diamond(0,-54,5,13,'#fff6dc');
@@ -119,16 +127,22 @@ function furnish(){
  $('#expand').textContent=wide?'Expanded ✓':'Expand floor';
  $('#expand').disabled=wide;
  const labels=kind==='forest'?['Firefly lamp','Bloom bed']:kind==='forge'?['Brazier','Ember altar']:['Star lamp','Crystal altar'];
- labels.push('Rest bed','Hearth');
+ labels.push('Rest bed','Hearth','Fruit basket');
  $('#choices').innerHTML=labels.map((s,i)=>'<button data-add="'+i+'">＋ '+s+'</button>').join('')+'<button id="undo">Remove last extra</button>';
  for(const b of panel.querySelectorAll('[data-add]'))b.onclick=()=>{
   for(let y=0;y<300;y+=62)for(let sign of [1,-1])for(let x=-240;x<=240;x+=60){
-   const p={type:['lamp','altar','bed','hearth'][b.dataset.add],x,y:y*sign,size:66,extra:true};
+   const p={type:['lamp','altar','bed','hearth','basket'][b.dataset.add],x,y:y*sign,size:66,extra:true};
    if(clearSpot(p)){props.push(p);storeLayout();panel.close();return}
   }
   $('#tip').textContent='Make more space first.';
  };
  $('#undo').onclick=()=>{if(props.at(-1)?.extra){props.pop();storeLayout();panel.close()}};
+ for(const [type,label] of [['basket','fruit basket'],['bed','rest bed'],['hearth','hearth']]){
+  if(!props.some(p=>p.type===type))continue;
+  const b=document.createElement('button');b.textContent='Remove '+label;
+  b.onclick=()=>{props.splice(props.map(p=>p.type).lastIndexOf(type),1);storeLayout();panel.close()};
+  $('#choices').append(b)
+ }
  panel.showModal();
 }
 $('#decor').onclick=()=>{editing=!editing;$('#decor').textContent=editing?'✓ Finish moving':'✧ Furnish';if(editing)furnish()};
@@ -281,8 +295,10 @@ function background(){
  if(fancy)sprite(moon?1:forge?13:5,0,doorY,141,141);
  c=ctx;dirty=false;
 }
-const careMarks=new Map();
-window.careMark=(id,icon)=>{const start=performance.now();careMarks.set(id,{icon,start,until:start+950});wake()};
+const careMarks=new Map(),needArt=new Image();
+needArt.src='art/care.png';needArt.onload=()=>wake();
+window.careMark=(id,icon)=>{const start=performance.now();careMarks.set(id,{icon,start,until:start+(icon==='♥'?950:3000)});wake();
+ setTimeout(()=>{if(careMarks.get(id)?.start===start){careMarks.delete(id);wake()}},icon==='♥'?950:3000)};
 function actor(a,t){
  const moving=a.goal&&!reduced.matches,busy=jobs.get(a.id);
  const phase=t*(moving?10:busy?6:2)+a.index*1.7;
@@ -301,6 +317,12 @@ function actor(a,t){
  const mark=careMarks.get(a.id);
  if(mark&&performance.now()<mark.until){
   const top=a.top-26-(mark.icon==='♥'?(performance.now()-mark.start)/35:0);
+  if(mark.icon!=='♥'){
+   const row=reduced.matches?0:Math.floor((performance.now()-mark.start)/500)%2;
+   if(needArt.naturalWidth){c.save();c.imageSmoothingEnabled=false;
+    c.drawImage(needArt,mark.icon*96,row*96,96,96,x-32,top-37,64,64);c.restore()}
+   return
+  }
   c.save();c.fillStyle='#fff3cf';c.fillRect(x-18,top-17,36,34);c.fillRect(x-4,top+17,8,5);
   c.textAlign='center';c.fillStyle='#ad3841';c.font='bold 22px system-ui';c.fillText(mark.icon,x,top+8);c.restore()
  }

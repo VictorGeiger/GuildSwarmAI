@@ -3,7 +3,7 @@ function quickOptions(w){
  const saved=w.breakPrefs||{},bag=w.crew.slice(),pool=[];
  const count=Math.min(bag.length,10,Math.max(1,Number(saved.count)||2));
  while(pool.length<count)pool.push(bag.splice(Math.floor(Math.random()*bag.length),1)[0]);
- const quick={pool,cursor:0,notes:[],nick:String(saved.nick||'').slice(0,36),keep:!!saved.keep,endless:saved.endless??true};
+ const quick={pool,cursor:0,notes:[],nick:String(saved.nick||'').slice(0,36),keep:saved.keep??true,endless:saved.endless??true};
  for(const [key,,min,max,fallback] of sliders){
   const value=saved[key]??({minutes:2,limit:3}[key]??fallback);
   quick[key]=Number.isInteger(value)?Math.min(max,Math.max(min,value)):fallback;
@@ -39,13 +39,13 @@ function retireScene(){
  innMusic(false);
  const scene=$('#scene');
  scene.style.background='black';
- scene.style.transition=matchMedia('(prefers-reduced-motion: reduce)').matches?'none':'filter 1.2s';
+ scene.style.transition=matchMedia('(prefers-reduced-motion: reduce)').matches?'none':'filter 2.4s';
  scene.style.filter='brightness(0)';
  if(tunes())playCue(hallStyle()+'.mp3');
 }
 function guestById(a){return guestData.find(g=>g.id===a?.identity)}
 function guestImage(a,width=32){
- const guest=guestById(a);if(!guest)return;
+ const guest=guestData.find(g=>g.id===designs.get(chosenLook(a))?.guest);if(!guest)return;
  const img=new Image();img.src='adventure/'+guest.id+'.webp';img.alt=guest.name+' · Fictional AI interpretation';
  img.className='face';img.style.cssText='object-fit:contain;width:'+width+'px;height:'+width+'px';return img;
 }

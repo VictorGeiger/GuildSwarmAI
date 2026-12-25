@@ -40,17 +40,17 @@ function breakRoom(){
   if(!reopen&&!topic.matches(':focus')){baseline=h;return}
   if(!reopen&&baseline-h>90){
    gap=main.scrollHeight-main.scrollTop-main.clientHeight;
-   reopen=true;sceneBox.dataset.keyboard=sceneBox.open?'open':'closed';
+   document.body.classList.add('innTyping');reopen=true;sceneBox.dataset.keyboard=sceneBox.open?'open':'closed';
    sceneBox.open=false;
    requestAnimationFrame(()=>{if(topic.isConnected)main.scrollTop=main.scrollHeight})
   }else if(reopen&&h>=baseline-60){
-   reopen=false;sceneBox.open=sceneBox.dataset.keyboard==='open';delete sceneBox.dataset.keyboard;
+   document.body.classList.remove('innTyping');reopen=false;sceneBox.open=sceneBox.dataset.keyboard==='open';delete sceneBox.dataset.keyboard;
    requestAnimationFrame(()=>{if(topic.isConnected)main.scrollTop=main.scrollHeight-main.clientHeight-gap})
   }
  }
  viewport.addEventListener('resize',keyboard);
  const cleanup=stopScene;
- stopScene=()=>{viewport.removeEventListener('resize',keyboard);cleanup?.()};
+ stopScene=()=>{document.body.classList.remove('innTyping');viewport.removeEventListener('resize',keyboard);cleanup?.()};
  topic.onkeydown=e=>{
   if(e.key!=='Enter'||e.shiftKey||e.isComposing||e.keyCode===229)return;
   e.preventDefault();
@@ -124,7 +124,7 @@ function roundControls(){
  }else if(round){
   area.innerHTML='<b>☽ Your guild has rested for '+round.used+' candlemark'+(round.used===1?'':'s')+'.</b><p>'+round.used+' calls attempted · next round up to '+round.limit+' calls or '+round.minutes+' min</p><button id="stay">Keep going</button> <button id="retire">Retire for the evening</button>';
   $('#stay').onclick=()=>{if(round)startRound(round)};
-  $('#retire').onclick=()=>{round=null;retireScene();roundControls()};
+  $('#retire').onclick=()=>{restParticipants(round.pool);round=null;retireScene();roundControls()};
  }
 }
 const sliders=[
@@ -141,8 +141,8 @@ function inviteCrew(){
  '<details class="tuning" open><summary>Timing &amp; conversation</summary>'+
  sliders.map(([key,title,min,max,value])=>'<label class="tune">'+title+' <output></output><input type="range" name="'+key+'" min="'+min+'" max="'+max+'" value="'+Number(opt[key]??value)+'"></label>').join('')+
  '</details><details open><summary>Session preferences</summary><label>Call me<input maxlength="36" name="nick" placeholder="Optional nickname" value="'+escapeHTML(opt.nick)+'"></label>'+
- '<label class="choice"><input type="checkbox" name="endless" '+(opt.endless?'checked':'')+'>Check in for another round</label>'+
- '<label class="choice"><input type="checkbox" name="leave" '+(!opt.keep?'checked':'')+'>Stop session and music when leaving Tavern</label>'+
+ '<label class="choice"><input type="checkbox" name="endless" '+((opt.endless??true)?'checked':'')+'>Check in for another round</label>'+
+ '<label class="choice"><input type="checkbox" name="leave" '+(opt.keep===false?'checked':'')+'>Stop session and music when leaving Tavern</label>'+
  '<small>Off keeps the break across tabs until a work message, Stop or the round limit. Backgrounding ends the break.</small></details>'+
  (notes.length?'<details><summary>Share recent notes · optional</summary><p>Checked text goes to every listed provider for this break and continuations.</p>'+notes.map((n,i)=>'<label class="choice"><input name="note" type="checkbox" value="'+i+'">'+escapeHTML((n.title+' — '+n.text).slice(0,260))+'</label>').join('')+'</details>':'')+
  '<p id="speakers"></p><small>Speakers share names, roles and short personality descriptions with their selected providers. API charges may apply. First limit reached ends the round.</small>',f=>{

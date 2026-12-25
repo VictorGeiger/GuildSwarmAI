@@ -24,7 +24,7 @@ env.offlineDecay(stats=[0,.1,100],86400000);assert.deepEqual(stats,[0,.1,1]);
 vm.runInContext('careReady=true;db.awayAt=Date.now()-3600000;resumeCare()',env);
 let saved=env.db.care['agent-x'].slice();assert.ok(Math.abs(saved[0]-55)<.01);
 env.resumeCare();assert.deepEqual(env.db.care['agent-x'],saved);
-assert.equal(vm.runInContext('releases.length',env),16);
+assert.equal(vm.runInContext('releases.length',env),17);
 console.log('PASS proportional PNG limits, pricing, dialogue, offline simulation, duplicate resume and release history');
 assert.equal(env.stripLabel('**Bob Marley**: **Hello**','Bob Marley'),'**Hello**');
 assert.equal(env.stripLabel('Bob Marley: `code`','Bob Marley'),'`code`');

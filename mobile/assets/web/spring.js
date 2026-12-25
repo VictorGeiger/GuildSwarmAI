@@ -1,5 +1,6 @@
 'use strict';
 const releases=[
+ ["0.12.1","The Cosy Guild • Choose named artwork across themes and see Legendary Guests in both rooms. Add a fruit basket for snacks, watch animated care bubbles and retire to restore Energy. Tavern typing has more room. Find reasoning effort in each agent profile."],
  [
   "0.12.0",
   "Pick character portraits visually, adjust Tavern typing speed and export proportional PNGs. Explore device sources, compare model costs and send feedback in Settings. Optional care reminders and permanent crew loss are off by default."

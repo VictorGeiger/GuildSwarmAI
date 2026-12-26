@@ -9,6 +9,38 @@ function stats(w,id){
  if(!Array.isArray(a)||a.length!==3||!a.every(v=>Number.isFinite(v)&&v>=0&&v<=100))w.care[key]=[70,70,70];
  return w.care[key];
 }
+function bank(w,id){
+ const book=w.careBanks??={};
+ const b=book['agent-'+id]??={points:0,eligible:false,until:[0,0,0]};
+ if(stats(w,id).some(n=>n<80))b.eligible=true;
+ return b
+}
+function awardCare(id,i,n){
+ const v=stats(db,id),b=bank(db,id);
+ v[i]=Math.min(100,v[i]+n);
+ if(v[i]===100)b.until[i]=Date.now()+60000;
+ if(b.eligible&&v.every(x=>x===100)){
+  b.eligible=false;b.points++;
+  const a=db.crew.find(x=>x.id===id);
+  if(a&&typeof say==='function'){
+   say('💛 '+a.name+' earned a care point!');
+   room?.contentWindow?.careMark?.(id,'♥');
+   unlockEffects();if(fx)chirp(fx,2,true);
+   const heart=document.createElement('span');heart.textContent='💛';
+   Object.assign(heart.style,{position:'fixed',bottom:'12%',left:'48%',fontSize:'38px',pointerEvents:'none'});
+   (modal.open?modal:document.body).append(heart);
+   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)heart.animate([{opacity:1},{transform:'translateY(-90px)',opacity:0}],1250);
+   setTimeout(()=>heart.remove(),1250)
+  }
+ }
+}
+function poolPoints(){return db.crew.reduce((n,a)=>n+bank(db,a.id).points,0)}
+function spendCare(n){
+ if(!Number.isSafeInteger(n)||n<1||n>poolPoints())return false;
+ const banks=db.crew.map(a=>bank(db,a.id)).sort((a,b)=>b.points-a.points);
+ for(const b of banks){const take=Math.min(n,b.points);b.points-=take;n-=take;if(!n)break}
+ return true
+}
 function decay(v,minutes){
  [60,90,120].forEach((duration,i)=>v[i]=Math.max(0,v[i]-100*minutes/duration));
 }
@@ -18,7 +50,11 @@ function careTick(){
  if(!away&&!document.hidden&&lastCare!==null&&(view==='Station'||view==='Lounge')&&careOn()){
   const minutes=Math.min(16000,now-lastCare)/60000;
   for(const a of db.crew){
-   decay(stats(db,a.id),minutes);
+   const v=stats(db,a.id),b=bank(db,a.id),stamp=Date.now();
+   [60,90,120].forEach((duration,i)=>{
+    const elapsed=Math.max(0,Math.min(minutes,(stamp-b.until[i])/60000));
+    v[i]=Math.max(0,v[i]-100*elapsed/duration)
+   });bank(db,a.id);
    companion(a.id).points+=minutes/5;
   }
   save();
@@ -99,7 +135,7 @@ function careOptions(){
  })
 }
 function restParticipants(pool){
- for(const a of pool)if(db.crew.some(m=>m.id===a.id))stats(db,a.id)[1]=100;
+ for(const a of pool)if(db.crew.some(m=>m.id===a.id))awardCare(a.id,1,100);
  save()
 }
 let cryTimes=new WeakMap();
@@ -112,7 +148,15 @@ function checkCries(){
   let due=cryTimes.get(a);
   if(due===undefined||now-due>2000)due=now+1000+7000*Math.random();
   if(now>=due){
-   careSound(a,v.indexOf(min));
+   const queue=cryTimes,owner=db,order=[0,1,2].filter(i=>v[i]<30);
+   const next=()=>{
+    if(queue!==cryTimes||owner!==db||!queue.has(a)||!owner.crew.includes(a)||away||document.hidden||view!=='Station'||!careOn()||social?.pool.includes(a))return;
+    while(order.length&&stats(owner,a.id)[order[0]]>=30)order.shift();
+    if(!order.length)return;
+    careSound(a,order.shift());
+    if(order.length)setTimeout(next,3000)
+   };
+   cryTimes.set(a,due);next();
    due=now+(15000+1500*min)*(.88+.24*Math.random())
   }
   cryTimes.set(a,due)
@@ -125,7 +169,7 @@ function careSound(a,i,happy=false){
  room?.contentWindow?.careMark?.(a.id,happy?'♥':i);
  unlockEffects();if(!fx)return;
  const osc=fx.createOscillator(),gain=fx.createGain(),now=fx.currentTime;
- const pitch=340+(db.crew.indexOf(a)%9)*38;
+ const pitch=340+(db.crew.indexOf(a)%9)*38+(happy?90:i*65);
  osc.type='triangle';osc.frequency.setValueAtTime(pitch,now);
  osc.frequency.exponentialRampToValueAtTime(pitch*1.65,now+.16);
  osc.frequency.exponentialRampToValueAtTime(pitch*(happy?2:.64),now+.48);
@@ -137,7 +181,7 @@ function loss(a){
  if(!careFlag('mortality')||run||social||round||modal.open||db.threads.some(t=>t.checkpoint))return false;
  const left=db.crew.filter(m=>m!==a);
  if(left.length){
-  reassignCrew(a,left[0].id,left);save();render();
+  if(db.careBanks)delete db.careBanks["agent-"+a.id];reassignCrew(a,left[0].id,left);save();render();
   sheet(a.name+' has passed away.','<p>Their chair sits empty by the fireplace. The Guild will remember them.</p>');
  }else{
   const w=db;
@@ -158,7 +202,7 @@ function checkNeeds(){
 }
 function reward(id,i){
  const a=db.crew.find(a=>a.id===id);
- if(a){cryTimes.delete(a);careSound(a,i,true)}
+ if(a)careSound(a,i,true)
 }
 
 function careSettings(){
@@ -170,6 +214,7 @@ function careSettings(){
 function paintCare(id){
  const values=stats(db,id);
  $('#mood').textContent=({Happy:'😄 ',Content:'🙂 ',Grumpy:'😠 '})[mood(values)]+mood(values);paintBond(id);
+ $('#mood').textContent+=' · 💛 '+bank(db,id).points+' · Pool '+poolPoints();
  values.forEach((v,i)=>{
   $('#bar'+i).value=v;
   $('#score'+i).textContent=Math.round(v)+'%';
@@ -195,7 +240,7 @@ function mountCare(id){
   careTick();
   const i=Number(e.target.dataset.treat),values=stats(db,id);
   if(values[i]<30)reward(id,i);
-  values[i]=Math.min(100,values[i]+35);
+  awardCare(id,i,35);
   paintCare(id);
   const reply=$('#reaction');
   reply.textContent=treat(id,i);save();
@@ -217,6 +262,10 @@ function bondTitle(id){
  const b=companion(id);
  return friendship[tier(b)]+' · '+Math.floor(b.points)+' ♥';
 }
+function stationBook(key){
+ if(key!==(db.hallKey?'.'+db.hallKey:''))return null;
+ return db.stationBook??={layout:null,stored:[]}
+}
 function careTarget(id){
  if(view!=='Station'||!careOn()||document.hidden)return -1;
  const v=stats(db,id);
@@ -224,7 +273,7 @@ function careTarget(id){
 }
 function recover(id,i){
  if(careTarget(id)!==i)return false;
- const v=stats(db,id);if(v[i]<30&&v[i]+25>=30)reward(id,i);v[i]+=25;
+ const v=stats(db,id);if(v[i]<30&&v[i]+25>=30)reward(id,i);awardCare(id,i,25);
  if($('#care')?.dataset.id===id)paintCare(id);
  save();return true;
 }

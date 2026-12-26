@@ -1,5 +1,6 @@
 'use strict';
 const releases=[
+ ["0.12.2","The Caring Guild • Restore all needs after one falls below 80% to earn a care point. Tap a basket, bed or hearth to buy three uses per point. Connect a compatible folder from Projects and review matching excerpts before sending. Browse past and future calendar events in Sources."],
  ["0.12.1","The Cosy Guild • Choose named artwork across themes and see Legendary Guests in both rooms. Add a fruit basket for snacks, watch animated care bubbles and retire to restore Energy. Tavern typing has more room. Find reasoning effort in each agent profile."],
  [
   "0.12.0",
@@ -110,7 +111,7 @@ function resizePanel(box,original,pixel){
   },180)
  }
  x.oninput=y.oninput=e=>{vertical=e.target===y;update()};sharp.onchange=update;
- button.onclick=()=>native('publish',{name:'Artwork-'+out.width+'x'+out.height+'.png',png:out.toDataURL().split(',')[1]}).catch(e=>say(e.message));
+ button.onclick=()=>saveArtwork({name:'Artwork-'+out.width+'x'+out.height+'.png',png:out.toDataURL().split(',')[1]}).catch(e=>say(e.message));
  panel.onkeydown=e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();update()}};
  update()
 }

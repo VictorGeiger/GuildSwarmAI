@@ -6,7 +6,7 @@ function initWorkspace(w){
 function projectMenu(){
  if(run||social)return say('Stop the current session before switching.');
  const w=initWorkspace(db);
- sheet('Projects','<button type="button" id="deliveries">Deliverables</button> <button type="button" id="makeImage">Generate image</button> <button type="button" id="projectExport">Export project</button> <button type="button" id="findAll">Search this project</button>'+field('title','Current project',w.project)+field('rules','Rules for every work request',w.rules,true)+
+ sheet('Projects','<button type="button" id="projectFolder">Project folder</button><button type="button" id="deliveries">Deliverables</button> <button type="button" id="makeImage">Generate image</button> <button type="button" id="projectExport">Export project</button> <button type="button" id="findAll">Search this project</button>'+field('title','Current project',w.project)+field('rules','Rules for every work request',w.rules,true)+
  field('memory','Shared project memory · review before approving',w.memory,true)+
  '<label class="choice"><input type="checkbox" name="share" '+(w.share?'checked':'')+'>Approve sharing memory with work agents</label><small>Rules and approved memory stay in this project. Settings → Shared context also applies to each work request here. Break Room uses only its own brief.</small>'+
  '<h3>Switch project</h3>'+w.others.map((o,i)=>'<button type="button" data-switch="'+i+'">'+escapeHTML(o.project)+'</button>').join('')+
@@ -32,10 +32,11 @@ function projectMenu(){
  db=initWorkspace({...next,others:[old,...others.filter(x=>x!==next)]});
  modal.close();notice='';save();go('Chat');
  }
- $('#createProject').onclick=()=>sheet('New project',field('project','Name')+'<p>Starts with empty chats and default crew. Provider settings are copied. Device keys are shared.</p>',f=>{
+ $('#projectFolder').onclick=()=>folderPanel();
+ $('#createProject').onclick=()=>sheet('New project',field('project','Name')+'<label class="choice"><input type="checkbox" name="connectFolder">Choose project folder after creation</label><p>Starts with empty chats and default crew. Provider settings are copied. Device keys are shared.</p>',f=>{
  const name=f.get('project').trim();
  if(!name||[w,...w.others].some(x=>x.project===name)){say('Choose a unique name');return false}
- activate({...defaults(),hallKey:uid(),project:name,provider:w.provider,models:{...w.models},economy:w.economy});
+ activate({...defaults(),hallKey:uid(),project:name,provider:w.provider,models:{...w.models},economy:w.economy});if(f.has("connectFolder"))setTimeout(()=>folderPanel(true),0);
  });
  $('#origin').onchange=e=>modal.querySelectorAll('[data-origin]').forEach(el=>el.hidden=!!e.target.value&&el.dataset.origin!==e.target.value);
  $('#importText').onclick=async()=>{try{const t=await native('attach');if(db===w)saveFile(t,"Imported")}catch(e){say(e.message)}};

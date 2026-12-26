@@ -58,8 +58,8 @@ final class Bridge {
   volatile String currentProject="";
   final Dictation voice;
   RouterLogin login;
-  final DeviceSources devices;
-  Bridge(Main a){app=a;devices=new DeviceSources(this);voice=new Dictation(this);prefs=a.getSharedPreferences("providers",0);}
+  final DeviceSources devices;final ProjectFolder folders;
+  Bridge(Main a){app=a;folders=new ProjectFolder(this);devices=new DeviceSources(this);voice=new Dictation(this);prefs=a.getSharedPreferences("providers",0);}
   void attach(WebView web){
     cancel();if(port!=null)port.close();
     WebMessagePort[] pair=web.createWebMessageChannel();
@@ -101,6 +101,7 @@ final class Bridge {
   void receive(JSONObject q)throws Exception{
     String id=q.getString("id"),op=q.getString("op"),p=q.optString("provider");
     currentProject=q.optString("workspaceId","");
+    if(folders.handle(q,op,id))return;
     if(devices.handle(q,op,id))return;
     if(op.equals("source")){
       try{new Sources(this,q).start(q);}catch(Exception ex){reply(id,"","Check the project and HTTPS server address.");}return;
@@ -239,6 +240,7 @@ final class Bridge {
     }finally{staged.delete();dir.delete();}
   }
   void fileResult(int code,int result,Intent data){
+    if(code==729){folders.picked(result,data);return;}
     String id=fileId;fileId=null;String payload=export;export=null;JSONObject content=binary;binary=null;
     if(id==null)return;
     if(result!=Activity.RESULT_OK||data==null||data.getData()==null){reply(id,"","Cancelled");return;}

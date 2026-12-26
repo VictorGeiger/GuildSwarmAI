@@ -449,7 +449,7 @@ function loop(now){
    }
    continue;
   }
-  if(!a.goal&&!jobs.has(a.id)&&(a.wait-=reduced.matches?.5:dt)<=0){
+  if(!a.goal&&!jobs.has(a.id)&&(a.wait-=(reduced.matches ? .5 : dt))<=0){
    const p=home(a.index);a.place=(a.place+1)%3;
    a.visit=null;a.goal=visit(a)??(reduced.matches?null:a.place===1?{x:p.x*.42,y:p.y*.6}:a.place===2?{x:p.x*1.15,y:p.y*.18}:p);
   }

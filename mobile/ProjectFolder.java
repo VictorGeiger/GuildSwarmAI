@@ -16,6 +16,11 @@ import java.util.*;
 import java.util.zip.*;
 
 final class ProjectFolder {
+ // Memory-only per-project text cache. Re-list the tree and check versions on each search.
+ final Map<String,String> index=new LinkedHashMap<>();
+ String indexedProject="";
+ int cached;
+ void clearIndex(){index.clear();cached=0;}
  final Bridge b;
  final ContentResolver cr;
  String pending, pendingKey;
@@ -39,7 +44,7 @@ final class ProjectFolder {
    try{
     String raw=b.prefs.getString(k,"");
     if(op.equals("folderDisconnect")||op.equals("folderReadonly")){
-     boolean off=op.equals("folderDisconnect");
+     clearIndex();boolean off=op.equals("folderDisconnect");
      SharedPreferences.Editor edit=b.prefs.edit().remove(k+"/write");
      if(off)edit.remove(k);
      edit.commit();release(raw);
@@ -59,6 +64,7 @@ final class ProjectFolder {
      }
      return;
     }
+    if(!k.equals(indexedProject)||q.optBoolean("refresh")){clearIndex();indexedProject=k;}
     b.reply(id,scan(tree,root,q.optString("query")),"");
    }catch(Exception ex){b.reply(id,"","Folder unavailable or permission lost. Reconnect a supported folder and check access.");}
   });
@@ -84,7 +90,7 @@ final class ProjectFolder {
    cr.takePersistableUriPermission(u,flags);
    String old=b.prefs.getString(k,"");
    b.prefs.edit().putString(k,u.toString()).putBoolean(k+"/write",flags==3).commit();
-   release(old);release(u);
+   release(old);release(u.toString());
    b.reply(id,flags==3?"write":"read","");
   }catch(Exception ex){b.reply(id,"","Cannot retain this folder. Try a different location.");}
  }
@@ -115,10 +121,10 @@ final class ProjectFolder {
   ByteArrayOutputStream output=new ByteArrayOutputStream();
   if(!dir){if(binary)Workshop.write(q,output);else output.write(q.optString("text").getBytes(StandardCharsets.UTF_8));}
   if(!key(b.currentProject).equals(key)||!tree.toString().equals(b.prefs.getString(key,""))||!b.prefs.getBoolean(key+"/write",false))throw new IOException();
-  if(target==null)target=DocumentsContract.createDocument(cr,doc(tree,root),dir?Document.MIME_TYPE_DIR:binary?Workshop.mime(q):"text/plain",name);
+  if(target==null)target=DocumentsContract.createDocument(cr,doc(tree,root),dir?Document.MIME_TYPE_DIR:binary?Workshop.mime(q):name.endsWith(".csv")?"text/csv":name.endsWith(".json")?"application/json":name.endsWith(".html")?"text/html":"text/plain",name);
   if(target==null)throw new IOException();
   if(!dir)try(OutputStream out=cr.openOutputStream(target,"wt")){output.writeTo(out);}
-  b.reply(id,"{}","");
+  clearIndex();b.reply(id,"{}","");
  }
  String scan(Uri tree,String root,String query)throws Exception{
   ArrayDeque<String[]> todo=new ArrayDeque<>();todo.add(new String[]{root,""});
@@ -142,7 +148,14 @@ final class ProjectFolder {
       if(chars>=3000000||read>=300){notes.add(path+" · scan budget reached");continue;}
       if(c.getLong(3)>8388608){notes.add(path+" · over 8 MiB");continue;}
       if(type!=null&&type.startsWith("image/")){notes.add(path+" · use Chat photo with a vision model");continue;}
-      String body=extract(doc(tree,id),path.toLowerCase(Locale.ROOT),type);
+      String token=doc(tree,id).toString()+"@"+c.getLong(4)+":"+c.getLong(3);
+      String body=index.get(token);
+      if(body==null){
+       body=extract(doc(tree,id),path.toLowerCase(Locale.ROOT),type);
+       if(body!=null&&c.getLong(4)>0&&body.length()+cached<3000000){
+        index.put(token,body);cached+=body.length();
+       }
+      }
       if(body==null||body.trim().isEmpty()){notes.add(path+" · no readable text");continue;}
       chars+=body.length();read++;
       String text=body.toLowerCase(Locale.ROOT),title=path.toLowerCase(Locale.ROOT);
@@ -176,9 +189,22 @@ final class ProjectFolder {
   try(InputStream in=cr.openInputStream(uri)){
    if(sheet||word)return office(in,sheet);
    String s=new String(bytes(in,8388608),StandardCharsets.UTF_8);
+   if(name.endsWith(".csv")||name.endsWith(".tsv"))s=table(s,name.endsWith(".csv")?',':'\t');
    if(name.matches(".*[.]html?"))s=android.text.Html.fromHtml(s,0).toString();
    return s;
   }
+ }
+ static String table(String s,char sep){
+  StringBuilder out=new StringBuilder();boolean quoted=false;
+  for(int i=0;i<s.length();i++){
+   char ch=s.charAt(i);
+   if(ch=='"'){
+    if(quoted&&i+1<s.length()&&s.charAt(i+1)=='"'){out.append(ch);i++;}
+    else quoted=!quoted;
+   }else if(!quoted&&ch==sep)out.append(" | ");
+   else if(ch!='\r')out.append(ch);
+  }
+  return out.toString();
  }
  static class Pdf{
   static String read(ContentResolver cr,Uri uri)throws Exception{

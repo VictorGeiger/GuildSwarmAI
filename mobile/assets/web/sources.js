@@ -31,7 +31,7 @@ function sourcePanel(shared=false){
  const project=db,recipients=()=>planFor(project.agent).map(x=>x.a.name+' → '+x.provider+' / '+x.model).join(' · ');
  sheet('Read from a source','<p id="route"></p>'+
  (inbound?'<button type="button" id="incoming">Choose shared item destination</button>':'')+
- '<h3>Project folder</h3><button id="folderManage" type="button">'+escapeHTML(project.folderName||'Connect a folder')+'</button><label>Find documents<input id="folderQuery" placeholder="Keywords or filename"></label><button id="findDocs" type="button">Search folder</button>'+
+ '<h3>Project folder</h3><button id="folderManage" type="button">'+escapeHTML(project.folderName||'Connect a folder')+'</button><label>Find documents<input id="folderQuery" placeholder="Keywords or filename"></label><button id="findDocs" type="button">Refresh and search</button>'+
  '<h3>Device calendar</h3><button id="calList" type="button">Choose calendars</button><div id="calChoice"></div><small id="calSummary"></small><div class="row wrap">'+['Today','Tomorrow','Next 7 days','Past 30 days','Next 30 days'].map((t,i)=>'<button type="button" data-day="'+i+'">'+t+'</button>').join('')+'</div><div class="row"><label>From<input type="date" id="calFrom"></label><label>Through<input type="date" id="calTo"></label></div><button type="button" data-day="5">Read custom range</button>'+
  '<h3>Public GitHub</h3><label>Repository link or owner/repository<input id="selection" maxlength="300"></label><select aria-label="GitHub content" id="operation">'+options([['issues','Issues'],['pulls','Pull requests'],['actions/runs','Build results']],'issues')+'</select><small id="outbound"></small><button type="button" id="readSource">Read GitHub</button>'+
  '<details><summary>Advanced integrations</summary><p>Experimental MCP discovery only. Tool execution is disabled.</p><label>Trusted HTTPS endpoint<input id="endpoint"></label><button type="button" id="discover">List tools</button><p>Remove previously stored source tokens for this project. Revoke access at the provider too.</p><button type="button" id="forget">Clear old tokens</button></details>'+
@@ -71,7 +71,7 @@ function sourcePanel(shared=false){
  }
  if($('#incoming'))$('#incoming').onclick=chooseDestination;
  $('#folderManage').onclick=()=>folderPanel();
- $('#findDocs').onclick=()=>read('Project folder','folderScan',{query:$('#folderQuery').value});
+ $('#findDocs').onclick=()=>read('Project folder','folderScan',{query:$('#folderQuery').value,refresh:true});
  const cal=project.calendarPrefs??={ids:[],range:0};
  const summary=()=>$('#calSummary').textContent=(cal.ids.length?cal.ids.length+' selected':'All device calendars')+' · '+modal.querySelector('[data-day="'+cal.range+'"]').textContent;
  $('#calFrom').value=cal.from||'';$('#calTo').value=cal.to||'';summary();

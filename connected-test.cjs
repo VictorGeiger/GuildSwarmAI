@@ -11,6 +11,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
    c.port1.onmessage=e=>{
     const q=JSON.parse(e.data);
     const answer=r=>c.port1.postMessage(JSON.stringify({id:q.id,...r}));
+    if(q.op==='folderScan')return answer({value:JSON.stringify({report:'1 readable',excerpt:'nested/budget.xlsx · 42'})});
+    if(q.op==='calendarList')return answer({value:JSON.stringify([{key:'9',label:'Test dates'}])});
+    if(q.op==='calendar')return answer({value:q.calendarId+' / '+q.range});
+    if(q.op==='folderWrite'){window.writes=(window.writes||0)+1;return answer({value:JSON.stringify({conflict:'version'})})}
     if(q.op==='chat')chats.push(q);
     if(q.op==='generate'){(window.images??=[]).push(q);return answer({error:'Provider rejected size'});}
     if(q.op==='models')return answer({value:JSON.stringify({ids:['local:4b','local:7b'],features:{'local:4b':['vision']}})});
@@ -49,7 +53,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  assert.equal(await p.locator('#fx').count(),0);assert.equal(await p.evaluate(()=>fxEnabled()),true);await tab('Chat');
  assert.equal(await p.evaluate(()=>fx===null),true);
  await p.evaluate(()=>{const w=defaults();delete w.models.Ollama;delete w.models.Groq;upgradeGuild(w);validate(w);});
- await click('#sources');await p.fill('#selection','owner/project');
+ await click('#sources');
+ assert.equal(await p.locator('#files,#photos').count(),0);
+ await click('#findDocs');await p.waitForSelector('#excerpt');
+ assert.match(await p.inputValue('#excerpt'),/budget.xlsx/);
+ await click('#calList');await click('#calChoice input');await click('[data-day="3"]');
+ await p.waitForFunction(()=>document.querySelector('#excerpt').value==='9 / 3');
+ await p.fill('#selection','owner/project');
  assert.match(await p.innerText('#outbound'),/owner\\?\/project/);
  await p.fill("#selection","https://github.com/owner/project");assert.equal(await p.innerText("#outbound"),"owner/project");assert.equal(await p.locator("#toolName,#args,#connectSource").count(),0);
  await click('#readSource');await p.waitForSelector('#excerpt');assert.equal(await p.inputValue('#excerpt'),'Hi ✨');
@@ -81,6 +91,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  assert.equal(await p.inputValue('#topic'),'');
  await click('#innModels');assert.equal(await p.inputValue('#localWait'),'300');await p.fill('#localWait','420');await submit();
  assert.equal(await p.evaluate(()=>db.innTimeout),420);
+ await p.evaluate(()=>{db.folderName='Sample';window.offer=offerFolder({name:'test.md',text:'x'})});
+ await p.getByRole('button',{name:'Save to project folder'}).click();
+ await p.waitForSelector('dialog[open] h3:text("Replace existing file?")');
+ await p.locator('dialog[open] button').last().click();
+ assert.equal(await p.evaluate(async()=>{await window.offer;return window.writes}),1);
  assert.deepEqual(errors,[]);
  console.log('PASS Connected Guild routing, tap-through, preferences, recruits, sound and upgrade');
  }finally{await b.close()}

@@ -57,6 +57,7 @@ function reviewOutput(f){
 }
 async function downloadOutput(f){
  try{
+  if(db.folderWrite&&await offerFolder({name:f.title,text:f.text,parts:f.parts,raw:f.raw}))return;
   if(f.parts||f.raw||/\.(pdf|docx)$/i.test(f.title))await native('publish',{name:f.title,text:f.text,parts:f.parts,raw:f.raw});
   else await native('document',{name:fileName(f.title),text:f.text});
   say('Exported')
@@ -79,7 +80,7 @@ function imageForm(){
    canvas.width=img.width;canvas.height=img.height;
    canvas.getContext('2d').drawImage(img,0,0);
    const save=document.createElement('button');save.type='button';save.textContent='Download PNG';
-   save.onclick=()=>native('publish',{name:'Artwork.png',png:canvas.toDataURL().split(',')[1]}).catch(e=>say(e.message));
+   save.onclick=()=>saveArtwork({name:'Artwork.png',png:canvas.toDataURL().split(',')[1]}).catch(e=>say(e.message));
    box.replaceChildren(canvas.width+' × '+canvas.height+(size===canvas.width+'x'+canvas.height?'':' · provider returned a different size'),canvas,save);
    resizePanel(box,canvas,style==='Pixel art');
    canvas.style.cssText='display:block;max-width:100%;width:100%;image-rendering:pixelated';

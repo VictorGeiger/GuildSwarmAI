@@ -22,7 +22,7 @@ for(const name of ['realms','peoples','atlas','night']){
 }
 function invalidate(){dirty=true;wake()}
 function wake(){if(!frame&&active&&!document.hidden&&W&&H)frame=requestAnimationFrame(loop)}
-function suspend(){cancel();cancelAnimationFrame(frame);frame=0;last=0}
+function suspend(){for(const a of cast)releaseVisit(a);cancel();cancelAnimationFrame(frame);frame=0;last=0}
 window.setActive=value=>{active=value;active?wake():suspend()};
 document.addEventListener('visibilitychange',()=>document.hidden?suspend():wake());
 const heroIds=['agent','scout','quill','forge'];
@@ -37,15 +37,19 @@ window.setProject=key=>{
  const saved=localStorage.getItem('guildswarmai.hall'+scope);
  select.selectedIndex=Math.max(0,styles.findIndex(s=>s[1]===saved));theme();
 };
+const isStation=p=>['bed','hearth','basket'].includes(p?.type);
+function releaseVisit(a){
+ if(a.visit){if(a.goal===a.visit.goal)a.goal=null;a.visit=null;a.until=0;a.wait=1}
+}
 function visit(a){
  const i=parent.careTarget?.(a.id)??-1;
  if(i<0)return null;
- const prop=props.find(p=>p.type===['basket','bed','hearth'][i]);
+ const prop=props.find(p=>p.type===['basket','bed','hearth'][i]&&(p.uses??3)>0&&!cast.some(other=>other.visit?.prop===p));
  if(!prop)return null;
  for(const offset of [48,-48]){
   const goal={x:prop.x+offset,y:prop.y+8};
   if(inside(goal)&&props.every(p=>Math.hypot(p.x-goal.x,p.y-goal.y)>39)){
-   a.visit={prop,i,goal};return goal;
+   a.visit={prop,i,goal,deadline:performance.now()+30000};return goal;
   }
  }
 }
@@ -65,16 +69,19 @@ function workstation(a){
  return base;
 }
 function storeLayout(){
+ const book=parent.stationBook?.(scope);
+ if(book){book.layout=JSON.parse(JSON.stringify({props,wide}));parent.save()}
  localStorage.setItem(layoutKey(),JSON.stringify({props,wide}));invalidate();
 }
 function loadLayout(){
  const key=layoutKey(),prior=localStorage.getItem('guild.layout.'+kind+scope);
  if(!localStorage.getItem(key)&&prior)localStorage.setItem(key,prior);
- const saved=JSON.parse(localStorage.getItem(key)||'null');
+ const saved=parent.stationBook?.(scope)?.layout||JSON.parse(localStorage.getItem(key)||'null');
  wide=!!saved?.wide;
  props=saved?.props||[-1,1].flatMap(side=>[
   ...[[254,-81,110],[254,116,94],[130,185,72]].map(([x,y,size])=>({x:x*side,y,size,type:'tree'})),
   ...[-67,128].map(y=>({x:side*190,y,size:88,type:'desk'}))]);
+ for(const p of props)if(isStation(p)){p.uses??=3;p.refills??=0}
  resizeFloor();
 }
 function resizeFloor(){
@@ -95,7 +102,20 @@ function furniture(p){
  const {x,y,size:s,type}=p;
  c.save();c.translate(x,y);ellipse(0,0,s*.43,s*.14,'#0007');
  if(p===held){ellipse(0,0,42,17,null,clearSpot(p)?glow:'#ff6060',4);c.translate(0,-16)}
- if(type==='desk')sprite(kind==='spire'?2:kind==='forge'?14:6,0,7,s,s*.8);
+ if(isStation(p)&&p.uses===0){
+  if(type==='bed'){
+   diamond(0,-7,42,23,oak,gold);diamond(-5,-12,35,18,'#883454',gold);
+   line([-28,-14,-13,-7,-6,-14,6,-6,19,-12,28,-7],'#e2949d',5);
+   diamond(-21,-22,12,8,'#ffe2b0',gold)
+  }else if(type==='basket'){
+   c.fillStyle='#a65a31';c.fillRect(-22,-19,44,18);
+   for(let i=-18;i<22;i+=9){c.fillStyle='#f2ab54';c.fillRect(i,-18,4,16)}
+   ellipse(0,-20,26,9,'#492439','#ffcf72',4)
+  }else{
+   diamond(0,-2,36,20,ink,gold);diamond(0,-6,26,12,'#878087','#574e58');
+   line([-14,-13,16,-4],'#362933',6);line([-12,-5,14,-16],'#52404a',6)
+  }
+ }else if(type==='desk')sprite(kind==='spire'?2:kind==='forge'?14:6,0,7,s,s*.8);
  else if(type==='tree')sprite(kind==='spire'?6:kind==='forge'?15:7,0,10,s);
  else if(type==='bed'){
   diamond(0,-7,42,23,oak,gold);diamond(0,-12,37,18,'#883454',gold);
@@ -122,6 +142,41 @@ function furniture(p){
  c.restore();
 }
 const panel=$('dialog');
+function putAway(p){
+ if(!isStation(p))return;
+ for(const a of cast)if(a.visit?.prop===p)releaseVisit(a);
+ parent.stationBook(scope).stored.push({type:p.type,uses:p.uses,refills:p.refills})
+}
+function allocate(p){
+ const max=parent.poolPoints(),book=parent.stationBook(scope);
+ const d=document.createElement('dialog');
+ d.innerHTML='<h3>'+({bed:'Rest bed',hearth:'Hearth',basket:'Fruit basket'})[p.type]+'</h3><p>'+p.uses+' uses · '+p.refills+' refills · 💛 '+max+' available</p><label>Extra refills · 1 point each</label><div class="dial"><button aria-label="Decrease">−</button><div tabindex="0" role="spinbutton" aria-label="Refills"></div><button aria-label="Increase">+</button></div><p></p><button>Confirm</button><button>Close</button>';
+ document.body.append(d);
+ const wheel=d.querySelector('[role]'),[minus,plus,ok,close]=d.querySelectorAll('button');
+ let n=0,y=0,speed=0,lastMove=0,momentum=0,pos=0;
+ function move(value){
+  pos=Math.max(0,Math.min(max,value));const next=Math.round(pos);
+  if(n!==next){unlock();if(audio)chirp(audio,styles.findIndex(s=>s[1]===kind)%8,true)}
+  n=next;wheel.textContent=(n?n-1:'–')+'\n'+n+'\n'+(n<max?n+1:'–');
+  wheel.setAttribute('aria-valuenow',n);wheel.setAttribute('aria-valuemax',max);wheel.setAttribute('aria-valuemin',0);
+  d.querySelectorAll('p')[1].textContent=(p.uses+3*(p.refills+n))+' total uses · 💛 '+(max-n)+' left';
+  ok.disabled=!n;minus.disabled=!n;plus.disabled=n===max
+ }
+ wheel.onpointerdown=e=>{cancelAnimationFrame(momentum);wheel.setPointerCapture(e.pointerId);y=e.clientY;speed=0;lastMove=e.timeStamp};
+ wheel.onpointermove=e=>{if(!wheel.hasPointerCapture(e.pointerId))return;
+  const delta=(y-e.clientY)/29;speed=delta*16/Math.max(8,e.timeStamp-lastMove);lastMove=e.timeStamp;y=e.clientY;move(pos+delta)};
+ wheel.onpointerup=e=>{if(e.timeStamp-lastMove>90)speed=0;
+  const coast=()=>{if(!d.open)return;if(Math.abs(speed)<.15){pos=n;return}move(pos+speed);speed*=.89;momentum=requestAnimationFrame(coast)};coast()};
+ function step(i){cancelAnimationFrame(momentum);move(n+i)}
+ minus.onclick=()=>step(-1);plus.onclick=()=>step(1);
+ wheel.onwheel=e=>{e.preventDefault();step(Math.sign(e.deltaY))};
+ wheel.onkeydown=e=>{if(['ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();step(e.key==='ArrowUp'?1:-1)}};
+ close.onclick=()=>d.close();d.onclose=()=>{cancelAnimationFrame(momentum);d.remove()};
+ ok.onclick=()=>{
+  if(!props.includes(p)||book!==parent.stationBook(scope)||!parent.spendCare(n)){d.close();return}
+  p.refills+=n;if(!p.uses){p.refills--;p.uses=3}storeLayout();d.close()
+ };move(0);d.showModal()
+}
 function furnish(){
  $('#tip').textContent='';
  $('#expand').textContent=wide?'Expanded ✓':'Expand floor';
@@ -132,15 +187,20 @@ function furnish(){
  for(const b of panel.querySelectorAll('[data-add]'))b.onclick=()=>{
   for(let y=0;y<300;y+=62)for(let sign of [1,-1])for(let x=-240;x<=240;x+=60){
    const p={type:['lamp','altar','bed','hearth','basket'][b.dataset.add],x,y:y*sign,size:66,extra:true};
-   if(clearSpot(p)){props.push(p);storeLayout();panel.close();return}
+   if(clearSpot(p)){
+    if(isStation(p)){
+     const stock=parent.stationBook(scope).stored,k=stock.findIndex(x=>x.type===p.type);
+     Object.assign(p,k<0?{uses:3,refills:0}:stock.splice(k,1)[0])
+    }
+    props.push(p);storeLayout();panel.close();if(isStation(p))allocate(p);return}
   }
   $('#tip').textContent='Make more space first.';
  };
- $('#undo').onclick=()=>{if(props.at(-1)?.extra){props.pop();storeLayout();panel.close()}};
+ $('#undo').onclick=()=>{if(props.at(-1)?.extra){putAway(props.pop());storeLayout();panel.close()}};
  for(const [type,label] of [['basket','fruit basket'],['bed','rest bed'],['hearth','hearth']]){
   if(!props.some(p=>p.type===type))continue;
   const b=document.createElement('button');b.textContent='Remove '+label;
-  b.onclick=()=>{props.splice(props.map(p=>p.type).lastIndexOf(type),1);storeLayout();panel.close()};
+  b.onclick=()=>{putAway(props.splice(props.map(p=>p.type).lastIndexOf(type),1)[0]);storeLayout();panel.close()};
   $('#choices').append(b)
  }
  panel.showModal();
@@ -148,7 +208,7 @@ function furnish(){
 $('#decor').onclick=()=>{editing=!editing;$('#decor').textContent=editing?'✓ Finish moving':'✧ Furnish';if(editing)furnish()};
 $('#done').onclick=()=>panel.close();
 $('#expand').onclick=()=>{wide=true;resizeFloor();storeLayout();panel.close()};
-$('#resetDecor').onclick=()=>{localStorage.setItem(layoutKey(),'null');loadLayout();panel.close()};
+$('#resetDecor').onclick=()=>{props.forEach(putAway);parent.stationBook(scope).layout=null;localStorage.setItem(layoutKey(),'null');loadLayout();storeLayout();panel.close()};
 function home(index){
  if(wide&&index>=4){const a=(index-4)*2.4;return {x:Math.cos(a)*275,y:Math.sin(a)*242}}
  const i=index%4;
@@ -352,6 +412,18 @@ function loop(now){
  const z=scale*zoom,t=reduced.matches?0:time;
  c.setTransform(z*dpr,0,0,z*dpr,(W/2+dx)*dpr,(H/2+dy)*dpr);c.translate(0,52);
  for(const a of cast){
+  if(a.visit){
+   const v=a.visit;
+   if(a.away||held===a||held===v.prop||jobs.has(a.id)||!props.includes(v.prop)||!v.prop.uses||parent.careTarget(a.id)!==v.i||now>v.deadline||Math.hypot(v.goal.x-v.prop.x,v.goal.y-v.prop.y)>55)releaseVisit(a);
+   else if(v.finish){
+    if(now<v.finish)continue;
+    if(parent.recover(a.id,v.i)){
+     if(--v.prop.uses===0&&v.prop.refills>0){v.prop.refills--;v.prop.uses=3}
+     storeLayout()
+    }
+    releaseVisit(a);continue
+   }else if(v.goal!==a.goal)releaseVisit(a)
+  }
   if(a.away)continue;
   if(a===held){a.entry=null;continue}
   // Door is outside the walkable polygon. Complete arrival before collision checks.
@@ -377,17 +449,17 @@ function loop(now){
    }
    continue;
   }
-  if(!a.goal&&!jobs.has(a.id)&&!reduced.matches&&(a.wait-=dt)<=0){
+  if(!a.goal&&!jobs.has(a.id)&&(a.wait-=(reduced.matches ? .5 : dt))<=0){
    const p=home(a.index);a.place=(a.place+1)%3;
-   a.visit=null;a.goal=visit(a)??(a.place===1?{x:p.x*.42,y:p.y*.6}:a.place===2?{x:p.x*1.15,y:p.y*.18}:p);
+   a.visit=null;a.goal=visit(a)??(reduced.matches?null:a.place===1?{x:p.x*.42,y:p.y*.6}:a.place===2?{x:p.x*1.15,y:p.y*.18}:p);
   }
   if(a.goal&&(!inside(a.goal)||props.some(o=>Math.hypot(o.x-a.goal.x,o.y-a.goal.y)<38)))a.goal=null;
   if(a.goal){
    const vx=a.goal.x-a.x,vy=a.goal.y-a.y,d=Math.hypot(vx,vy),step=dt*(jobs.has(a.id)?140:42);
    if(d<=step||reduced.matches){Object.assign(a,a.goal);
-    const v=a.visit;a.visit=null;
-    if(v&&v.goal===a.goal&&!jobs.has(a.id)&&props.includes(v.prop)&&Math.hypot(a.x-v.prop.x,a.y-v.prop.y)<55&&parent.recover?.(a.id,v.i)){
-     a.status=['Snack','Nap','By the fire'][v.i];a.until=time+2;
+    const v=a.visit;
+    if(v&&v.goal===a.goal&&!jobs.has(a.id)&&props.includes(v.prop)&&Math.hypot(a.x-v.prop.x,a.y-v.prop.y)<55&&v.prop.uses>0){v.finish=now+10000;v.deadline=Infinity;
+     a.status=['Snack','Nap','By the fire'][v.i];a.until=time+10;
     }
     a.goal=null;a.wait=3+rand(a.index+time)*5}
    else{
@@ -406,7 +478,7 @@ function loop(now){
  c.globalAlpha=1;
  for(const a of seen)label(a,z);
  $('aside').hidden=true;
- if(!reduced.matches||cast.some(a=>a.until>time))wake();
+ if(!reduced.matches)wake();
 }
 const points=new Map();
 let gesture,timer;
@@ -440,7 +512,7 @@ viewport.onpointerdown=e=>{
  unlock();
  const wx=(p.x-W/2-dx)/(scale*zoom),wy=(p.y-H/2-dy)/(scale*zoom)-52;
  const a=editing?props.slice().reverse().find(o=>Math.abs(wx-o.x)<o.size*.48&&wy<o.y+15&&wy>o.y-o.size):seen.slice().reverse().find(({rect:r})=>r&&p.x>=r.x&&p.x<=r.x+r.w&&p.y>=r.y&&p.y<=r.y+r.h);
- gesture={p,a,dx,dy};
+ gesture={p,a,dx,dy,station:!a&&!editing&&props.find(o=>isStation(o)&&Math.abs(wx-o.x)<32&&Math.abs(wy-o.y+15)<28)};
  if(a)timer=setTimeout(()=>{held=a;a.flight=null;gesture.moves=[];gesture.ox=a.x;gesture.oy=a.y;chirp(audio,a.voice??a.skin??0);wake()},380);
 };
 viewport.onpointermove=e=>{
@@ -476,7 +548,8 @@ viewport.onpointerup=e=>{
    if(Math.hypot(x,y)>155)a.flight={x,y,h:34,v:190,hits:0};
   }
   held=null;if(!a.flight)chirp(audio,a.voice??a.skin,true);
- }else if(!editing&&!g.pan&&g.a)parent.openAgentMenu?.(g.a.id);
+  }else if(!g.pan&&isStation(g.station||g.a))allocate(g.station||g.a);
+ else if(!editing&&!g.pan&&g.a)parent.openAgentMenu?.(g.a.id);
  cancel();
 };
 viewport.onpointercancel=cancel;
@@ -487,6 +560,7 @@ new ResizeObserver(()=>{
  dpr=Math.min(2.5,devicePixelRatio);resizeFloor();
  canvas.width=W*dpr;canvas.height=H*dpr;move(dx,dy);
 }).observe(viewport);
+setInterval(()=>{if(reduced.matches&&active&&props.some(isStation))wake()},500);
 window.setCrew(heroIds.map((id,i)=>({id,name:['Nova','Scout','Quill','Forge'][i]})));theme();
 
 document.addEventListener('pointerdown',()=>parent.resumeGuildMusic?.(),true);

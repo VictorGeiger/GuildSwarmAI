@@ -124,7 +124,7 @@ async function source(q){
         if(/event-stream/.test(r.headers['content-type']||''))t=t.split(/\r?\n/).filter(l=>l.startsWith('data:')).map(l=>l.slice(5)).find(l=>{try{return JSON.parse(l).id===id}catch{return false}});
         const m=JSON.parse(t);if(m.id!==id)throw F;return m.result;
       };
-      if((await rpc(1,'initialize',{protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name:'GuildSwarmAI',version:'0.12.2'}})).protocolVersion!=='2025-06-18')throw F;
+      if((await rpc(1,'initialize',{protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name:'GuildSwarmAI',version:require('./package.json').version}})).protocolVersion!=='2025-06-18')throw F;
       await rpc(0,'notifications/initialized',{});
       return JSON.stringify((await rpc(2,'tools/list',{})).tools.filter(t=>t.annotations?.readOnlyHint),null,2).slice(0,12000);
     }

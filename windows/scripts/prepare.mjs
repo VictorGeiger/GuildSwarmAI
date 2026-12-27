@@ -9,7 +9,7 @@ const require = createRequire(import.meta.url);
 export const ROOT = path.resolve(import.meta.dirname, '..');
 export const BUILD = path.join(ROOT, 'build');
 export const APP = path.join(BUILD, 'app');
-const COMMIT = 'b3f31e63f3a6441cf46b4b3d0dd2b51e6494e707'; // Android 0.12.2
+const {commit: COMMIT, version} = require('../upstream.json');
 
 // The only changes made to the original interface: phone wording becomes PC wording.
 const EDITS = [
@@ -41,6 +41,7 @@ export async function prepare() {
   fs.cpSync(path.join(ROOT, 'app'), APP, {recursive: true});
   fs.cpSync(path.join(src, 'mobile/assets/web'), path.join(APP, 'web'), {recursive: true});
   for (const f of ['LICENSE', 'NOTICES.md']) fs.copyFileSync(path.join(src, f), path.join(APP, f));
+  if (!fs.readFileSync(path.join(APP, 'web/mobile.html'), 'utf8').includes('GuildSwarmAI · '+version+'</footer>')) throw new Error('Interface version mismatch');
   for (const [f, from, to] of EDITS) {
     const p = path.join(APP, 'web', f), s = fs.readFileSync(p, 'utf8');
     if (s.split(from).length !== 2) throw new Error(`${f} has changed upstream. Update this edit in scripts/prepare.mjs: "${from.slice(0, 50)}…"`);

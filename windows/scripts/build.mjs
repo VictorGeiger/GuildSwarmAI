@@ -7,7 +7,7 @@ import {packager} from '@electron/packager';
 import zipBin from '7zip-bin';
 import {ROOT, BUILD, APP, download, prepare} from './prepare.mjs';
 
-const DIST = path.join(ROOT, 'dist'), VERSION = '0.12.2';
+const DIST = path.join(ROOT, 'dist'), VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, 'upstream.json'))).version;
 const NSIS_URL = 'https://github.com/electron-userland/electron-builder-binaries/releases/download/nsis-3.0.4.1/nsis-3.0.4.1.7z';
 const NSIS_SHA256 = '9877df902530f96357d13a7a31ae2b9df67f48b11ffc9a1700a7c961574ec5fa';
 

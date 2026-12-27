@@ -1,8 +1,10 @@
 # GuildSwarmAI for Windows (unofficial build): source
  
+[Update, test and release Windows builds](UPDATES.md)
+ 
 Windows port by **Bionic**. Run the commands below from the `windows` directory.
 
-This is the source of `GuildSwarmAI-Setup.exe`, version 0.12.2. It puts the interface of
+This is the source of `GuildSwarmAI-Setup.exe`. It puts the interface of
 [GuildSwarmAI](https://github.com/VictorGeiger/GuildSwarmAI), an Android app by Victor Geiger, into an
 [Electron](https://www.electronjs.org/) app, and replaces the Android-only Java code with PC code.
 
@@ -53,12 +55,12 @@ It also builds on Linux with the same commands. On a machine with no screen, use
 
 ## What the build downloads
 
-- The original interface and artwork, from the GuildSwarmAI repository at commit `b3f31e63`. They aren't copied into
+- The original interface and artwork, from the GuildSwarmAI repository at the commit in `upstream.json`. They aren't copied into
   this folder, because the artwork isn't covered by the code licence (see `NOTICES.md`).
 - Electron 45.8.2, and the npm packages listed in `package-lock.json`.
 - NSIS 3.0.4.1, the installer maker, checked against a fixed SHA-256.
 
-To move to a newer GuildSwarmAI release, change `COMMIT` in `scripts/prepare.mjs`. The build stops with a message if
+To move to a newer GuildSwarmAI release, follow [the Windows update guide](UPDATES.md). The build stops with a message if
 one of the wording changes no longer fits. New features that need Android code would also need adding to `ops` in `main.js`.
 
 ## Where things are stored

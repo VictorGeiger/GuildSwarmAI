@@ -74,6 +74,12 @@ function community(){
   const b=document.createElement('button');b.textContent=label+' ↗';
   b.onclick=()=>native('community',{index}).catch(e=>say(e.message));el.append(b)
  });
+ const about=document.createElement('details');
+ about.innerHTML='<summary>About GuildSwarmAI &amp; credits</summary>'+
+  '<p>GuildSwarmAI is an independent project based on StarNet by Andrew Sims. No affiliation or endorsement is implied.</p>'+
+  '<p>StarNet code © 2026 Andrew Sims. The MIT licence covers code only. GuildSwarmAI branding, original artwork and audio recordings are separate. Third-party rights remain with their owners.</p>'+
+  '<p>Markdown rendering by markdown-it contributors. See LICENSE, NOTICES.md and ASSETS.md in the app assets for details.</p>';
+ el.append(about);
  $('#content').append(el)
 }
 setInterval(()=>{

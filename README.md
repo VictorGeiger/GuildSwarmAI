@@ -1,5 +1,9 @@
 # GuildSwarmAI
 
+An independent project built on [StarNet](https://github.com/androoAGI/starnet) by Andrew Sims. No affiliation or endorsement is implied.
+
+**[MIT code](LICENSE) · [Separate artwork, branding and audio terms](ASSETS.md) · [Credits](NOTICES.md)**
+
 **[0.12.2 · The Caring Guild](docs/Android-0.12.2.md)** — Private Android preview. Care points, shared furniture and project sources.
 
 **[0.12.1 · The Cosy Guild](docs/Android-0.12.1.md)** — Private Android update with named artwork, optional care stations and Tavern improvements.
@@ -84,4 +88,4 @@ See [Release guide](RELEASE.md) for protected signing. Do not distribute builds 
 
 ## Credits
 
-This is an independent project. Code credits are in [LICENSE](LICENSE) and [NOTICES](NOTICES.md). The original GuildSwarmAI artwork is separate from the code licence.
+StarNet code © 2026 Andrew Sims. See [NOTICES.md](NOTICES.md) for the upstream revision and third-party credits. The MIT licence covers code only. Before distributing a fork, review [ASSETS.md](ASSETS.md) and replace the project branding and media unless you have separate permission.

@@ -1,0 +1,54 @@
+name: Experimental Windows community release
+on:
+  push:
+    branches: [windows/0.12.2-exp.1]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: windows
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: npm run build
+      - name: Verify installer metadata
+        run: |
+          $file = Get-Item dist/GuildSwarmAI-Setup.exe
+          if ($file.Length -lt 50000000 -or $file.VersionInfo.ProductName -ne 'GuildSwarmAI') { throw 'Unexpected installer' }
+          Copy-Item RELEASE.md dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-x64
+          path: |
+            windows/dist/GuildSwarmAI-Setup.exe
+            windows/dist/RELEASE.md
+          if-no-files-found: error
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-x64
+      - run: sha256sum GuildSwarmAI-Setup.exe | tee SHA256SUMS.txt
+      - name: Publish Windows prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag=v0.12.2-windows-exp.1
+          gh release create "$tag" GuildSwarmAI-Setup.exe SHA256SUMS.txt --target "$GITHUB_SHA" --prerelease --latest=false --title 'GuildSwarmAI 0.12.2 — Experimental Windows Community Edition' --notes-file RELEASE.md
+          gh release view "$tag" --json url,isPrerelease,assets
+          gh release view --json tagName

@@ -1,0 +1,65 @@
+// Puts the complete app in build/app: our code, the original GuildSwarmAI
+// interface (downloaded from GitHub at a fixed commit), pdf.js and the icon.
+import fs from 'node:fs';
+import path from 'node:path';
+import {createRequire} from 'node:module';
+import {execFileSync} from 'node:child_process';
+
+const require = createRequire(import.meta.url);
+export const ROOT = path.resolve(import.meta.dirname, '..');
+export const BUILD = path.join(ROOT, 'build');
+export const APP = path.join(BUILD, 'app');
+const COMMIT = 'b3f31e63f3a6441cf46b4b3d0dd2b51e6494e707'; // Android 0.12.2
+
+// The only changes made to the original interface: phone wording becomes PC wording.
+const EDITS = [
+  ['beta.js', 'Android connection unavailable.', 'App connection unavailable.'],
+  ['beta.js', 'cannot execute code or control your phone', 'cannot execute code or control your PC'],
+  ['beta.js', 'No API key. On your PC run tailscale serve status. Copy the HTTPS .ts.net address into Settings → Ollama. Connect both devices to your tailnet. Keep Funnel off. For 403 check the reverse proxy Host header and access rules.', 'No API key. Install Ollama on this PC and download a model. In Settings → Ollama, save the suggested address, http://localhost:11434.'],
+  ['guild.js', 'Tailscale Serve only. On the PC disable cloud models, restrict access to trusted devices and keep Funnel off. ', 'Runs on this PC. Keep Ollama open while you chat. '],
+  ['sources.js', 'Choose a folder exposed by Android Files. If a cloud service only offers files, use a synced local folder.', 'Choose a folder on this PC. For cloud files, use a synced local folder.'],
+  ['sources.js', ' PDF text needs Android 15+.', ' Text PDFs work too.'],
+];
+
+export async function download(url, file) {
+  if (fs.existsSync(file)) return;
+  console.log('Downloading', url);
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`Download failed (HTTP ${r.status}): ${url}`);
+  fs.writeFileSync(file + '.part', Buffer.from(await r.arrayBuffer()));
+  fs.renameSync(file + '.part', file);
+}
+
+export async function prepare() {
+  fs.mkdirSync(BUILD, {recursive: true});
+  const tgz = `upstream-${COMMIT.slice(0, 8)}.tar.gz`, src = path.join(BUILD, `GuildSwarmAI-${COMMIT}`);
+  await download(`https://github.com/VictorGeiger/GuildSwarmAI/archive/${COMMIT}.tar.gz`, path.join(BUILD, tgz));
+  // tar ships with Windows 10 and later. Relative names avoid drive-letter trouble.
+  if (!fs.existsSync(src)) execFileSync('tar', ['-xzf', tgz], {cwd: BUILD, stdio: 'inherit'});
+
+  fs.rmSync(APP, {recursive: true, force: true});
+  fs.cpSync(path.join(ROOT, 'app'), APP, {recursive: true});
+  fs.cpSync(path.join(src, 'mobile/assets/web'), path.join(APP, 'web'), {recursive: true});
+  for (const f of ['LICENSE', 'NOTICES.md']) fs.copyFileSync(path.join(src, f), path.join(APP, f));
+  for (const [f, from, to] of EDITS) {
+    const p = path.join(APP, 'web', f), s = fs.readFileSync(p, 'utf8');
+    if (s.split(from).length !== 2) throw new Error(`${f} has changed upstream. Update this edit in scripts/prepare.mjs: "${from.slice(0, 50)}…"`);
+    fs.writeFileSync(p, s.replace(from, () => to));
+  }
+
+  const pdf = path.join(ROOT, 'node_modules/pdfjs-dist'), to = path.join(APP, 'node_modules/pdfjs-dist');
+  for (const f of ['package.json', 'LICENSE', 'legacy/build/pdf.mjs', 'legacy/build/pdf.worker.mjs']) {
+    fs.mkdirSync(path.dirname(path.join(to, f)), {recursive: true});
+    fs.copyFileSync(path.join(pdf, f), path.join(to, f));
+  }
+
+  execFileSync(process.execPath, [path.join(ROOT, 'node_modules/electron/install.js')], {stdio: 'inherit'});
+  const icons = path.join(BUILD, 'icons');
+  fs.mkdirSync(icons, {recursive: true});
+  execFileSync(require('electron'), [...(process.platform === 'linux' ? ['--no-sandbox'] : []), path.join(ROOT, 'scripts/icon.cjs'), path.join(APP, 'web/sigil.svg'), icons], {stdio: ['ignore', 'inherit', 'ignore']});
+  fs.copyFileSync(path.join(icons, '256.png'), path.join(APP, 'icon.png'));
+  const {default: toIco} = await import('png-to-ico');
+  fs.writeFileSync(path.join(BUILD, 'icon.ico'), await toIco([16, 24, 32, 48, 64, 128, 256].map(n => path.join(icons, n + '.png'))));
+  console.log('App ready in', APP);
+}
+if (import.meta.main ?? process.argv[1] === import.meta.filename) await prepare();

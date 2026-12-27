@@ -1,0 +1,11 @@
+{
+  "name": "guildswarmai-pc",
+  "productName": "GuildSwarmAI",
+  "version": "0.12.2",
+  "description": "Unofficial Windows build of GuildSwarmAI",
+  "main": "main.js",
+  "license": "MIT",
+  "dependencies": {
+    "pdfjs-dist": "6.5.438"
+  }
+}

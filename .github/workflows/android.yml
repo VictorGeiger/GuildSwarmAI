@@ -135,4 +135,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ inputs.version }}
         run: |
-          gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --prerelease --title "Android $VERSION beta" --notes "Android beta. Verify SHA256SUMS.txt before installation." GuildSwarmAI.zip SHA256SUMS.txt
+          gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --prerelease --title "Android $VERSION beta" --notes "Android beta. Verify SHA256SUMS.txt before installation." GuildSwarmAI.apk GuildSwarmAI.zip SHA256SUMS.txt

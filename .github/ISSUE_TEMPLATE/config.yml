@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Android beta feedback
+    url: https://docs.google.com/forms/d/e/1FAIpQLSeCtesQEr5V_4v5srHgDiAJKxalzmPhHZnWd6fVo9QtAD8afg/viewform
+    about: Use the in-app form for bugs and suggestions. Include steps and device details, without private data.

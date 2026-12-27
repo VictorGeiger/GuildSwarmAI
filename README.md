@@ -1,5 +1,19 @@
 # GuildSwarmAI
 
+**One problem. An entire guild of minds.**
+
+GuildSwarmAI is an open-source Android app where your AI crew meets in a cosy RPG tavern. Bring an idea, join the discussion or let the crew debate what to try next.
+
+**Take a break. Bring back a plan.** Imagine you have a weekend to build a prototype. Ask one crew member to pitch the smallest useful version, another to challenge the assumptions and a third to turn the best ideas into a checklist.
+
+- **Choose your crew.** Give each specialist a role, a personality and a model. Mix cloud providers or connect to Ollama on your own computer.
+- **Choose how they work.** Chat one-to-one, pass work along in Team mode or compare independent recommendations in Council.
+- **Make the guild yours.** Pick a theme, care for your crew and watch them move between the Guild Hall and the Tavern.
+
+[Join the community on Discord](https://discord.gg/fZVm3tQMrg)
+
+## Android preview
+
 **[0.12.2 · The Caring Guild](docs/Android-0.12.2.md)** — Private Android preview. Care points, shared furniture and project sources.
 
 **[0.12.1 · The Cosy Guild](docs/Android-0.12.1.md)** — Private Android update with named artwork, optional care stations and Tavern improvements.
@@ -11,8 +25,6 @@
 **[0.10.1 · Guild portraits](docs/Android-0.10.1.md)** — 54 new designs and saved per-agent artwork choices.
 
 **0.10.0 · The Workshop** — [Build notes and acceptance checks](docs/Android-0.10.0.md)
-
-A personal AI crew for Android. Pick an agent to work with, or build a workflow, compare independent recommendations or audit an answer. See who is working in the Guild Hall and keep your notes and tasks on your own phone.
 
 **0.12.2 • Android 9 and later • Cloud providers or your own Ollama PC**
 

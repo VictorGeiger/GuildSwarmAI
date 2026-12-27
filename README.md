@@ -12,9 +12,15 @@ GuildSwarmAI is an open-source Android app where your AI crew meets in a cosy RP
 
 [Join the community on Discord](https://discord.gg/fZVm3tQMrg)
 
-## Android preview
+## Android beta
 
-**[0.12.2 · The Caring Guild](docs/Android-0.12.2.md)** — Private Android preview. Care points, shared furniture and project sources.
+[Android downloads](https://github.com/VictorGeiger/GuildSwarmAI/releases) · [Installation and known issues](docs/Android-0.12.2-beta.md) · [Privacy](PRIVACY.md) · [Give feedback](https://docs.google.com/forms/d/e/1FAIpQLSeCtesQEr5V_4v5srHgDiAJKxalzmPhHZnWd6fVo9QtAD8afg/viewform)
+
+In the app, open **Settings → Community → Give feedback**. Include your device, Android version, steps, expected result and actual result. Leave out credentials and personal data.
+
+**[0.12.2 · The Caring Guild](docs/Android-0.12.2.md)** — Android 9+ · Care points, shared furniture and project sources. Download the signed APK under Assets once published.
+
+### Earlier builds
 
 **[0.12.1 · The Cosy Guild](docs/Android-0.12.1.md)** — Private Android update with named artwork, optional care stations and Tavern improvements.
 

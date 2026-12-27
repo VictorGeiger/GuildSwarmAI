@@ -1,0 +1,39 @@
+name: Prepare existing Android 0.12.2 draft
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/prepare-0122.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/main' && github.repository == 'VictorGeiger/GuildSwarmAI'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Verify original assets before adding the identical APK and notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY/releases"
+          draft="$api/498486448"
+          validate() {
+            gh api "$draft" | jq -e '.draft and .prerelease and .tag_name=="v0.12.2" and .target_commitish=="8ac0bf04557d316831a8c31c62d89c07d1ee9aa0" and .updated_at=="2026-12-27T15:53:02Z" and (.assets|length)==2' >/dev/null
+          }
+          validate
+          gh api "$api/assets/946818893" -H 'Accept: application/octet-stream' > GuildSwarmAI.zip
+          gh api "$api/assets/946818885" -H 'Accept: application/octet-stream' > SHA256SUMS.txt
+          echo 'c17e0fa71f3f154877187e1e0e548817586b66e9a577597060be84849d227f45  GuildSwarmAI.zip' | sha256sum -c -
+          echo 'ff70429f8a9f4c0e6184deeb9c5c771505a58e9c834bbfdfcdc69360186ccfd1  SHA256SUMS.txt' | sha256sum -c -
+          unzip -p GuildSwarmAI.zip GuildSwarmAI.apk > GuildSwarmAI.apk
+          unzip -p GuildSwarmAI.zip SHA256SUMS.txt | cmp - SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner" verify --print-certs GuildSwarmAI.apk
+          gh api "repos/$GITHUB_REPOSITORY/contents/docs/Android-0.12.2-beta.md?ref=$GITHUB_SHA" -H 'Accept: application/vnd.github.raw+json' > notes.md
+          validate
+          gh release upload v0.12.2 GuildSwarmAI.apk --repo "$GITHUB_REPOSITORY"
+          gh api "$draft" | jq -e '.draft and .prerelease and (.assets | any(.name=="GuildSwarmAI.apk"))' >/dev/null
+          gh api --method PATCH "$draft" -F body=@notes.md --silent

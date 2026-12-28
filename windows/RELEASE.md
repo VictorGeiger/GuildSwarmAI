@@ -8,6 +8,10 @@ GitHub Actions builds this installer from source and tests the app with a simula
 
 [Windows source and build instructions](https://github.com/VictorGeiger/GuildSwarmAI/tree/{{TAG}}/windows)
 
-### The Bridge
+### Skills and file saves
+
+Choose per-agent permissions in Solo chat, including 24-hour grants. Empty excerpt reviews are skipped. The editor separates in-app drafts from linked folder exports. Tool responses show the destination after a successful write. Crew names stay anchored and Tavern conversations change topic less often.
+
+### Companion
 
 In Settings open GuildSwarm Bridge to pair one Android device. Keep the pairing link private. Use a trusted private network and stop the companion to revoke access. For daily routines open Tasks. Run controls in Solo chat provide opt-in tools and a shared model-call limit. The first upgrade from 0.12.2 is manual. Future update notices require an owner-signed manifest and user confirmation.

@@ -1,5 +1,7 @@
 # GuildSwarmAI
 
+[0.13.0 candidate · The Bridge](docs/Android-0.13.0.md) · [Guided updates](docs/Update-manifests.md)
+
 **One problem. An entire guild of minds.**
 
 GuildSwarmAI is an open-source Android app where your AI crew meets in a cosy RPG tavern. Bring an idea, join the discussion or let the crew debate what to try next.

@@ -50,6 +50,10 @@ final class Provider {
 
   static HttpsURLConnection open(String name,String key,boolean catalog) throws IOException {
     boolean local="Ollama".equals(name);
+    if(local&&key.startsWith("{")){
+      try{return new GuildLink(key).connect(new JSONObject(key).getString("host"),catalog?"/api/tags":"/v1/chat/completions");}
+      catch(Exception e){throw new IOException("Invalid paired route",e);}
+    }
     if(local&&!tailnet(key))throw new IOException("Invalid PC address");
     String target=local?key+(catalog?"/api/tags":"/v1/chat/completions"):endpoint(name,catalog);
     HttpsURLConnection c=(HttpsURLConnection)new URL(target).openConnection();
@@ -172,7 +176,7 @@ final class Provider {
       sink.check();
     }
     JSONObject body=body(p,q);
-    boolean probe=q.optInt("maxTokens",0)==32;
+    boolean probe=q.optInt("maxTokens",0)==32||q.optBoolean("agentTurn");
     if(!probe)body.put("stream",true);
     for(int i=0;i<2;i++){
       sink.check();
@@ -196,7 +200,14 @@ final class Provider {
         String text;
         if(contentType!=null && contentType.toLowerCase(Locale.ROOT).contains("text/event-stream"))
           text=stream(c.getInputStream(),sink);
-        else text=complete(p,new JSONObject(read(c.getInputStream(),2097152)));
+        else {
+          JSONObject result=new JSONObject(read(c.getInputStream(),2097152));
+          text=complete(p,result);
+          if(q.optBoolean("agentTurn")&&!text.trim().isEmpty()){
+            sink.check();
+            return new JSONObject().put("reply13",text).put("usage",result.optJSONObject("usage")).toString();
+          }
+        }
         sink.check();
         if(text.trim().isEmpty())throw new Failure("The model returned an empty response.");
         return text;

@@ -65,7 +65,7 @@ final class ProjectFolder {
      return;
     }
     if(!k.equals(indexedProject)||q.optBoolean("refresh")){clearIndex();indexedProject=k;}
-    b.reply(id,scan(tree,root,q.optString("query")),"");
+    b.reply(id,scan(tree,root,q.optString("query"),q.optString("scope"),q.optString("target")),"");
    }catch(Exception ex){b.reply(id,"","Folder unavailable or permission lost. Reconnect a supported folder and check access.");}
   });
   return true;
@@ -126,7 +126,7 @@ final class ProjectFolder {
   if(!dir)try(OutputStream out=cr.openOutputStream(target,"wt")){output.writeTo(out);}
   clearIndex();b.reply(id,"{}","");
  }
- String scan(Uri tree,String root,String query)throws Exception{
+ String scan(Uri tree,String root,String query,String scope,String target)throws Exception{
   ArrayDeque<String[]> todo=new ArrayDeque<>();todo.add(new String[]{root,""});
   Set<String> visited=new HashSet<>();List<String> notes=new ArrayList<>();
   TreeMap<Integer,List<String>> hits=new TreeMap<>(Collections.reverseOrder());
@@ -144,6 +144,8 @@ final class ProjectFolder {
      String id=c.getString(0),path=dir[1]+c.getString(1),type=c.getString(2);
      if(Document.MIME_TYPE_DIR.equals(type)){todo.add(new String[]{id,path+"/"});continue;}
      files++;
+     if("list".equals(scope)){if(files<=300)notes.add(path);else if(files==301)notes.add("More than 300 files");continue;}
+     if("read".equals(scope)&&!path.equals(target))continue;
      try{
       if(chars>=3000000||read>=300){notes.add(path+" · scan budget reached");continue;}
       if(c.getLong(3)>8388608){notes.add(path+" · over 8 MiB");continue;}

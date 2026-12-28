@@ -96,6 +96,15 @@ function previewAvatar(a){
   paintHero(el.getContext('2d'),hallStyle(),current(),0,0,160,0,value);
   preview.replaceChildren(el)
  }
+ const carousel=document.createElement('div');
+ carousel.className='artCarousel';preview.before(carousel);carousel.append(preview);
+ for(const step of [-1,1]){
+  const arrow=document.createElement('button');arrow.type='button';
+  arrow.setAttribute('aria-label',step<0?'Previous artwork':'Next artwork');
+  arrow.textContent=step<0?'‹':'›';
+  arrow.onclick=()=>{look.selectedIndex=(look.selectedIndex+step+look.length)%look.length;draw()};
+  if(step<0)carousel.prepend(arrow);else carousel.append(arrow);
+ }
  preview.redraw=draw;pick.onchange=draw;look.onchange=draw;
  $('#shuffleLook').onclick=()=>{
   const keys=[...designs.keys()].filter(k=>k!==look.value);

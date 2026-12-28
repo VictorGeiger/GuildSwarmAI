@@ -41,10 +41,11 @@ function connections(){
   item.textContent=provider+' …';
   native('status',{provider}).then(ok=>item.textContent=provider+(ok?' · saved':' · unset')).catch(()=>item.textContent=provider+' · unavailable');
  }
+ if(typeof guildLinkPanel==='function')guildLinkPanel();
  if(local){
   $('#keys').parentElement.hidden=true;
   $('#keys').parentElement.style.display='none';
-  $('#price').nextElementSibling.textContent='Tailscale Serve only. On the PC disable cloud models, restrict access to trusted devices and keep Funnel off. Use Browse to select an installed model.';
+  $('#price').nextElementSibling.textContent='Pair with GuildSwarm Bridge above or use a private Tailscale Serve address. Disable cloud models on the PC and keep Funnel off. Use Browse to select an installed model.';
  }
  if(db.reviewRoutes){
   const confirm=document.createElement('button');confirm.textContent='Groq removed · Confirm '+p+' for cleared routes';

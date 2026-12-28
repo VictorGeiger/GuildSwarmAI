@@ -71,10 +71,10 @@ function load(){
   }
  };
  function ready(){db.workspaceId??=uid();upgradeGuild(db);careReady=true;checkShared();resumeCare();go(db.threads.length?'Chat':'Station');
- if(localStorage.getItem('guild.news')!=='12.0'){
-  localStorage.setItem('guild.news','12.0');
-  const banner=document.createElement('button');banner.id='welcome';banner.textContent=db.reviewRoutes?'Groq removed · Choose a provider':db.provider==='OpenRouter'&&!db.threads.length?'Get started with OpenRouter':'✦ 0.12.2 · What’s new';
-  banner.onpointerdown=e=>e.stopPropagation();banner.onclick=()=>{banner.remove();if(db.reviewRoutes||db.provider==='OpenRouter'&&!db.threads.length)go('Settings');else news()};document.querySelector('header').after(banner);
+ if(localStorage.getItem('guild.news')!=='13.0'){
+  localStorage.setItem('guild.news','13.0');
+  const banner=document.createElement('button');banner.id='welcome';banner.textContent=db.reviewRoutes?'Groq removed · Choose a provider':db.provider==='OpenRouter'&&!db.threads.length?'Meet your crew · Set up OpenRouter':'✦ 0.13.0 · What’s new';
+  banner.onpointerdown=e=>e.stopPropagation();banner.onclick=()=>{banner.remove();if(db.reviewRoutes||db.provider==='OpenRouter'&&!db.threads.length){go('Settings');if(!db.reviewRoutes)sheet('One problem. An entire guild of minds.','<p><b>Take a break. Bring back a plan.</b></p><p>Start with Nova to coordinate a project. Ask Scout to research it, Quill to write it up and Forge to turn it into working code.</p><p>Choose a provider and model in Settings, then open Chat. In Crew, add a specialist. In Tavern, choose Invite crew to discuss an idea.</p>')}else news()};document.querySelector('header').after(banner);
   setTimeout(()=>banner.remove(),11000);
  }
  };};
@@ -102,9 +102,10 @@ $('nav').innerHTML=tabs.map(([name,icon])=>'<button data-view="'+name+'"><span>'
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.view)};
 $('#settings').onclick=()=>go('Settings');
 $('#project').onclick=projectMenu;
-function go(next){careTick();if(next!=='Lounge'&&view==='Lounge')leaveInn();view=next;lastCare=null;careTick();render();main.scrollTop=0}
+function go(next){exitCinema();careTick();if(next!=='Lounge'&&view==='Lounge')leaveInn();view=next;lastCare=null;careTick();render();main.scrollTop=0}
 window.mobileBack=()=>{if(modal.open){modal.close();return true}if(view!=='Station'){go('Station');return true}return false};
 function render(){
+ activity13();
  if(!social?.keep&&!round?.keep&&view!=='Lounge'&&typeof AudioContext!=='undefined')innMusic(false);
  updateBreakBadge();dress(hallStyle());
  stopVoice();
@@ -122,7 +123,8 @@ function render(){
  main.hidden=false;
  if(view==='Chat')return chat();
  main.innerHTML='<section><div class="bar"><h1>'+(view==='Lounge'?'Tavern':view)+'</h1><div id="actions"></div></div><div id="content"></div></section>';
- if(view==='Lounge')return breakRoom();if(view==='Settings')settings();else if(view==='Crew')crew();else library(view==='Tasks');
+ if(view==='Lounge'){breakRoom();addCinema($('#actions'));return}if(view==='Settings')settings();else if(view==='Crew')crew();else library(view==='Tasks');
+ if(view==='Tasks'||view==='Settings')addRoutines();
 }
 function syncHall(){
  const hall=room?.contentWindow;
@@ -166,12 +168,13 @@ function modeHelp(mode){
  'Message one agent, or choose Team, Council or Audit above.';
 }
 function runControls(){
- sheet('Run controls','<p>'+escapeHTML(modeHelp(db.agent))+'</p>'+
+ sheet('Run controls','<button type="button" id="agentTools13">Agent tools · '+(grants13.get(db)?.roles.get(db.agent)?.length||0)+' enabled</button><p>'+escapeHTML(modeHelp(db.agent))+'</p>'+
   '<label>Delegation for Team and Council<select name="delegation">'+options([['manual','Manual · approve the complete plan'],['supervised','Supervised · approve each step']],db.supervised?'supervised':'manual')+'</select></label>'+
   '<label>Reply style<select name="replyStyle">'+options(presets.map(x=>[x,x]),db.style||'Balanced')+'</select></label>'+
   '<p class="muted">Short aims for one or two sentences. Concise keeps essential detail. Provider limits still apply. Requests can be billable even when stopped. Rate limits pause the run without automatic retries.</p>',f=>{
    db.supervised=f.get('delegation')==='supervised';db.style=f.get('replyStyle')||'Balanced';db.economy=false;
   });
+ $('#agentTools13').onclick=()=>{modal.close();configure13()};
 }
 function chat(){
  const t=thread(),items=t?.messages||[];
@@ -180,7 +183,7 @@ function chat(){
  '<div id="log">'+(!items.length?'<div class="empty"><img src="sigil.svg" width="50" alt=""><h2>What are we working on?</h2><p class="muted">'+escapeHTML(modeHelp(db.agent))+'</p><button hidden id="connect" class="sub">Set up AI</button></div>':'')+
  items.map((m,i)=>'<article class="'+(m.user?'mine':'')+'"><div class="bar"><small>'+escapeHTML(m.user?'You':m.name)+'</small><div><button data-file="'+i+'">File</button><button data-copy="'+i+'">Copy</button><button data-pin="'+i+'">Note</button><button data-task="'+i+'">Task</button></div></div>'+
   (m.user&&m.usage?'<small class="meta">'+escapeHTML(m.usage)+'</small>':m.stage?'<small class="meta">'+escapeHTML(m.stage+' · '+m.provider+' / '+m.model)+'</small>':'')+
-  picture(m.image)+(m.applied?'<details><summary>Context sent</summary>'+escapeHTML(m.applied)+'</details>':'')+(m.changes||[]).map(x=>'<small>Approved · '+escapeHTML(x)+'</small>').join('')+'<div class="text">'+(m.user?escapeHTML(m.text):attachmentView(m,i,items))+'</div></article>').join('')+
+  picture(m.image)+(Array.isArray(m.activity13)?'<details><summary>Tool activity</summary>'+m.activity13.map(line=>'<div>'+escapeHTML(line)+'</div>').join('')+'</details>':'')+(m.applied?'<details><summary>Context sent</summary>'+escapeHTML(m.applied)+'</details>':'')+(m.changes||[]).map(x=>'<small>Approved · '+escapeHTML(x)+'</small>').join('')+'<div class="text">'+(m.user?escapeHTML(m.text):attachmentView(m,i,items))+'</div></article>').join('')+
  (notice?'<p class="warn">'+escapeHTML(notice)+'</p><button id="setupGuide" class="sub">Provider setup help</button>':'')+(items.length&&items.at(-1).user&&!run&&!t.checkpoint?'<button class="sub" id="retry">Retry last request</button>':'')+pendingMarkup(t)+'</div>'+
  '<small id="state" role="status">'+(run&&!run.partial?'<span class="thinking">● ● ●</span> ':'')+escapeHTML(run?run.status:db.provider+' · '+db.models[db.provider])+'</small>'+
  '<div class="row" id="compose"><button id="photo" aria-label="Attach or remove photo" class="sub">'+(db.image?picture(db.image)+' ×':'▧')+'</button><button class="sub" id="attach" aria-label="Attach text">＋</button><textarea rows="1" maxlength="64000" id="prompt" placeholder="Message your crew">'+escapeHTML(db.draft)+'</textarea><button class="primary" id="send">'+(run?'Stop':'Send')+'</button></div></section>';
@@ -240,6 +243,12 @@ async function refreshConnection(){
   }
  }catch{if(node===$('#state'))node.textContent='Cannot check saved keys'}
 }
+function cleanControl(text,stream=false){
+ let value=text.replace(/\[APPROVAL_REQUIRED\]/gi,'').trimStart();
+ const i=value.lastIndexOf('[');
+ if(stream&&i>=0&&'[APPROVAL_REQUIRED]'.startsWith(value.slice(i).toUpperCase()))value=value.slice(0,i);
+ return value
+}
 function drawStream(r){
  const log=$('#log');
  if(!log||r!==run||db.current!==r.thread||!r.partial)return;
@@ -251,11 +260,11 @@ function drawStream(r){
   node.firstChild.textContent=r.name+' · writing';
   log.append(node);
  }
- node.lastChild.textContent=r.partial;
+ node.lastChild.innerHTML=renderReply(cleanControl(r.partial,true));
  if(follow)scrollLatest();
 }
 const modeName=mode=>({team:'Team',council:'Council',audit:'Audit'})[mode]||'Solo';
-const capabilities='GuildSwarmAI 0.12.2 stores chats, drafts, notes, tasks and crew locally. You have no filesystem, script execution, browsing, remote control, access to other threads or ability to take device actions. When asked for a PDF, DOCX, TXT, CSV, JSON, HTML or Markdown file, return only one fenced code block with opening line ```file:hello.txt or ```file:notes.md using the requested filename. For PDF or DOCX supply Markdown body text. Explicit multi-file instructions override the single-file rule. Put only the exact file content inside. GuildSwarmAI provides editing, project save and download. You can only read supplied messages and reply in text. Never claim to have run code, contacted other agents or saved files. The user is the requester. Speak only for yourself. Mark new scope as proposed, never approved. If a decision is needed before work can continue, begin with [APPROVAL_REQUIRED] and ask the question.';
+const capabilities='GuildSwarmAI 0.13.0 stores chats, drafts, notes, tasks and crew locally. You have no filesystem, script execution, browsing, remote control, access to other threads or ability to take device actions. When asked for a PDF, DOCX, TXT, CSV, JSON, HTML or Markdown file, return only one fenced code block with opening line ```file:hello.txt or ```file:notes.md using the requested filename. For PDF or DOCX supply Markdown body text. Explicit multi-file instructions override the single-file rule. Put only the exact file content inside. GuildSwarmAI provides editing, project save and download. You can only read supplied messages and reply in text. Never claim to have run code, contacted other agents or saved files. The user is the requester. Speak only for yourself. Mark new scope as proposed, never approved. If a decision is needed before work can continue, begin with [APPROVAL_REQUIRED] and ask the question.';
 function stages(mode){
  if(mode==='team')return activeWorkflow().steps.map(({agent,instruction,pause})=>({agent,instruction,pause}));
  if(mode==='audit')return [{agent:auditor().id,instruction:'Independently audit the latest answer against the original brief. Separate facts from assumptions, recompute examples, test edge cases and flag scope drift, missing evidence and unrun tests. Give a verdict and corrections, not a rewrite.'}];
@@ -301,7 +310,7 @@ function finishPending(t){
 function keepPartial(r){
  if(!r.partial)return;
  const t=db.threads.find(t=>t.id===r.thread);
- if(t)t.messages.push({user:false,text:r.partial,name:r.name+' · interrupted',provider:r.provider,model:r.model,partial:true});
+ if(t)t.messages.push({user:false,text:cleanControl(r.partial,true),name:r.name+' · interrupted',provider:r.provider,model:r.model,partial:true});
  r.partial='';save();
 }
 function stop(){
@@ -440,13 +449,13 @@ async function execute(request){
    cp.calls++;delete cp.reason;t.messages[cp.brief].usage=usage(cp);save();
    if(view==='Chat')render();
    signal('start',r);
-   const text=await native('chat',{system,messages,provider,model,effort,maxTokens:cp.extended&&i===plan.length-1?8192:0},delta=>{
+   const text=await agentTurn13(r,cp,t,a,{system,messages,provider,model,effort,maxTokens:cp.extended&&i===plan.length-1?8192:0},delta=>{
     if(r.cancel)return;
     r.partial+=delta;$('.thinking')?.remove();
     if(!r.frame)r.frame=requestAnimationFrame(()=>{r.frame=0;drawStream(r)});
    });
    if(r.cancel)return;
-   r.partial='';t.messages.push({user:false,text,applied:context,name:a.name,provider,model,stage:mode+' · '+(i+1)+'/'+plan.length});
+   r.partial='';t.messages.push({user:false,text:cleanControl(text)||"Please review this step before continuing.",applied:context,name:a.name,provider,model,stage:mode+' · '+(i+1)+'/'+plan.length});
    signal('end',r,'done');cp.next=i+1;t.messages[cp.brief].usage=usage(cp);
    if(cp.next===plan.length){
     delete t.checkpoint;
@@ -505,6 +514,7 @@ async function keyStatus(){
  }catch{if($('#key'))$('#key').textContent='Add API key'}
 }
 function validate(v,nested=false){
+ if(v?.routines!==undefined&&(!Array.isArray(v.routines)||v.routines.length>50||!v.routines.every(validRoutine)||new Set(v.routines.map(r=>r.id)).size!==v.routines.length))throw Error('Invalid routines');
  migrateRoutes(v);
  if(v?.models&&typeof v.models==='object')for(const k of Object.keys(providers))v.models[k]??=providers[k];
  if(v?.bonds&&(typeof v.bonds!=='object'||Array.isArray(v.bonds)||Object.values(v.bonds).some(b=>!b||!Number.isFinite(b.points)||b.points<0||!Array.isArray(b.gifts)||!b.gifts.every(g=>typeof g==='string')||!Array.isArray(b.known)||!Array.isArray(b.likes)||b.likes.length!==2||!b.likes.every(n=>Number.isInteger(n)&&n>=0&&n<4))))throw Error('Invalid friendship data');
@@ -555,7 +565,7 @@ function settings(){
  '<p class="muted">Use an API key with access to the selected model. Each send shares your agent instructions, shared context and up to 20 recent messages with the active agent’s provider, which can override this default. API charges may apply.</p></div>'+
  '<div class="card"><h2>Shared context</h2><label>Included in every request<textarea id="context" rows="4" maxlength="12000" placeholder="Your goals, preferences or project context">'+escapeHTML(db.context)+'</textarea></label></div>'+
  '<div class="card"><h2>Local data</h2><p class="muted">Chats, drafts, crew, notes and tasks are saved on this device. Backup files contain readable text. API keys are excluded.</p><div class="row wrap"><button id="backup" class="sub">Export backup</button><button id="restore" class="sub">Restore</button><button id="clear" class="warn">Clear workspace</button></div></div>'+
- '<small>GuildSwarmAI · 0.12.2</small><details class="card"><summary>What can it do?</summary><p>Browse models, personalise and reorder your crew, choose a provider per agent and adjust reasoning on supported models. Chat streams text where supported. Stop retains text already received.</p><p>Team runs your saved workflow. Council gathers independent opinions for the last agent to compare. Audit reviews the latest answer. Each step can send earlier replies to a different provider. Agents cannot execute code or control your phone.</p><p>Moving from a previous app? Restore a trusted JSON backup here and enter provider keys again. Choose your Guild style separately.</p></details>';
+ '<small>GuildSwarmAI · 0.13.0</small><details class="card"><summary>About GuildSwarmAI · What can it do?</summary><p>Build a cosy RPG guild around your choice of providers or local Ollama. Nova coordinates, Scout researches, Quill writes and Forge develops. Choose your crew in Crew, organise work by project and schedule daily briefs in Tasks. You choose which tools can act.</p><p>Browse models, personalise and reorder your crew, choose a provider per agent and adjust reasoning on supported models. Chat streams text where supported. Stop retains text already received.</p><p>Team runs your saved workflow. Council gathers independent opinions for the last agent to compare. Audit reviews the latest answer. Each step can send earlier replies to a different provider. Agents cannot execute code or control your phone.</p><p>Moving from a previous app? Restore a trusted JSON backup here and enter provider keys again. Choose your Guild style separately.</p></details>';
  function resetInherited(){
   for(const a of db.crew)if(!a.provider&&!resolveAgent(a).effort){a.effort='';a.effortModel=''}
  }
@@ -573,6 +583,7 @@ function settings(){
  };
  $('#clear').onclick=()=>{if(run||social)return say('Stop your current request first.');confirmAction('Erase local conversations, notes, tasks and crew settings? Provider keys and art style remain.',()=>{leaveInn(true);db.threads.forEach(t=>checkpointSignal(t,'end'));db=defaults();notice=''})};
  setupPicker();priceControls();careSettings();community();connections();keyStatus();
+ if(typeof updateSettings==="function")updateSettings();
 }
 load();
 
@@ -580,7 +591,7 @@ function providerGuide(p){
  sheet('Provider setup','<label>Provider<select id="helpProvider">'+options(Object.keys(db.models).map(x=>[x,x]),p)+'</select></label><p id="helpText"></p><button type="button" id="keySite">Open provider key page</button>',()=>{});
  const choose=()=>{
   const provider=$('#helpProvider').value,local=provider==='Ollama';
-  $('#helpText').textContent=local?'No API key. On your PC run tailscale serve status. Copy the HTTPS .ts.net address into Settings → Ollama. Connect both devices to your tailnet. Keep Funnel off. For 403 check the reverse proxy Host header and access rules.':'Create a key at the provider, then paste it in Settings for '+provider+'. Never paste keys into chat.';
+  $('#helpText').textContent=local?'No API key. In Settings → GuildSwarm Bridge on your Windows PC, show the pairing QR and scan it with your phone. Alternatively save your private HTTPS .ts.net address in Settings → Ollama. Keep Funnel off. For 403 check the reverse proxy Host header and access rules.':'Create a key at the provider, then paste it in Settings for '+provider+'. Never paste keys into chat.';
   $('#keySite').hidden=local;$('#keySite').onclick=()=>native('link',{provider}).catch(e=>alert(e.message))
  };$('#helpProvider').onchange=choose;choose()
 }

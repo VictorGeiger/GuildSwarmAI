@@ -155,7 +155,7 @@ function member(a){
   const v=e.target.value;
   if(!v&&!a.id)return member({name:'',role:'',prompt:''});
   const x=v.startsWith('r')?starters()[Number(v.slice(1))]:db.templates[v];if(!x)return;
-  if(guestById(x))playCue(guestById(x).cue);
+  if(guestById(x)?.cue)playCue(guestById(x).cue);
   member({...x,id:a.id});
  };
  $('#cancel').textContent='Cancel';
@@ -215,6 +215,7 @@ function renderStationRoster(){
   strip.onclick=e=>{if(e.target.dataset.chat)newChat(e.target.dataset.chat)};
  }
  strip.innerHTML=db.crew.map(a=>'<button type="button" data-chat="'+escapeHTML(a.id)+'">'+escapeHTML(a.name)+'</button>').join('');
+ addCinema(strip);
  strip.insertAdjacentHTML('beforeend','<button id="activity" hidden></button>');
  $('#activity').onclick=()=>sheet('Guild activity','<div id="liveStages">'+guildProgress()+'</div>');
  refreshProgress();

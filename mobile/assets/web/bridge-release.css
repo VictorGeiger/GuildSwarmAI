@@ -1,0 +1,19 @@
+.artCarousel{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:6px}
+.artCarousel button{font:32px/1 system-ui;border:1px solid var(--accent,#e6b973);color:var(--accent,#e6b973);border-radius:50%;height:44px;width:44px;padding:0;touch-action:manipulation}
+.artCarousel button:active{transform:scale(.91)}
+.artCarousel #avatarPreview canvas{max-width:100%;height:auto}
+#actions:has(#routines){display:flex;gap:5px;flex-wrap:wrap}
+body.cinematic #space,body.cinematic #tavern{position:fixed!important;inset:0;width:100vw!important;height:100dvh!important;max-height:none!important;z-index:9000;background:#0c1016;border:0;border-radius:0}
+.cinematic #tavern summary{display:none}
+.cinematic #scene{height:100%;max-height:none;object-fit:contain}
+#exitCinema{position:fixed;inset:0;z-index:9001;opacity:0;width:100%;height:100%;touch-action:manipulation}
+.cinematic #toast{z-index:9002;pointer-events:none}
+@media(max-height:500px){
+ #chat:has(#resume){overflow-y:auto}
+ #chat:has(#resume) #log{min-height:135px}
+ #chat:has(#resume) #compose,#chat:has(#resume) #modeRow{display:none}
+ #log .checkpoint .row{flex-wrap:wrap}
+}
+#editor:has([name=revision])>button[type=submit]{position:sticky;bottom:0;z-index:2;box-shadow:0 -5px 12px #10202e77}
+dialog:has([name=revision]){max-height:94dvh;overflow-y:auto;scroll-padding-bottom:58px}
+.artCarousel #avatarPreview{justify-self:center}

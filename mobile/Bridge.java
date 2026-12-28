@@ -19,6 +19,7 @@ import java.nio.charset.StandardCharsets;
 
 final class Bridge {
   final Main app;
+  final LinkSettings link=new LinkSettings(this);
   final SharedPreferences prefs;
   final ExecutorService io=Executors.newSingleThreadExecutor();
   WebMessagePort port;
@@ -101,6 +102,11 @@ final class Bridge {
   void receive(JSONObject q)throws Exception{
     String id=q.getString("id"),op=q.getString("op"),p=q.optString("provider");
     currentProject=q.optString("workspaceId","");
+    if(op.equals("research")){
+      network.execute(()->{try{reply(id,Research.read(q),"");}catch(Exception e){reply(id,"","Search or reader unavailable. Check network, service and quota.");}});return;
+    }
+    if(Updates.handle(this,q,op,id))return;
+    if(op.equals("guildLink")){link.action(id,q);return;}
     if(folders.handle(q,op,id))return;
     if(devices.handle(q,op,id))return;
     if(op.equals("source")){
@@ -191,7 +197,7 @@ final class Bridge {
       if("OpenRouter".equals(p)&&login!=null){reply(id,"","Cancel the pending sign-in first.");return;}
       EditText field=new EditText(app);field.setHint(local?"https://pc.network.ts.net":"Paste your API key");field.setSingleLine();
       field.setInputType(local?17:129);field.setImportantForAutofill(8);
-      if(local&&prefs.contains(p)){try{field.setText(key(p,null));}catch(Exception ignored){}}
+      if(local&&prefs.contains(p)){try{String value=key(p,null);if(Provider.tailnet(value))field.setText(value);}catch(Exception ignored){}}
       AlertDialog d=new AlertDialog.Builder(app).setTitle(local?"Ollama · private Tailscale Serve":p+" API key")
         .setMessage(local?"Enter your own PC HTTPS address only. Keep Funnel off. Restrict access to trusted devices and disable cloud on the PC. This server receives your prompts.":"Saved encrypted on this device. Requests to "+p+" may cost money.")
         .setView(field).setPositiveButton("Save",(dialog,which)->{
@@ -208,7 +214,7 @@ final class Bridge {
     if(op.equals("models")){
       if(!prefs.contains(p)&&!"OpenRouter".equals(p)){reply(id,"",local?"Set your PC address first.":"Save a key first or enter a model ID manually.");return;}
       catalog.execute(()->{
-        try{reply(id,Provider.models(p,"OpenRouter".equals(p)?"":key(p,null)),"");}
+        try{reply(id,Provider.models(p,"OpenRouter".equals(p)?"":link.route(p)),"");}
         catch(Exception e){reply(id,"",e instanceof Failure?e.getMessage():local?"Cannot reach PC. Check Tailscale and Ollama.":"Could not list models. Enter the ID manually.");}
       });
       return;
@@ -218,7 +224,7 @@ final class Bridge {
     Chat task=new Chat(id);
     active=task;
     network.execute(()->{
-      try{task.check();task.finish(Provider.chat(p,key(p,null),q,task),"");}
+      try{task.check();task.finish(Provider.chat(p,link.route(p),q,task),"");}
       catch(SocketTimeoutException e){task.finish("","The model request timed out. Check the connection or choose a faster model.");}
       catch(Exception e){task.finish("",e instanceof Failure?e.getMessage():local?"PC unavailable. Check Tailscale, Serve and Ollama. No cloud fallback.":"Request failed. Check your connection, key and model.");}
     });

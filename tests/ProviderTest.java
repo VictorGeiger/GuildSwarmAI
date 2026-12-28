@@ -106,6 +106,13 @@ public class ProviderTest {
     Fixture probe=new Fixture(200,json,"{\"choices\":[{\"message\":{\"content\":\"OK\"}}]}");
     expect("OK".equals(Provider.chat("OpenAI","test",new JSONObject(request).put("maxTokens",32),new Listener())));
     expect(!new JSONObject(probe.sent.toString("UTF-8")).has("stream"));
+    expect(GuildLink.address("192.168.2.44",false));
+    expect(GuildLink.address("100.64.1.5",true));
+    for(String address:new String[]{"127.0.0.1","192.168.0.999","10.1.2.3:443","10.02.1.1","8.8.8.8","100.127.0.7","169.254.169.254"})
+      expect(!GuildLink.address(address,false));
+    GuildLink pair=GuildLink.create(new String[]{"192.168.1.101","-","0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"});
+    expect(new GuildLink(pair.key("")).code().equals(pair.code()));
+    try{pair.connect("192.168.1.102","/health");throw new AssertionError();}catch(IllegalArgumentException expected){checks++;}
     String pc="https://host.network.ts.net";
     expect(Provider.tailnet(pc));
     for(String bad:new String[]{"http://host.network.ts.net",pc+"/foo",pc+".org",pc+"@x.org","https://192.168.1.1"})

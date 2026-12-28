@@ -1,6 +1,6 @@
 # Maintaining the Windows community port
 
-Bionic created the Electron port. Keep the attribution, LICENSE and notices. Work in VictorGeiger/GuildSwarmAI on **windows/0.12.2-exp.1**. This is the ongoing Windows branch despite its original version in the name. The first public prerelease is [v0.12.2-windows-exp.1](https://github.com/VictorGeiger/GuildSwarmAI/releases/tag/v0.12.2-windows-exp.1).
+Keep the initial port acknowledgement in the README, LICENSE and notices. Omit personal credits from new releases and the website. Work in VictorGeiger/GuildSwarmAI on **windows/0.12.2-exp.1**. This is the ongoing Windows branch despite its original version in the name. The first public prerelease is [v0.12.2-windows-exp.1](https://github.com/VictorGeiger/GuildSwarmAI/releases/tag/v0.12.2-windows-exp.1).
 
 ## Prepare a candidate
 

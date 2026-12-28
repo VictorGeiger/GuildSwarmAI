@@ -1,4 +1,4 @@
-**Windows x64 community port by Bionic** • Experimental prerelease based on Android {{VERSION}}.
+**Windows x64 community edition** • Experimental prerelease based on Android {{VERSION}}.
 
 Download **GuildSwarmAI-Setup.exe** for Windows 10 or 11 x64. The installer is unsigned and Windows may display an unknown publisher warning. Compare the output of `Get-FileHash .\GuildSwarmAI-Setup.exe -Algorithm SHA256` in PowerShell with the attached SHA256SUMS.txt before installing.
 

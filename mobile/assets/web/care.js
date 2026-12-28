@@ -238,14 +238,22 @@ function mountCare(id){
  box.onclick=e=>{
   if(e.target.dataset.treat===undefined)return;
   careTick();
-  const i=Number(e.target.dataset.treat),values=stats(db,id);
+  const i=Number(e.target.dataset.treat);
+  if(i===2){playCare(Number($('#pastime').value),finish);return}
+  finish('normal');
+  function finish(outcome){
+  if(!box.isConnected||!db.crew.some(a=>a.id===id))return;
+  if(outcome==='monster'){ $('#reaction').textContent='Monster! No boost.';return }
+  const values=stats(db,id);
+  if(outcome==='bed')awardCare(id,1,100);
   if(values[i]<30)reward(id,i);
-  awardCare(id,i,35);
+  awardCare(id,i,outcome==='chest'?100:35);
   paintCare(id);
   const reply=$('#reaction');
   reply.textContent=treat(id,i);save();
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)reply.animate([{transform:'translateY(4px)'},{transform:'translateY(-3px)'},{}],350);
   clearTimeout(timer);timer=setTimeout(()=>reply.textContent='Off duty · just for fun',2500);
+  }
  };
 }
 

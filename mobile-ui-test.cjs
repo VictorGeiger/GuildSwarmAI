@@ -42,7 +42,7 @@ const path = require('node:path');
     log.innerHTML='<article><div class="text">'+renderReply(reply)+'</div></article>';
     const pre=log.querySelector('pre'), table=log.querySelector('.table-scroll');
     return {title:log.querySelector('h3')?.textContent,strong:log.querySelector('strong')?.textContent,
-      unsafe:!!log.querySelector('script,a,svg,img,iframe,object'),wide:log.scrollWidth>log.clientWidth+1,
+      unsafe:!!log.querySelector('script,svg,img,iframe,object')||[...log.querySelectorAll('a')].some(a=>a.href!=='https://example.org/'),wide:log.scrollWidth>log.clientWidth+1,
       code:pre.textContent.includes('<img src=x>'+long)&&pre.scrollWidth>pre.clientWidth,
       table:table.scrollWidth>table.clientWidth && table.querySelectorAll('td').length===9,
       screen:document.body.scrollWidth>innerWidth,logHeight:log.clientHeight};

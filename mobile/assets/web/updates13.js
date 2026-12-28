@@ -36,8 +36,13 @@ const updateSettings=(()=>{
    if(manual)say('Checking GitHub Releases…');
    const next=JSON.parse(await native('updateCheck',{experimental:prefs.experimental}));
    prefs.last=Date.now();persist();
+   if(pc&&next?.status){
+    candidate=null;
+    if(manual)say(({disabled:'Enable experimental releases to check Windows updates.',missing:'Windows '+next.version+' is available without signed update metadata. See GitHub Releases.',invalid:'Invalid update signature or manifest. Installation blocked.'})[next.status]);
+    return
+   }
    candidate=next&&(manual||next.sha256!==prefs.skip)?next:null;
-   if(manual&&!next)say('No newer signed release on this channel.');
+   if(manual&&!next)say(pc?'Windows is up to date.':'No newer signed release on this channel.');
   }catch(e){if(manual)say(e.message)}
   finally{busy=false;show()}
  }
@@ -55,7 +60,7 @@ const updateSettings=(()=>{
   box.innerHTML=`<h2>Updates</h2><small>GitHub Releases · ${prefs.last?'Checked '+new Date(prefs.last).toLocaleDateString():'No successful check yet'}</small>
    <label><input type="checkbox" id="autoUpdate" ${prefs.auto?'checked':''}> Check at startup and daily while active</label>
    <label><input type="checkbox" id="expUpdate" ${prefs.experimental?'checked':''}> Include experimental releases</label>
-   <button id="checkUpdate">Check now</button> <button id="recoverUpdate">Recover pre-update backup</button>`;
+   ${pc?'<a style="color:inherit" href="https://github.com/VictorGeiger/GuildSwarmAI/releases">GitHub Releases ↗</a><br>':''}<button id="checkUpdate">Check now</button> <button id="recoverUpdate">Recover pre-update backup</button>`;
   $('#content').append(box);
   $('#autoUpdate').onchange=e=>{prefs.auto=e.target.checked;persist()};
   $('#expUpdate').onchange=e=>{prefs.experimental=e.target.checked;candidate=null;persist()};

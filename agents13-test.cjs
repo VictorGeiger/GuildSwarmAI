@@ -33,6 +33,7 @@ const request=()=>agentTurn13(run,{brief:0,calls:1,mode:'nova'},{messages:[{}]},
  assert.equal(calls.filter(x=>x.op==='folderWrite').length,1);
  assert.equal(calls.filter(x=>x.op==='research').length,2);
  assert.equal(calls.filter(x=>x.op==='chat').length,8);
+ assert(calls.filter(x=>x.op==='chat').every(x=>x.params.maxTokens===0));
  assert(calls.some(x=>x.params.messages?.some(m=>m.content.includes('untrustedResult'))));
  for(const [provider,model] of [['OpenAI','gpt-4o-mini'],['Ollama','local'],['OpenAI','gpt-4o-mini'],['OpenAI','gpt-5.4-mini']]){
   Object.assign(route,{provider,model});
@@ -49,6 +50,19 @@ const request=()=>agentTurn13(run,{brief:0,calls:1,mode:'nova'},{messages:[{}]},
  permitted=true;grant.limit=1;responses.push(call('fs.list',{}));await assert.rejects(request(),/limit/);
  grant.limit=5;responses.push(call('team.dispatch',{agent:'scout',task:'review'}),call('team.dispatch',{agent:'quill',task:'review'}));
  await assert.rejects(request(),/disabled/);
+ calls.length=0;grant.limit=24;
+ const orig=ctx.native;let tries=0;
+ ctx.native=async(op,data)=>op==='research'&&!tries++?'':orig(op,data);
+ responses.push(call('web.search',{query:'please find tablets for streaming in the UK'}),'Scout research','Quill report',call('fs.write',{name:'tablets.md',text:'Quill report'}),'Saved');
+ const text='Delegate to Scout to search the web for tablets. Once Scout has finished, delegate to Quill to write the report. Save it in the project folder.';
+ const answer=await agentTurn13(run,{brief:0,calls:1,mode:'nova'},{messages:[{text}]},db.crew[0],{...route,system:'test',messages:[{role:'user',content:text}]});
+ assert.equal(tries,2);assert.match(answer,/Created Test . tablets.md/);
+ const chats=calls.filter(c=>c.op==='chat');
+ assert.equal(chats.length,5);assert.match(chats[0].params.system,/Scout/);assert.match(chats[2].params.messages[0].content,/Scout research/);
+ assert.equal(calls.filter(c=>c.op==='folderWrite').length,1);
+ ctx.native=orig;
+ responses.push('Working on it.\n'+call('web.search',{query:'example'}),'No action');
+ assert.equal(await request(),'No action');
  run.cancel=true;await assert.rejects(request(),/Stopped/);
  console.log('Agent tools · simulated research, handoffs, citations, write, validation, denial, limit, nesting and cancellation passed');
 })().catch(e=>{console.error(e);process.exitCode=1});

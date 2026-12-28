@@ -1,6 +1,6 @@
 # GuildSwarmAI
 
-[0.13.1 · Skills and file saves](docs/Android-0.13.1.md) · [Guided updates](docs/Update-manifests.md)
+[0.13.2 · Crew tools and Care games](docs/Android-0.13.2.md) · [Guided updates](docs/Update-manifests.md)
 
 **One problem. An entire guild of minds.**
 

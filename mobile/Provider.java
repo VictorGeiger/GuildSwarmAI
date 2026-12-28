@@ -49,6 +49,9 @@ final class Provider {
   }
 
   static HttpsURLConnection open(String name,String key,boolean catalog) throws IOException {
+    return open(name,key,catalog,null);
+  }
+  static HttpsURLConnection open(String name,String key,boolean catalog,String model)throws IOException{
     boolean local="Ollama".equals(name);
     if(local&&key.startsWith("{")){
       try{return new GuildLink(key).connect(new JSONObject(key).getString("host"),catalog?"/api/tags":"/v1/chat/completions");}
@@ -56,6 +59,10 @@ final class Provider {
     }
     if(local&&!tailnet(key))throw new IOException("Invalid PC address");
     String target=local?key+(catalog?"/api/tags":"/v1/chat/completions"):endpoint(name,catalog);
+    if("Anthropic".equals(name)&&model!=null){
+      if(!model.matches("[a-zA-Z0-9_-]+"))throw new IOException("Invalid model ID");
+      target="https://api.anthropic.com/v1/models/"+model;
+    }
     HttpsURLConnection c=(HttpsURLConnection)new URL(target).openConnection();
     c.setInstanceFollowRedirects(false);
     c.setUseCaches(false);
@@ -147,9 +154,9 @@ final class Provider {
     JSONArray turns=q.getJSONArray("messages"),messages=new JSONArray();
     JSONObject body=new JSONObject().put("model",model);
     int cap=q.optInt("maxTokens",0);
-    if(cap!=0 && (cap<32 || cap>8192))throw new Failure("Invalid output limit.");
+    if(cap!=0 && cap<1)throw new Failure("Invalid output limit.");
     if(cap!=0)body.put(p.equals("OpenAI")?"max_completion_tokens":"max_tokens",cap);
-    if(p.equals("Anthropic"))body.put("system",q.getString("system")).put("max_tokens",cap==0?4096:cap);
+    if(p.equals("Anthropic"))body.put("system",q.getString("system"));
     else messages.put(new JSONObject().put("role","system").put("content",q.getString("system")));
     for(int i=0;i<turns.length();i++)messages.put(turns.getJSONObject(i));
     if(p.equals("OpenAI")&&model.matches("o3|o4-mini|gpt-5|gpt-5-mini")&&effort.matches("low|medium|high"))
@@ -176,6 +183,18 @@ final class Provider {
       sink.check();
     }
     JSONObject body=body(p,q);
+    if(p.equals("Anthropic")&&!body.has("max_tokens")){
+      sink.check();
+      HttpsURLConnection info=open(p,key,true,q.getString("model"));
+      try{
+        sink.connect(info);
+        int code=info.getResponseCode();
+        if(code!=200)throw http(p,code);
+        int limit=new JSONObject(read(info.getInputStream(),1048576)).optInt("max_tokens",0);
+        if(limit<=0)throw new Failure("Claude model output limit unavailable. Refresh models and retry.");
+        body.put("max_tokens",limit);
+      }finally{info.disconnect();}
+    }
     boolean probe=q.optInt("maxTokens",0)==32||q.optBoolean("agentTurn");
     if(!probe)body.put("stream",true);
     for(int i=0;i<2;i++){

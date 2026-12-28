@@ -52,6 +52,17 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   clearAccess13(db);results.push(!!grantsFor13(db));
   return results
  }),[true,false,false,'full',false,'','Sample folder contents','Sample folder contents',true,false]);
+ assert.deepEqual(await p.evaluate(()=>{
+  configure13();const b=$('#allTools'),states=[$('#editor [name=limit]').value];
+  for(let i=0;i<3;i++){b.click();states.push(b.dataset.mode)}
+  $('#editor').requestSubmit();
+  const m={user:true,text:'Write a poem and save it in the project folder'};
+  m.defaults132=assumptions132(m.text);
+  const t=thread();t.messages.push(m);render();
+  document.querySelector('[data-default=Tone]').click();
+  $('#editor [name=value]').value='Funny';$('#editor').requestSubmit();
+  return [...states,db.draft.includes('Tone: Funny'),db.draft.includes('.md')];
+ }),['24','day','full','ask',true,true]);
  console.log('PASS timed approvals, reload, full control, scope, empty folder, remembered excerpts and revocation');
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

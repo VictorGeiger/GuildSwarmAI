@@ -162,7 +162,7 @@ function checkCries(){
   cryTimes.set(a,due)
  }
 }
-setInterval(checkCries,500);
+setInterval(()=>{if(careReady)checkCries()},500);
 document.addEventListener('visibilitychange',()=>{cryTimes=new WeakMap()});
 function careSound(a,i,happy=false){
  if(away||document.hidden||view!=='Station'||!careOn()||social?.pool.includes(a))return;

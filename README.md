@@ -1,6 +1,6 @@
 # GuildSwarmAI
 
-[0.13.0 candidate · The Bridge](docs/Android-0.13.0.md) · [Guided updates](docs/Update-manifests.md)
+[0.13.1 · Skills and file saves](docs/Android-0.13.1.md) · [Guided updates](docs/Update-manifests.md)
 
 **One problem. An entire guild of minds.**
 

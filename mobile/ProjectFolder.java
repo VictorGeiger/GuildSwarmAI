@@ -124,7 +124,12 @@ final class ProjectFolder {
   if(target==null)target=DocumentsContract.createDocument(cr,doc(tree,root),dir?Document.MIME_TYPE_DIR:binary?Workshop.mime(q):name.endsWith(".csv")?"text/csv":name.endsWith(".json")?"application/json":name.endsWith(".html")?"text/html":"text/plain",name);
   if(target==null)throw new IOException();
   if(!dir)try(OutputStream out=cr.openOutputStream(target,"wt")){output.writeTo(out);}
-  clearIndex();b.reply(id,"{}","");
+  clearIndex();
+  String savedName=name;
+  try(Cursor c=cr.query(target,new String[]{Document.COLUMN_DISPLAY_NAME},null,null,null)){
+   if(c!=null&&c.moveToFirst()&&!c.isNull(0))savedName=c.getString(0);
+  }catch(Exception ignored){}
+  b.reply(id,new JSONObject().put("savedName",savedName).toString(),"");
  }
  String scan(Uri tree,String root,String query,String scope,String target)throws Exception{
   ArrayDeque<String[]> todo=new ArrayDeque<>();todo.add(new String[]{root,""});

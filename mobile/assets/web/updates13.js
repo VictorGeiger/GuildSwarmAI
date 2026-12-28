@@ -66,7 +66,7 @@ const updateSettings=(()=>{
     const v=validate(JSON.parse(await native('updateRecovery')));
     confirmAction('Replace all projects with the last pre-update backup? Newer changes will be lost.',()=>{
      if(run||social)return;
-     leaveInn(true);db=v;upgradeGuild(db);notice='';save(()=>say('Recovery complete'));
+     leaveInn(true);clearAccess13(v);db=v;upgradeGuild(db);notice='';save(()=>say('Recovery complete'));
     });
    }catch(e){say(e.message)}
   };

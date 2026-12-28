@@ -29,11 +29,18 @@ const request=()=>agentTurn13(run,{brief:0,calls:1,mode:'nova'},{messages:[{}]},
  assert.equal(toolRequest13(call('routine.manage',{action:'queue',id:'one'}),['routine.manage']).args.id,'one');
  assert.throws(()=>toolRequest13(call('routine.manage',{action:'edit',id:'two',hour:27}),['routine.manage']));
  responses.push(call('team.dispatch',{agent:'scout',task:'Look up news'}),call('web.search',{query:'news'}),call('web.fetch',{url:'https://example.com/a'}),'Findings',call('team.dispatch',{agent:'quill',task:'Draft about findings'}),'Draft',call('fs.write',{name:'draft.md',text:'Draft'}),'Done');
- assert.equal(await request(),'Done\n\nPages retrieved\n- https://example.com/a');
+ assert.equal(await request(),'Done\n\nCreated Test / draft.md\n\nPages retrieved\n- https://example.com/a');
  assert.equal(calls.filter(x=>x.op==='folderWrite').length,1);
  assert.equal(calls.filter(x=>x.op==='research').length,2);
  assert.equal(calls.filter(x=>x.op==='chat').length,8);
  assert(calls.some(x=>x.params.messages?.some(m=>m.content.includes('untrustedResult'))));
+ for(const [provider,model] of [['OpenAI','gpt-4o-mini'],['Ollama','local'],['OpenAI','gpt-4o-mini'],['OpenAI','gpt-5.4-mini']]){
+  Object.assign(route,{provider,model});
+  responses.push('<tool_call>{"tool":"fs.write","arguments":{"name":"a.txt","text":"ok"}}</tool_call>','Finished');
+  assert.match(await request(),/Created Test . a.txt/);
+  assert.equal(calls.at(-1).params.model,model);
+ }
+ Object.assign(route,{provider:'Ollama',model:'mock'});
  grant.spend=0.01;responses.push(call('web.search',{query:'blocked'}));
  await assert.rejects(request(),/Budget/);grant.spend=0;
  assert.equal(calls.filter(x=>x.op==='research').length,2);

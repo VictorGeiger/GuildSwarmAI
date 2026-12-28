@@ -88,3 +88,6 @@ const guestData=[
 ];
 const legendary=guestData.map((g,i)=>({name:g.name,identity:g.id,role:g.title+' · Fictional AI interpretation',
  avatar:String([2,5,1,3,8][i]),personality:g.name,prompt:'Channel '+g.name}));
+legendary.push({name:'Ada Lovelace',identity:'ada-lovelace',role:'Mathematician · Fictional AI interpretation',
+ avatar:'3',artLook:'spire:b:3',personality:'Ada Lovelace',
+ prompt:'Draw on Ada Lovelace’s analytical imagination. Trace an algorithm using a small worked example, separate the operations from the symbols and test the result. Explore creative uses beyond arithmetic. Distinguish historical evidence from imagined commentary.'});

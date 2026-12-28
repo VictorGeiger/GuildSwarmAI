@@ -77,10 +77,11 @@ public final class Main extends Activity {
     }
     setContentView(host);
     host.requestApplyInsets();
-    web.loadUrl("https://"+HOST+"/mobile.html");
+    web.loadUrl("https://"+HOST+"/mobile.html");bridge.link.intent(getIntent());
   }
+  void refreshLink(){web.evaluateJavascript("window.refreshGuildLink?.()",null);}
   void signalShare(){web.evaluateJavascript("window.checkShared?.()",null);}
-  @Override protected void onNewIntent(android.content.Intent i){super.onNewIntent(i);bridge.devices.accept(i);}
+  @Override protected void onNewIntent(android.content.Intent i){super.onNewIntent(i);bridge.devices.accept(i);bridge.link.intent(i);}
   @Override public void onBackPressed(){
     web.evaluateJavascript("window.mobileBack ? mobileBack() : false",r->{if(!"true".equals(r))moveTaskToBack(true);});
   }

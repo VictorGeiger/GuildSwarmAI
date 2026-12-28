@@ -8,7 +8,7 @@ for(const file of ['heroes','care','inn','adventure'])vm.runInContext(read(file)
 const run=s=>vm.runInContext(s,e);
 assert.equal(run('designs.size'),70);
 assert.equal(run('new Set([...designs.values()].map(x=>x.name)).size'),70);
-assert.ok(run('legendary.every(a=>designs.get(chosenLook(a)).guest===a.identity)'));
+assert.ok(run('legendary.every(a=>a.identity==="ada-lovelace"?designs.has(chosenLook(a)):designs.get(chosenLook(a)).guest===a.identity)'));
 assert.equal(e.chosenLook({identity:'bob-marley',artLook:'forge:a:2'}),'forge:a:2');
 for(const key of ['keep','endless']){
  assert.equal(e.quickOptions(db)[key],true);

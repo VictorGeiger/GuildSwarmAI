@@ -1,5 +1,6 @@
 'use strict';
 const releases=[
+ ["0.13.0","The Bridge • Pair your PC, review agent activity and manage update checks in Settings. Keep an independent backup before upgrading."],
  ["0.12.2","The Caring Guild • Restore all needs after one falls below 80% to earn a care point. Tap a basket, bed or hearth to buy three uses per point. Connect a compatible folder from Projects and review matching excerpts before sending. Browse past and future calendar events in Sources."],
  ["0.12.1","The Cosy Guild • Choose named artwork across themes and see Legendary Guests in both rooms. Add a fruit basket for snacks, watch animated care bubbles and retire to restore Energy. Tavern typing has more room. Find reasoning effort in each agent profile."],
  [

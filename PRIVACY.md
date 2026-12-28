@@ -1,6 +1,6 @@
 # GuildSwarmAI privacy notice
 
-Android beta 0.12.2 · 27 December 2026 · Maintained by Victor Geiger
+Android beta 0.13.0 · 28 December 2026 · Maintained by Victor Geiger
 
 ## Before you send
 
@@ -8,6 +8,7 @@ GuildSwarmAI keeps a workspace on your device. Connecting an AI service can send
 
 | When you… | What happens |
 | --- | --- |
+| Check for updates | Startup and daily checks contact GitHub Releases, which receives network metadata such as your IP address. Disable automatic checks in Settings → Updates. Installation creates one private local recovery copy of projects without provider keys. It remains after cancelling installation or clearing projects, until the next upgrade replaces it or you clear app storage. |
 | Set up a provider | The app encrypts saved provider credentials using Android Keystore. Browsing models or testing a connection contacts that service. |
 | Chat, generate an image or run a workflow | The chosen service can receive your instructions, relevant conversation history, shared context and selected attachments. A work chat can include up to 20 recent messages. Later steps can send previous answers to another provider. Stopping cannot recall data already sent. |
 | Choose Ollama | Requests go to the server you configure. Check who runs it and whether the selected model uses cloud services. |
@@ -26,3 +27,7 @@ Each provider controls its own retention, processing locations and use of submit
 **Settings → Community → Give feedback** opens [Google Forms](https://docs.google.com/forms/d/e/1FAIpQLSeCtesQEr5V_4v5srHgDiAJKxalzmPhHZnWd6fVo9QtAD8afg/viewform). Victor Geiger uses submissions to investigate reports, improve the app and respond where contact details are supplied. Only include what is needed to reproduce the problem. Omit keys, private chats, calendar entries, personal documents and identifiable screenshots. Google processes form submissions under its [privacy policy](https://policies.google.com/privacy).
 
 For a privacy question or a request to access, correct or delete feedback, use the same form. Include the approximate submission date and enough detail to locate the report. A response requires a way to contact you. Avoid posting private information on GitHub or Discord. You can also [raise a concern with the UK ICO](https://ico.org.uk/make-a-complaint/).
+
+## Research, delegation and pairing
+
+Optional project tool grants last for the session. Approved queries go to DuckDuckGo or Jina. Page retrieval sends the approved public URL to Jina. Check URLs for sensitive content. Approved excerpts, tasks and specialist replies may pass between configured model providers. Tool activity is saved in the conversation. Daily routines queue local tasks for review. Bridge pairing allows the paired phone to make model requests through the Windows PC. Keep pairing links private and revoke access on the PC when finished.

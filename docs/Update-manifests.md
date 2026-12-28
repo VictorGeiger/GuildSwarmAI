@@ -1,0 +1,24 @@
+# Guided updates from 0.13.0
+
+Checks use the last 30 public GitHub Releases for VictorGeiger/GuildSwarmAI. No credentials or workspace data are sent. The native installer remains under user control. Apps older than 0.13.0 need a manual upgrade. Existing releases without a signed manifest are ignored. A GitHub prerelease can be a standard Android beta. The signed version and matching tag determine the channel, independently of the GitHub prerelease flag.
+
+## Owner release step
+
+Use the owner machine with the existing release.p12 keystore in ~/.guildswarmai-signing. Compare its certificate against the independently recorded release fingerprint before using the signing utility. Use Python 3.11+ with cryptography in an isolated environment. Run from the reviewed main checkout. Never upload passwords or the signing key.
+
+1. Download the **final** signed APK from the draft or the final experimental Windows installer from its approved release. Check release commit, installer identity, version, code and published checksum independently before signing. The Windows publication rebuild can change the checksum.
+2. In a separate release directory for each version, create the relevant manifest using the exact filenames. Examples for this version follow. Replace notes with the final release text.
+
+```
+python tools/release_manifest.py GuildSwarmAI.apk 0.13.0 18 "The Bridge"
+python tools/release_manifest.py GuildSwarmAI-Setup.exe 0.13.0-windows-exp.1 1 "The Bridge for Windows by Bionic"
+```
+
+3. Compare the printed SHA-256 with the release asset again. Attach android-update.json beside GuildSwarmAI.apk under v0.13.0, or windows-update.json beside GuildSwarmAI-Setup.exe under v0.13.0-windows-exp.1. Never attach a candidate checksum to a rebuilt installer. For Android experiments use a tag and signed version such as v0.13.1-exp.1 and 0.13.1-exp.1, a strictly increasing versionCode and APK versionName 0.13.1. Windows is experimental only.
+4. A client must already have the updater and an older build number to test upgrades. Test the wrong channel, signature, asset hash, APK signer, offline mode, declined installer and recovery on isolated devices. Only then offer the upgrade to users.
+
+## Recovery and privacy
+
+Settings → Updates controls automatic startup and daily checks, experimental releases and manual checks. Update now downloads the asset. Confirmation saves one private local copy of all projects up to 16 MiB. The copy excludes provider credentials and survives a cancelled install. Recover pre-update backup replaces all projects. A later upgrade replaces this snapshot. Clearing app data removes it. Export a separate backup before upgrading.
+
+A signed manifest binds platform, version, channel, notes and SHA-256. Android also checks the installed package ID, signer and version code. Windows pins the Android owner public key from the 0.12.2 APK. The separate Windows executable remains unsigned. A key change requires a reviewed trust migration. Publication remains manual.

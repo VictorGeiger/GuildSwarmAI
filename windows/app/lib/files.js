@@ -121,7 +121,7 @@ async function extract(file,name){
   return /\.html?$/.test(name)?decode(s.replace(/<(script|style)[\s\S]*?<\/\1>/gi,'').replace(/<(br|\/p|\/div|\/h\d|\/li|\/tr)[^>]*>/gi,'\n').replace(/<[^>]*>/g,'')):s;
 }
 const SKIP=new Set('the to and for of it is in my on this with can you an from please'.split(' '));
-async function scan(root,query,project,refresh){
+async function scan(root,query,project,refresh,scope,target){
   if(project!==owner||refresh){clearIndex();owner=project}
   const words=[...new Set(String(query||'').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(w=>w.length>1&&!SKIP.has(w)))].slice(0,32);
   const todo=[[root,'']],notes=[],hits=[];let files=0,read=0,chars=0,entries=0;const stop=Date.now()+90000;
@@ -135,6 +135,8 @@ async function scan(root,query,project,refresh){
       if(d.isDirectory()){todo.push([full,rel+'/']);continue}
       if(!d.isFile())continue;
       files++;
+      if(scope==='list'){if(files<=300)notes.push(rel);else if(files===301)notes.push('More than 300 files');continue}
+      if(scope==='read'&&rel!==target)continue;
       try{
         if(chars>=3e6||read>=300){notes.push(rel+' · scan budget reached');continue}
         const st=await fsp.stat(full);

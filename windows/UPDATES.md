@@ -18,3 +18,7 @@ Only after explicit release approval, create a new branch named `windows-release
 This rebuilds from the approved source, so the final checksum may differ. The workflow checks the tag, publishes an experimental prerelease with latest disabled, downloads both assets and verifies the checksum. Check the public release link anonymously and smoke-test the published installer. Record the tag, upstream SHA, Windows SHA, final SHA256, test results and outstanding limitations. Leave Android releases untouched.
 
 If publishing fails, inspect the exact tag and assets before retrying. A verification failure can occur after publication. Never overwrite an existing tag or installer. For a bad release, warn users, withdraw it with maintainer approval and issue a higher revision. Restore the previous installer and a compatible backup if needed.
+
+## Guided updates from 0.13.0
+
+After publication approval and final asset verification, follow [the owner manifest procedure](https://github.com/VictorGeiger/GuildSwarmAI/blob/main/docs/Update-manifests.md). Sign the final published installer digest offline and upload windows-update.json to the same release. Never use the candidate installer when the publication workflow has rebuilt it. Earlier clients require a manual install. Existing installers remain unsigned. The app verifies the signed manifest and exact SHA-256 before launch.

@@ -168,7 +168,7 @@ function modeHelp(mode){
  'Message one agent, or choose Team, Council or Audit above.';
 }
 function runControls(){
- sheet('Run controls','<button type="button" id="agentTools13">Agent tools · '+(grants13.get(db)?.roles.get(db.agent)?.length||0)+' enabled</button><p>'+escapeHTML(modeHelp(db.agent))+'</p>'+
+ sheet('Run controls','<button type="button" id="agentTools13">Agent tools · '+(grantsFor13(db)?.roles.get(db.agent)?.length||0)+' enabled</button><p>'+escapeHTML(modeHelp(db.agent))+'</p>'+
   '<label>Delegation for Team and Council<select name="delegation">'+options([['manual','Manual · approve the complete plan'],['supervised','Supervised · approve each step']],db.supervised?'supervised':'manual')+'</select></label>'+
   '<label>Reply style<select name="replyStyle">'+options(presets.map(x=>[x,x]),db.style||'Balanced')+'</select></label>'+
   '<p class="muted">Short aims for one or two sentences. Concise keeps essential detail. Provider limits still apply. Requests can be billable even when stopped. Rate limits pause the run without automatic retries.</p>',f=>{
@@ -578,7 +578,7 @@ function settings(){
  $('#backup').onclick=async()=>{try{const text=JSON.stringify(db);if(new Blob([text]).size>16777216)throw Error('Workspace exceeds the 16 MiB restore limit. Backup not written.');await native('backup',{text});say('Backup saved')}catch(e){say(e.message)}};
  $('#restore').onclick=async()=>{
   if(run||social)return say('Stop the session first.');
-  try{const v=validate(JSON.parse(await native('restore')));confirmAction('Replace all projects with this backup? Active project contains '+v.threads.length+' chats, '+v.tasks.length+' tasks and '+v.notes.length+' notes? Restored instructions will be included in future requests. Only restore trusted files.',()=>{leaveInn(true);db.threads.forEach(t=>checkpointSignal(t,'end'));db=v;upgradeGuild(db);notice='';save(()=>say('Backup restored'))})}
+  try{const v=validate(JSON.parse(await native('restore')));confirmAction('Replace all projects with this backup? Active project contains '+v.threads.length+' chats, '+v.tasks.length+' tasks and '+v.notes.length+' notes? Restored instructions will be included in future requests. Only restore trusted files.',()=>{leaveInn(true);db.threads.forEach(t=>checkpointSignal(t,'end'));clearAccess13(v);db=v;upgradeGuild(db);notice='';save(()=>say('Backup restored'))})}
   catch(e){say(e instanceof SyntaxError?'Invalid JSON file':e.message)}
  };
  $('#clear').onclick=()=>{if(run||social)return say('Stop your current request first.');confirmAction('Erase local conversations, notes, tasks and crew settings? Provider keys and art style remain.',()=>{leaveInn(true);db.threads.forEach(t=>checkpointSignal(t,'end'));db=defaults();notice=''})};

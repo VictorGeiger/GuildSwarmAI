@@ -102,17 +102,17 @@ function sourcePanel(shared=false){
  if(shared===true)read('Android share','shared')
 }
 
-// Folder grants live on this device. Only explicitly reviewed excerpts enter a request.
+// Folder grants live on this device. Remembered inclusion applies only to the selected project and agents.
 function folderPanel(pick=false){
  const owner=db;
  sheet('Project folder','<p id="treeName"></p><button type="button" id="treePick">Choose folder</button><p>Choose a folder exposed by Android Files. If a cloud service only offers files, use a synced local folder. Text, CSV, DOCX and XLSX values work with text models. PDF text needs Android 15+. Attach photos separately to a vision model.</p>'+
- '<section id="treeControls" hidden><label class="choice"><input type="checkbox" id="treeSearch">Search before work requests</label><small>Review the matching text and provider before sending. Large folders and files may be partially read.</small><label class="choice"><input type="checkbox" id="treeWrite">Allow writing to this folder</label><small>To enable writes, choose the folder again and grant access. You confirm replacements.</small><button type="button" id="treeNew">Create subfolder</button><button type="button" id="treeDisconnect">Disconnect</button></section><p id="treeStatus" role="status"></p>');
+ '<section id="treeControls" hidden><label class="choice"><input type="checkbox" id="treeSearch">Search before work requests</label><small>Set automatic excerpt inclusion per agent in Chat → Run controls → Agent tools. Large folders and files may be partially read.</small><label class="choice"><input type="checkbox" id="treeWrite">Allow writing to this folder</label><small>To enable writes, choose the folder again and grant access. You confirm replacements.</small><button type="button" id="treeNew">Create subfolder</button><button type="button" id="treeDisconnect">Disconnect</button></section><p id="treeStatus" role="status"></p>');
  const status=$('#treeStatus'),controls=$('#treeControls'),write=$('#treeWrite'),search=$('#treeSearch'),name=$('#treeName'),create=$('#treeNew');
  const live=()=>owner===db&&status.isConnected&&modal.open;
  async function connect(action,allow=false){
   controls.hidden=true;status.textContent='';name.textContent='No folder connected';
   try{
-   if(action)await native(action,{write:allow});
+   if(action){forgetFolder13(owner);await native(action,{write:allow})}
    if(!live())return;
    if(action==='folderDisconnect'){delete owner.folderName;owner.folderWrite=owner.folderSearch=false;save();return}
    const info=JSON.parse(await native('folderInfo'));
@@ -135,12 +135,16 @@ function folderPanel(pick=false){
  },'Create');
  if(pick)connect('folderPick');else if(owner.folderName)connect();else name.textContent='No folder connected'
 }
-function askFolder(title,caption,yes,no){
+function askFolder(title,caption,yes,no,remember=false){
  return new Promise(resolve=>{
   const d=document.createElement('dialog');
   d.innerHTML='<h3></h3><p></p><button class="primary"></button> <button class="sub"></button> <button>Cancel</button>';
-  d.querySelector('h3').textContent=title;d.querySelector('p').textContent=caption;
+  d.querySelector('h3').textContent=title;d.querySelector('p').textContent=caption;d.querySelector('p').style.cssText='white-space:pre-wrap;overflow-wrap:anywhere';
   const [ok,other,cancel]=d.querySelectorAll('button');ok.textContent=yes;other.hidden=!no;other.textContent=no||'';
+  if(remember){
+   const day=document.createElement('button');day.textContent='Allow skill for 24 hours';
+   day.onclick=()=>d.close('day');ok.after(day)
+  }
   ok.onclick=()=>d.close('yes');other.onclick=()=>d.close('other');cancel.onclick=()=>d.close();
   d.onclose=()=>{d.remove();resolve(d.returnValue)};document.body.append(d);d.showModal()
  })
@@ -161,20 +165,43 @@ async function offerFolder(data){
 async function saveArtwork(data){
  if(!db.folderWrite||!await offerFolder(data))return native('publish',data)
 }
+let pendingFolder13;
 async function reviewMatches(request){
- const w=db,who=[...new Set(request.plan.slice(request.cp.next).map(x=>x.provider+' / '+x.model))].join(', ');
- await Promise.resolve();
- if(db!==w||view!=='Chat'||run)return;
+ const w=db,steps=request.plan.slice(request.cp.next),folder=w.folderName;
+ const who=[...new Set(steps.map(x=>x.provider+' / '+x.model))].join(', ');
+ const keys=[...new Set(steps.map(x=>skillKey13('folder.include',x.a.id)))];
+ const draft=w.draft,agentId=w.agent,threadId=w.current;
+ const valid=()=>db===w&&view==='Chat'&&!run&&w.folderSearch&&folder===w.folderName&&
+  w.current===threadId&&w.draft===draft&&agentId===w.agent&&pendingFolder13===request;
+ pendingFolder13=request;
  const proceed=reference=>{
-  if(db===w&&view==='Chat'&&!run){request.folderChecked=true;request.reference=reference;modal.close();execute(request)}
+  if(!valid())return;
+  pendingFolder13=null;request.folderChecked=true;request.reference=reference;execute(request)
  };
- sheet('Review folder excerpts','<p id="whoReads"></p><p id="scanReport" style="white-space:pre-wrap">Searching on this device…</p><textarea id="foundText" rows="8" aria-label="Folder excerpts"></textarea><button type="button" id="useFound" disabled>Send with excerpts</button><button type="button" id="skipFound">Send without folder</button>');
- const report=$('#scanReport'),found=$('#foundText'),use=$('#useFound');
- $('#whoReads').textContent=w.folderName+' → '+who+'. Replies may quote these files in project history.';
- $('#skipFound').onclick=()=>proceed('');
- use.onclick=()=>proceed(found.value.slice(0,19000));
+ let result;
  try{
-  const result=JSON.parse(await native('folderScan',{query:request.prompt||thread()?.messages[request.cp.brief]?.text||''}));
-  report.textContent=result.report;found.value=result.excerpt;use.disabled=!found.value
- }catch(e){report.textContent=e.message}
+  result=JSON.parse(await native('folderScan',{query:request.prompt||thread()?.messages[request.cp.brief]?.text||''}));
+ }catch(e){result={report:e.message,failed:true}}
+ if(!valid()||modal.open)return;
+ const text=String(result.excerpt||'').trim().slice(0,19000);
+ if(!result.failed&&!text)return proceed('');
+ const g=grantsFor13(w);
+ if(text&&keys.every(key=>rule13(g,key)))return proceed(text);
+ sheet('Review folder excerpts','<p id="whoReads"></p><p id="scanReport" style="white-space:pre-wrap"></p>'+
+  (text?'<textarea id="foundText" rows="8" aria-label="Folder excerpts"></textarea><button type="button" id="useFound">Send with excerpts</button><button type="button" id="trustFound">Include matches for 24 hours</button>':'')+
+  '<button type="button" id="skipFound">Send without folder</button>');
+ $('#whoReads').textContent=folder+' → '+[...new Set(steps.map(x=>x.a.name))].join(', ')+' · '+who+'. Replies may quote these files in project history.';
+ $('#scanReport').textContent=result.report||'';
+ $('#skipFound').onclick=()=>{modal.close();proceed('')};
+ if(!text)return;
+ const found=$('#foundText');found.value=text;
+ found.oninput=()=>{$('#trustFound').disabled=found.value!==text;$('#useFound').disabled=!found.value.trim()};
+ $('#useFound').onclick=()=>{modal.close();proceed(found.value.slice(0,19000))};
+ $('#trustFound').onclick=()=>{
+  if(!valid())return;
+  const policy=g||{roles:new Map(),service:'duck',limit:10,token:'',spend:0,free:false};
+  grants13.set(w,policy);
+  remember13(w,policy,keys.filter(key=>!rule13(policy,key)),Date.now()+86400000);
+  modal.close();proceed(text)
+ };
 }

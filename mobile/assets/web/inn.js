@@ -298,7 +298,9 @@ async function converse(s,w){
    s.pendingTurn={turn,interrupted:s.interrupted};
    const a=s.pool[turn],{provider,model}=s.routes[turn];
    revealEnd?.();s.used++;s.waitSince=Date.now();s.waitProvider=provider;s.pauseEnd=0;s.label=a.name+' is thinking…';roundControls();
-   if(!s.interrupted&&addressed<0&&s.used%4===0){
+   if(s.interrupted||addressed>=0)s.lastInput=s.used;
+   const lull=s.used%12===0&&s.used-(s.lastInput||0)>=8&&retry==null;
+   if(lull){
     const fresh=topics.filter(t=>t!==s.topic&&!(s.lastTopics||[]).includes(t));
     s.topic=fresh[Math.floor(Math.random()*fresh.length)];
     s.lastTopics=[...(s.lastTopics||[]),s.topic].slice(-3)
@@ -314,7 +316,7 @@ async function converse(s,w){
      s.nick?'The user is '+s.nick+'. Occasionally include them directly.':'Occasionally include the user directly.',
      'Use '+goal+' short sentence(s). Almost always omit emoji. Never exceed two. Only your own voice. Do not speak for others. No work actions. Prefer no emojis. Vary length and rhythm. No summaries or formulaic questions. Follow the thread.',
      ['Try a dry one-liner.','Offer a playful observation.','Tell a tiny story.','Use a short reaction.','Invite another view if natural.'][Math.floor(Math.random()*5)],
-     'At a natural lull, gently introduce a related new topic such as '+s.topic+'.'].join(' '),
+     !messages.length?'Start with '+s.topic+'.':lull?'Only if the discussion has clearly run its course, gently connect it to '+s.topic+'.':'Stay with the current subject. Build on the last speaker without suggesting a topic change.'].join(' '),
     messages:[{role:'user',content:messages.join('\n')||'Start a new conversation.'}]});
    if(s!==social)return;
    const text=stripLabel(raw,a.name);if(!text)throw Error('The model returned an empty response.');

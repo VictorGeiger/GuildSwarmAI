@@ -51,12 +51,16 @@ function routineChange(action,r,args={}){
  else throw Error('Unknown routine action');
  return r
 }
-async function routineTool13(name,args={}){
+async function routineTool13(name,args={},approved=false){
  const list=db.routines||[],action=name==='routine.create'?'create':args.action;
  if(name==='routine.list')return JSON.stringify(list.map(r=>({...r,status:routineStatus(r)})));
  const r=action==='create'?null:list.find(x=>x.id===args.id);
  if(!r&&action!=='create')throw Error('Use routine.list and specify the exact ID.');
  if(modal.open||!['create','edit','pause','resume','queue','delete'].includes(action))throw Error('Cannot make that change now.');
+ if(approved){
+  const changed=routineChange(action,r,args);save();
+  return JSON.stringify({action,id:changed.id})
+ }
  const project=db;
  return new Promise(resolve=>{
   sheet('Review routine · '+action,'<p>'+escapeHTML(r?.prompt)+'</p><pre>'+escapeHTML(JSON.stringify(args,null,2))+'</pre><p>Device time · '+escapeHTML(Intl.DateTimeFormat().resolvedOptions().timeZone)+' · Queues a task for review.</p>',()=>{

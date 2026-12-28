@@ -11,7 +11,7 @@ Use the owner machine with the existing release.p12 keystore in ~/.guildswarmai-
 
 ```
 python tools/release_manifest.py GuildSwarmAI.apk 0.13.0 18 "The Bridge"
-python tools/release_manifest.py GuildSwarmAI-Setup.exe 0.13.0-windows-exp.1 1 "The Bridge for Windows by Bionic"
+python tools/release_manifest.py GuildSwarmAI-Setup.exe 0.13.0-windows-exp.1 1 "The Bridge for Windows"
 ```
 
 3. Compare the printed SHA-256 with the release asset again. Attach android-update.json beside GuildSwarmAI.apk under v0.13.0, or windows-update.json beside GuildSwarmAI-Setup.exe under v0.13.0-windows-exp.1. Never attach a candidate checksum to a rebuilt installer. For Android experiments use a tag and signed version such as v0.13.1-exp.1 and 0.13.1-exp.1, a strictly increasing versionCode and APK versionName 0.13.1. Windows is experimental only.

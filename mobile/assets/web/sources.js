@@ -143,7 +143,11 @@ function askFolder(title,caption,yes,no,remember=false){
   const [ok,other,cancel]=d.querySelectorAll('button');ok.textContent=yes;other.hidden=!no;other.textContent=no||'';
   if(remember){
    const day=document.createElement('button');day.textContent='Allow skill for 24 hours';
-   day.onclick=()=>d.close('day');ok.after(day)
+   day.onclick=()=>d.close('day');ok.after(day);
+   if(remember==='skill'){
+    const full=document.createElement('button');full.textContent='Full control for this skill';full.style.background='#ab2236';
+    full.onclick=()=>d.close('full');day.after(full)
+   }
   }
   ok.onclick=()=>d.close('yes');other.onclick=()=>d.close('other');cancel.onclick=()=>d.close();
   d.onclose=()=>{d.remove();resolve(d.returnValue)};document.body.append(d);d.showModal()

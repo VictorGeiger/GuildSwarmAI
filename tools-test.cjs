@@ -28,6 +28,41 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  await p.evaluate(()=>openAgentMenu('scout'));
  await click('[data-treat="0"]');
  assert.equal(await p.textContent('#score0'),'100%');
+ const test=await p.evaluate(async()=>{
+  const result=[],random=Math.random,prior=stats(db,'scout').slice();
+  const start=n=>{
+   const v=stats(db,'scout'); v.fill(40);
+   $('#pastime').value=String(n);document.querySelector('[data-treat="2"]').click();
+   return document.querySelector('#careGame[open]');
+  };
+  try{
+   const url='https://example.org/very/long/path/that/needs/shortening?q=3&x=4';
+   const tmp=document.createElement('div');
+   tmp.innerHTML=renderReply(url+' [Site](https://example.org) [bad](javascript:alert) '+String.fromCharCode(96)+url+String.fromCharCode(96));
+   result.push(tmp.querySelectorAll('a').length,tmp.querySelector('a')?.href===url,tmp.querySelector('a')?.textContent.endsWith('…'),tmp.querySelector('code')?.textContent===url);
+   const chess=start(0);
+   chess.querySelector('[aria-label^="e2"]').click();chess.querySelector('[aria-label="e4"]').click();
+   await new Promise(resolve=>setTimeout(resolve,550));
+   result.push(chess.querySelectorAll('section button').length,!!chess.querySelector('[aria-label="e4 wp"]'));
+   const beforeClose=stats(db,'scout')[2];chess.close();if(stats(db,'scout')[2]!==beforeClose||beforeClose>40)throw Error('Closing a game granted happiness');
+   const reading=start(2);reading.querySelector('.moves button').click();result.push(Math.round(stats(db,'scout')[2]));
+   Math.random=()=>0;
+   const game=start(3);
+   for(const axis of 'xxxzzzxxxzzzxxx'){
+    const b=[...game.querySelectorAll('.moves button')].find(b=>b.textContent.endsWith(axis.toUpperCase()));if(b)b.click();
+   }
+   result.push(game.querySelector('[role=status]').textContent);game.close();
+   for(let goal=0;goal<3;goal++){
+    let step=0;Math.random=()=>step++===goal? (24-goal)/ (48-goal):0;
+    const room=start(1);room.querySelectorAll('.moves button')[3].click();
+    result.push(room.querySelector('[role=status]').textContent);
+    room.querySelector('.moves button').click();result.push(stats(db,'scout').slice(1).map(Math.round));room.close();
+   }
+   return result;
+  }finally{Math.random=random;stats(db,'scout').splice(0,3,...prior);save()}
+ });
+ console.log(test);
+ assert.deepEqual(test,[2,true,true,true,64,true,75,'All three mechanisms fit!','Treasure · Full Happiness',[40,100],'Bed · Full Energy and +35 Happiness',[100,75],'Monster! No boost this time.',[40,40]]);
  await click('#cancel');
  assert.deepEqual(await p.evaluate(()=>{let v=[100,100,100];decay(v,60);return v.map(Math.round)}),[0,33,50]);
  await tab('Chat');await p.fill('#prompt','Keep');await click('.mic');

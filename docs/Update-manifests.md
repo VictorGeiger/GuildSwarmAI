@@ -10,11 +10,11 @@ Use the owner machine with the existing release.p12 keystore in ~/.guildswarmai-
 2. In a separate release directory for each version, create the relevant manifest using the exact filenames. Examples for this version follow. Replace notes with the final release text.
 
 ```
-python tools/release_manifest.py GuildSwarmAI.apk 0.13.0 18 "The Bridge"
-python tools/release_manifest.py GuildSwarmAI-Setup.exe 0.13.0-windows-exp.1 1 "The Bridge for Windows"
+python tools/release_manifest.py GuildSwarmAI.apk 0.13.2 20 "Crew tools and Care games"
+python tools/release_manifest.py GuildSwarmAI-Setup.exe 0.13.2-windows-exp.1 1 "Crew tools and Care games for Windows"
 ```
 
-3. Compare the printed SHA-256 with the release asset again. Attach android-update.json beside GuildSwarmAI.apk under v0.13.0, or windows-update.json beside GuildSwarmAI-Setup.exe under v0.13.0-windows-exp.1. Never attach a candidate checksum to a rebuilt installer. For Android experiments use a tag and signed version such as v0.13.1-exp.1 and 0.13.1-exp.1, a strictly increasing versionCode and APK versionName 0.13.1. Windows is experimental only.
+3. Compare the printed SHA-256 with the release asset again. Attach android-update.json beside GuildSwarmAI.apk under v0.13.2, or windows-update.json beside GuildSwarmAI-Setup.exe under v0.13.2-windows-exp.1. Never attach a candidate checksum to a rebuilt installer. For Android experiments use a tag and signed version such as v0.13.1-exp.1 and 0.13.1-exp.1, a strictly increasing versionCode and APK versionName 0.13.1. Windows is experimental only.
 4. A client must already have the updater and an older build number to test upgrades. Test the wrong channel, signature, asset hash, APK signer, offline mode, declined installer and recovery on isolated devices. Only then offer the upgrade to users.
 
 ## Recovery and privacy

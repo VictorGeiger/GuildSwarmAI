@@ -47,7 +47,13 @@ public final class Main extends Activity {
         }
       }
       @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){
-        return !local(r.getUrl());
+        Uri dest=r.getUrl();
+        if(local(dest))return false;
+        if(r.isForMainFrame()&&r.hasGesture()&&("https".equals(dest.getScheme())||"http".equals(dest.getScheme()))&&dest.getHost()!=null&&dest.getUserInfo()==null){
+          try{startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,dest).addCategory(android.content.Intent.CATEGORY_BROWSABLE));}
+          catch(android.content.ActivityNotFoundException e){android.widget.Toast.makeText(Main.this,"No browser available",android.widget.Toast.LENGTH_SHORT).show();}
+        }
+        return true;
       }
       @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){
         Uri u=r.getUrl();

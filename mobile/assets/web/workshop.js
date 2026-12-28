@@ -2,7 +2,7 @@
 const formats={source:'Source project ZIP',pdf:'PDF report',docx:'Editable Word document',plan:'Implementation plan',analysis:'Analysis and recommendations'};
 function outputChoices(cp){
  return '<details id="workOutputs" class="card" '+(cp.outputs?.length?'open':'')+'><summary>Deliverables · optional</summary><small>Chat is always included. Files appear in Projects → Deliverables. Source is generated, never run. Large briefs may need several requests.</small>'+
- Object.entries(formats).map(([k,v])=>'<label class="choice"><input type="checkbox" name="output" value="'+k+'" '+(cp.outputs?.includes(k)?'checked':'')+'>'+v+'</label>').join('')+'<label class="choice"><input type="checkbox" id="extended" name="extended" '+(cp.extended?'checked':'')+'>Allow up to 8,192 tokens on the last step</label><small>Optional for larger files. May cost more. Economy overrides this option. Check model limits.</small></details>'
+ Object.entries(formats).map(([k,v])=>'<label class="choice"><input type="checkbox" name="output" value="'+k+'" '+(cp.outputs?.includes(k)?'checked':'')+'>'+v+'</label>').join('')+'<small>Long replies may cost more. Provider limits apply.</small></details>'
 }
 function outputRequest(cp){
  if(!cp.outputs?.length)return '';

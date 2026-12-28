@@ -51,7 +51,7 @@ public class ProviderTest {
     String request="{\"model\":\"gpt-5-mini\",\"system\":\"brief\",\"messages\":[{\"role\":\"user\",\"content\":\"hello\"}],\"effort\":\"low\"}";
     JSONObject q=new JSONObject(request);
     for(String provider:new String[]{"OpenAI","Gemini","Anthropic","OpenRouter"}){
-      for(int limit:new int[]{32,512,2048,8192}){
+      for(int limit:new int[]{32,512,2048,8192,32000}){
         JSONObject capped=Provider.body(provider,new JSONObject(request).put("maxTokens",limit));
         expect(capped.getInt(provider.equals("OpenAI")?"max_completion_tokens":"max_tokens")==limit);
       }
@@ -69,8 +69,11 @@ public class ProviderTest {
     expect(Provider.body("Anthropic",q).getString("system").equals("brief"));
     expect(Provider.body("Anthropic",q).getJSONArray("messages").length()==1);
     String claude="event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"delta\":{\"type\":\"text_delta\",\"text\":\"Test\"}}\n\ndata: {\"type\":\"message_stop\"}\n";
-    new Fixture(200,sse,claude);
+    new Fixture(200,json,"{\"max_tokens\":64000}");
+    Fixture response=new Fixture(200,sse,claude);
     expect("Test".equals(Provider.chat("Anthropic","test",q,new Listener())));
+    expect(new JSONObject(response.sent.toString("UTF-8")).getInt("max_tokens")==64000);
+    new Fixture(200,json,"{\"max_tokens\":64000}");
     new Fixture(200,json,"{\"content\":[{\"text\":\"One\"},{\"text\":\"Two\"}]}");
     expect("OneTwo".equals(Provider.chat("Anthropic","test",q,new Listener())));
     new Fixture(400,json,"{\"error\":{\"param\":\"stream\"}}");

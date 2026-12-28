@@ -1,6 +1,6 @@
 # GuildSwarmAI privacy notice
 
-Android beta 0.13.1 · 28 December 2026 · Maintained by Victor Geiger
+Android beta 0.13.2 · 28 December 2026 · Maintained by Victor Geiger
 
 ## Before you send
 

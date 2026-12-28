@@ -160,7 +160,7 @@ async function offerFolder(data){
   result=JSON.parse(await native('folderWrite',{...data,replace:result.conflict}));
   if(result.conflict)throw Error('The file changed. Review it before replacing.')
  }
- say('Saved to '+w.folderName);return true
+ say('Saved to '+w.folderName+' / '+(result.savedName||data.name));return true
 }
 async function saveArtwork(data){
  if(!db.folderWrite||!await offerFolder(data))return native('publish',data)

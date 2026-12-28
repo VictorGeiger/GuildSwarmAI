@@ -155,10 +155,11 @@ function saveFile(text,origin='Chat',title='Draft',existing=null){
   if(!checkFile(f.get('title'),f.get('text')))return false;
   const file={origin,title:fileName(f.get('title')),text:f.get('text')};
   if(existing)Object.assign(existing,file);else initWorkspace(db).files.push({id:uid(),...file});
- },'Save to project');
+ },'Save in app');
  const titleBox=$('#editor [name=title]'),body=$('#editor [name=text]');
  $('#pages').onclick=()=>previewPDF(body.value,0);
  const update=()=>{$('#pages').hidden=!/\.pdf$/i.test(titleBox.value);$('#pageView').replaceChildren();$('#preview').innerHTML=filePreview(titleBox.value,body.value);if($('#safeText'))$('#safeText').onclick=()=>{body.value=csvRows(body.value).map(r=>r.map(csvCell).join(',')).join('\r\n');update()}};
  titleBox.oninput=body.oninput=update;update();
+ if(db.folderWrite)$('#download').textContent='Save to folder · '+db.folderName;
  $('#download').onclick=()=>checkFile(titleBox.value,body.value)&&downloadOutput({title:fileName(titleBox.value),text:body.value});
 }

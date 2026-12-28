@@ -83,9 +83,9 @@ async function models(p,key){
 }
 function buildBody(p,q){
   const cap=q.maxTokens||0,body={model:q.model};
-  if(cap&&(cap<32||cap>8192))throw new Failure('Invalid output limit.');
+  if(cap&&(!Number.isSafeInteger(cap)||cap<1))throw new Failure('Invalid output limit.');
   if(cap)body[p==='OpenAI'?'max_completion_tokens':'max_tokens']=cap;
-  if(p==='Anthropic'){body.system=q.system;body.max_tokens=cap||4096;body.messages=q.messages}
+  if(p==='Anthropic'){body.system=q.system;body.messages=q.messages}
   else body.messages=[{role:'system',content:q.system},...q.messages];
   if(p==='OpenAI'&&/^(o3|o4-mini|gpt-5|gpt-5-mini)$/.test(q.model)&&/^(low|medium|high)$/.test(q.effort||''))body.reasoning_effort=q.effort;
   return body;
@@ -128,6 +128,15 @@ async function chat(p,key,q,task,delta){
   const check=()=>{if(task.stopped)throw new Failure('Stopped')};
   if(p==='Ollama'&&!has(JSON.parse(await models(p,key)).ids,q.model))throw new Failure('Choose an installed local model. No cloud fallback.');
   const body=buildBody(p,q),probe=q.maxTokens===32||q.agentTurn;
+  if(p==='Anthropic'&&!body.max_tokens){
+    check();
+    if(!/^[a-zA-Z0-9_-]+$/.test(q.model))throw new Failure('Invalid model ID');
+    const info=await request('https://api.anthropic.com/v1/models/'+q.model,{headers:headers(p,key,true),onRequest:r=>task.req=r});
+    if(info.statusCode!==200){info.resume();throw httpFail(p,info.statusCode)}
+    const limit=JSON.parse(await read(info,1<<20)).max_tokens;
+    if(!Number.isSafeInteger(limit)||limit<1)throw new Failure('Claude model output limit unavailable. Refresh models and retry.');
+    body.max_tokens=limit;
+  }
   if(!probe)body.stream=true;
   const timeout=p==='Ollama'&&q.localTimeout?Math.max(30,Math.min(1800,q.localTimeout))*1000:120000;
   for(let i=0;i<2;i++){

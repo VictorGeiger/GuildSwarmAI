@@ -8,9 +8,11 @@ GitHub Actions builds this installer from source and tests the app with a simula
 
 [Windows source and build instructions](https://github.com/VictorGeiger/GuildSwarmAI/tree/{{TAG}}/windows)
 
-### Skills and file saves
+### Crew tools and Care games
 
-Choose per-agent permissions in Solo chat, including 24-hour grants. Empty excerpt reviews are skipped. The editor separates in-app drafts from linked folder exports. Tool responses show the destination after a successful write. Crew names stay anchored and Tavern conversations change topic less often.
+Ask Nova to delegate to named crew members. Edit suggested defaults from chat, retry empty searches and extend the call budget. Agent tools now include a project-wide permission switch. Full control skips prompts until revoked, including for folder excerpts.
+
+Chat displays compact web links and uses provider output limits. Try Chess, Exploring, Reading or Tinkering in Guild Care. Windows update checks now explain missing metadata and disabled experimental releases. Use the GitHub Releases link in Settings for manual downloads.
 
 ### Companion
 

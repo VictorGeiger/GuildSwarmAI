@@ -1,6 +1,6 @@
 {
   "name": "guildswarmai-pc-source",
-  "version": "0.13.1",
+  "version": "0.13.2",
   "private": true,
   "description": "Source for the unofficial Windows build of GuildSwarmAI",
   "license": "MIT",
@@ -10,7 +10,7 @@
   "scripts": {
     "prepare-app": "node scripts/prepare.mjs",
     "start": "node scripts/prepare.mjs && electron build/app",
-    "test": "node test/guild-link.js && node test/updates.cjs && node scripts/prepare.mjs && node test/test.js",
+    "test": "node test/tokens.cjs && node test/guild-link.js && node test/updates.cjs && node scripts/prepare.mjs && node test/test.js",
     "build": "node scripts/build.mjs"
   },
   "devDependencies": {

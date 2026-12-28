@@ -286,7 +286,7 @@ function create(){
   const c=win.webContents;
   win.once('ready-to-show',()=>win.show());
   c.setWindowOpenHandler(({url})=>{if(/^https:\/\//.test(url))shell.openExternal(url);return {action:'deny'}});
-  c.on('will-navigate',(e,url)=>{if(!url.startsWith('guild://app/')){e.preventDefault();if(/^https:\/\//.test(url))shell.openExternal(url)}});
+  c.on('will-navigate',(e,url)=>{if(!url.startsWith('guild://app/')){e.preventDefault();if(/^https?:\/\//.test(url))shell.openExternal(url)}});
   c.on('context-menu',(_e,p)=>{if(p.isEditable||p.selectionText)Menu.buildFromTemplate(p.isEditable?[{role:'cut'},{role:'copy'},{role:'paste'},{type:'separator'},{role:'selectAll'}]:[{role:'copy'}]).popup()});
   win.on('app-command',(_e,cmd)=>{if(cmd==='browser-backward')run('window.mobileBack?.()')});
   c.on('before-input-event',(e,i)=>{if(i.type==='keyDown'&&i.alt&&i.key==='ArrowLeft'){e.preventDefault();run('window.mobileBack?.()')}});

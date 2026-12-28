@@ -1,19 +1,19 @@
 # Maintaining the Windows community port
 
-Bionic created the Electron port. Keep the attribution, LICENSE and notices. Work in VictorGeiger/GuildSwarmAI on **windows/0.12.2-exp.1**. This is the ongoing Windows branch despite its original version in the name. The first public prerelease is [v0.12.2-windows-exp.1](https://github.com/VictorGeiger/GuildSwarmAI/releases/tag/v0.12.2-windows-exp.1).
+Keep the initial port acknowledgement in the README, LICENSE and notices. Omit personal credits from new releases and the website. Work in VictorGeiger/GuildSwarmAI on **windows/0.12.2-exp.1**. This is the ongoing Windows branch despite its original version in the name. The first public prerelease is [v0.12.2-windows-exp.1](https://github.com/VictorGeiger/GuildSwarmAI/releases/tag/v0.12.2-windows-exp.1).
 
 ## Prepare a candidate
 
 1. Work from the latest Windows branch head. Use Node 24 and run commands inside `windows`. Do not merge the old Android snapshot back into main.
 2. Choose the reviewed Android commit on main. The build fetches its web interface and artwork by full commit SHA. Android Java changes do not carry over. Compare new native calls with app/main.js, preload.js and lib/. Review provider permissions, file access and platform wording. Keep unsupported features clearly labelled.
-3. Run `node scripts/update.mjs VERSION FULL_ANDROID_SHA REVISION`. For a new Android version use revision 1. For Windows-only changes keep the same Android version and commit and increase the revision. The command checks the upstream footer and updates upstream.json, both manifests and the lockfile. Review scripts/prepare.mjs if any wording checks break. Edit RELEASE.md with user-facing changes, limitations and credit. Keep both placeholders.
+3. Run `node scripts/update.mjs VERSION FULL_ANDROID_SHA REVISION`. For a new Android version use revision 1. For Windows-only changes keep the same Android version and commit and increase the revision. The command checks the upstream footer and updates upstream.json, both manifests and the lockfile. Review scripts/prepare.mjs if any wording checks break. Edit RELEASE.md with user-facing changes, limitations. Keep both placeholders.
 4. Run `node scripts/update.mjs` without arguments to validate. Run `npm ci --ignore-scripts`, `npm test`, then `npm run build` on Windows or let GitHub run them. Review the diff. Push to the Windows branch or open a PR targeting it. Neither action publishes. Find the windows-x64 artifact under [Actions](https://github.com/VictorGeiger/GuildSwarmAI/actions). Record the commit and run URL.
 
 ## Acceptance and publication
 
 Back up the workspace. Check the candidate checksum in PowerShell with `Get-FileHash .\\GuildSwarmAI-Setup.exe`. Close the app and install over the previous version. Check workspace and key persistence, Ollama, one live provider, streaming and stop, Guild and Tavern, folder permissions and exports. Test clean install and uninstall in a separate Windows account. Record skipped checks and known issues. The installer is unsigned. Existing users install updates manually.
 
-Only after explicit release approval, create a new branch named `windows-release/TAG` at the exact tested Windows SHA. TAG is the first value printed by the validator, for example `v0.12.2-windows-exp.2` for a second Windows revision. Use GitHub Create Branch or `git push origin HEAD:refs/heads/windows-release/TAG` from that commit with TAG replaced. Never reuse or update a publication branch.
+Only after explicit release approval, create a new branch named `windows-release/TAG` at the exact tested Windows SHA. TAG is the first value printed by the validator, for example `v0.13.1-windows-exp.1` for the first Windows revision of 0.13.1. Use GitHub Create Branch or `git push origin HEAD:refs/heads/windows-release/TAG` from that commit with TAG replaced. Never reuse or update a publication branch.
 
 This rebuilds from the approved source, so the final checksum may differ. The workflow checks the tag, publishes an experimental prerelease with latest disabled, downloads both assets and verifies the checksum. Check the public release link anonymously and smoke-test the published installer. Record the tag, upstream SHA, Windows SHA, final SHA256, test results and outstanding limitations. Leave Android releases untouched.
 

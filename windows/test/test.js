@@ -51,7 +51,7 @@ const {zip} = require('../app/lib/files');
   const scan = JSON.parse(await ok('folderScan', {workspaceId: 'test', query: 'budget'})).excerpt; assert(scan.includes('£5 & up') && scan.includes('B1=42'), scan);
   assert(JSON.parse(await ok('folderScan', {workspaceId: 'test', query: 'weekend'})).excerpt.includes('plan.pdf')); pass('folder search, including PDF, Word and Excel');
   const put = (t, replace) => ok('folderWrite', {workspaceId: 'test', name: 'out.md', text: t, ...(replace ? {replace} : {})});
-  await put('one'); const c = JSON.parse(await put('two')).conflict; assert(c); await put('two', c); assert.equal(fs.readFileSync(path.join(proj, 'out.md'), 'utf8'), 'two');
+  assert.equal(JSON.parse(await put('one')).savedName,'out.md'); const c = JSON.parse(await put('two')).conflict; assert(c); await put('two', c); assert.equal(fs.readFileSync(path.join(proj, 'out.md'), 'utf8'), 'two');
   assert((await nat('folderWrite', {workspaceId: 'test', name: '..\\x.md', text: ''})).e); pass('folder saving and overwrite check');
   await choose(path.resolve(__dirname, '../build/app/web/art/forge-a.webp')); assert((await ok('image')).startsWith('data:image/jpeg')); pass('image attach');
 

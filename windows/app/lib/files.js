@@ -173,8 +173,8 @@ async function writeInto(root,q,pdf){
   if(q.directory)await fsp.mkdir(target);
   else{
     const binary=q.png||q.parts||q.raw||/\.(pdf|docx)$/i.test(name);
-    await fsp.writeFile(target,binary?await render({...q,name},pdf):String(q.text||''));
+    await fsp.writeFile(target,binary?await render({...q,name},pdf):String(q.text||''),{flag:st?'w':'wx'});
   }
-  clearIndex();return '{}';
+  clearIndex();return JSON.stringify({savedName:name});
 }
 module.exports={render,scan,writeInto,clearIndex,zip,unzip};

@@ -2,7 +2,7 @@
  
 [Update, test and release Windows builds](UPDATES.md)
  
-Windows port by **Bionic**. Run the commands below from the `windows` directory.
+Initial Windows port by **Bionic**. Run the commands below from the `windows` directory.
 
 This is the source of `GuildSwarmAI-Setup.exe`. It puts the interface of
 [GuildSwarmAI](https://github.com/VictorGeiger/GuildSwarmAI), an Android app by Victor Geiger, into an

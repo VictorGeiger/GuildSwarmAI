@@ -401,7 +401,6 @@ window.cinematic=on=>{
  for(const el of document.querySelectorAll('nav,#decor,#members'))el.style.visibility=on?'hidden':'';
  invalidate()
 };
-const placed=[];
 function label(a,z){
  const busy=jobs.get(a.id),caption=busy?.text||(a.until>time?a.status:'');
  const k=clamp(1/z,.88,2.2),x=a.x,y=a.y+21;
@@ -409,15 +408,8 @@ function label(a,z){
  c.save();c.translate(x,y);c.scale(k,k);
  c.font='bold 12px system-ui';c.textAlign='center';
  const w=clamp(c.measureText(title).width+23,56,102);
- const box={x:x-w*k/2,w:w*k,h:(caption?42:24)*k,y:y-11*k};
- const bottom=(H/2-dy)/z-52;
- let offset=0;
- for(let i=0;i<=placed.length*2;i++){
-  offset=Math.ceil(i/2)*(i%2?1:-1)*box.h;
-  box.y=y-11*k+offset;
-  if(box.y+box.h<=bottom&&!placed.some(b=>box.x<b.x+b.w&&box.x+box.w>b.x&&box.y<b.y+b.h&&box.y+box.h>b.y))break;
- }
- placed.push(box);c.translate(0,offset/k);
+ // Shrink the artwork only. Keep the original anchor and touch bounds.
+ c.scale(.82,.82);
  if(cinema)c.globalAlpha=0;
  c.fillStyle=busy?gold:'#0a141cee';c.beginPath();c.roundRect(-w/2,-11,w,22,10);c.fill();c.strokeStyle=gold;c.lineWidth=1;c.stroke();
  c.fillStyle=busy?ink:'#fff3ca';c.fillText(title,0,4,w-12);
@@ -501,7 +493,7 @@ function loop(now){
   c.globalAlpha=.5+.45*Math.sin(i+t*2);diamond(x,y,1.9,3,glow);
  }
  c.globalAlpha=1;
- placed.length=0;for(const a of seen)label(a,z);
+ for(const a of seen)label(a,z);
  $('aside').hidden=true;
  if(!reduced.matches)wake();
 }

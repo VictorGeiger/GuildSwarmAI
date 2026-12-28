@@ -15,7 +15,7 @@ addLooks('spire','b','Aster Dawnstar|Nyx Ravenwing|Isolde Frostfire|Petra Clockh
 addLooks('forge','original','Ragnar Redmantle|Granit Boulderfist|Ash the Firebrand|Drake Ironcrown');
 addLooks('forge','a','Ares Bannerlord|Talon Wildhorn|Flint Stonewriter|Durn Blackanvil|Sable Shieldwall|Grom Cinderpack|Vesta Bonewitch|Axel Ropewalker|Rurik Thunderdrum');
 addLooks('forge','b','Kael Twinaxe|Rook Shadowsteel|Cedar Tomeguard|Hector Brasskey|Fenris Wolfspear|Slate Brewmaster|Garnet Ironpack|Cliff Earthscribe|Dante Flamepipe');
-for(const id of ['bob-marley','alan-watts','carl-sagan','leonardo-da-vinci','nikola-tesla']){
+for(const id of ['ada-lovelace','bob-marley','alan-watts','carl-sagan','leonardo-da-vinci','nikola-tesla']){
  designs.set('guest:'+id,{guest:id,name:id.split('-').map(w=>w==='da'?w:w[0].toUpperCase()+w.slice(1)).join(' ')})
 }
 function chosenLook(a){
@@ -108,7 +108,7 @@ function paintHero(ctx,realm,i,x,y,size,step,look='original'){
    const img=new Image();painted.set(look,null);
    img.onload=()=>{painted.set(look,img);window.invalidate?.();document.getElementById('scene')?.repaint?.();
     document.querySelectorAll('.avatar,#avatarPreview').forEach(n=>n.redraw?.())};
-   img.onerror=()=>painted.delete(look);img.src='adventure/'+design.guest+'.webp'
+   img.onerror=()=>painted.delete(look);img.src='adventure/'+design.guest+(design.guest==='ada-lovelace'?'.svg':'.webp')
   }
   const img=painted.get(look);if(!img)return false;
   const scale=size/Math.max(img.width,img.height),w=img.width*scale,h=img.height*scale;

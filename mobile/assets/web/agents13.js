@@ -15,13 +15,15 @@ function configure13(){
  [...registry13.keys()].map(key=>'<label class="choice"><input type="checkbox" name="grant'+i+'" value="'+key+'" '+(old?.roles.get(a.id)?.includes(key)?'checked':'')+'>'+key+'</label>').join('')+'</details>').join('')+
  '<label>Maximum model calls per request (1–16, including handoffs)<input required type="number" min="1" max="16" name="limit" value="'+(old?.limit||10)+'"></label>'+
  '<label class="choice"><input type="checkbox" name="free" '+(old?.free?'checked':'')+'>Only local Ollama or explicit OpenRouter free models</label>'+
+ '<label>Stop at reported model cost (USD, optional)<input type="number" name="spend" min="0.0001" step="any" max="1000" value="'+(old?.spend||'')+'"></label>'+
+ '<small>Checks after each response, including specialists. A single call may exceed the amount. Missing costs stop further actions. For a hard limit use your provider controls. Runs expire after 10 minutes.</small>'+
  '<label>Search service<select name="service">'+options([['duck','DuckDuckGo · no key'],['search','Jina Search · API key']],old?.service)+'</select></label>'+
  '<label>Jina key · session only<input type="password" name="token" autocomplete="off" placeholder="'+(old?.token?'Saved in memory · leave blank to clear':'Optional')+'"></label>'+
  '<p class="muted">Page URLs go to Jina Reader. Search sends the query only. Services may limit access or require a key. API usage may incur charges. Model limits count requests, not currency. Reopen these controls and clear permissions to disable.</p>',f=>{
  if(db!==project||run)return false;
  const token=String(f.get('token')||'').trim(),service=f.get('service');
  if((token&&!/^[\w.-]{8,256}$/.test(token))||(!token&&service==='search')){say('Enter a valid Jina API key.');return false}
- grants13.set(db,{roles:new Map(db.crew.map((a,i)=>[a.id,f.getAll('grant'+i)])),token,service,free:f.has('free'),limit:Math.min(16,Math.max(1,parseInt(f.get('limit'),10)||1))});
+ grants13.set(db,{roles:new Map(db.crew.map((a,i)=>[a.id,f.getAll('grant'+i)])),token,service,spend:Number(f.get("spend"))||0,free:f.has('free'),limit:Math.min(16,Math.max(1,parseInt(f.get('limit'),10)||1))});
  $('#editor').querySelector('input[name=token]').value='';
  });
 }
@@ -82,8 +84,9 @@ function activity13(){
 async function agentTurn13(r,cp,t,a,params,delta){
  const project=db,g=grants13.get(project);
  if(modeName(cp.mode)!=='Solo'||!g?.roles.get(a.id)?.length)return native('chat',params,delta);
+ const started=Date.now();let spent=0;
  const brief=t.messages[cp.brief],sources=new Set();
- const check=()=>{if(run!==r||r.cancel||project!==db||g!==grants13.get(db))throw Error('Stopped.')};
+ const check=()=>{if(Date.now()-started>=600000)throw Error('Tool session expired. Review activity before continuing.');if(run!==r||r.cancel||project!==db||g!==grants13.get(db))throw Error('Stopped.')};
  const log=msg=>{
   check();r.status=msg;r.activity=true;
   brief.activity13=[...(Array.isArray(brief.activity13)?brief.activity13:[]),msg].slice(-60);
@@ -118,6 +121,13 @@ async function agentTurn13(r,cp,t,a,params,delta){
    const u=envelope?.usage||{},cost=u.cost,fees=typeof cost==='number'&&cost>=0?'$'+cost.toFixed(6):provider==='Ollama'?'local':'cost unavailable';
    const tokens=u.total_tokens??(u.input_tokens+u.output_tokens);
    log(actor.name+' · '+fees+(Number.isFinite(tokens)?' · '+tokens+' tokens':''));
+   const known=typeof cost==='number'&&Number.isFinite(cost)&&cost>=0;
+   if(known)spent+=cost;
+   log('Elapsed '+Math.round((Date.now()-started)/1000)+'s · reported total $'+spent.toFixed(6));
+   if(g.spend&&(!known&&provider!=='Ollama'||spent>=g.spend)){
+    log('Stopped · '+(known?'cost threshold':'cost unavailable'));
+    throw Error('Budget check stopped further actions. Review charges before retrying.')
+   }
    const q=toolRequest13(reply,allowed);
    if(!q)return reply;
    const {tool,args}=q;

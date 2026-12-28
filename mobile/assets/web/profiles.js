@@ -155,7 +155,7 @@ function member(a){
   const v=e.target.value;
   if(!v&&!a.id)return member({name:'',role:'',prompt:''});
   const x=v.startsWith('r')?starters()[Number(v.slice(1))]:db.templates[v];if(!x)return;
-  if(guestById(x))playCue(guestById(x).cue);
+  if(guestById(x)?.cue)playCue(guestById(x).cue);
   member({...x,id:a.id});
  };
  $('#cancel').textContent='Cancel';

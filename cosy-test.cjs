@@ -6,9 +6,9 @@ const e={cast:[],setTimeout(){},window:{addEventListener(){}},db,view:'Station',
 vm.createContext(e);
 for(const file of ['heroes','care','inn','adventure'])vm.runInContext(read(file),e);
 const run=s=>vm.runInContext(s,e);
-assert.equal(run('designs.size'),70);
-assert.equal(run('new Set([...designs.values()].map(x=>x.name)).size'),70);
-assert.ok(run('legendary.every(a=>a.identity==="ada-lovelace"?designs.has(chosenLook(a)):designs.get(chosenLook(a)).guest===a.identity)'));
+assert.equal(run('designs.size'),71);
+assert.equal(run('new Set([...designs.values()].map(x=>x.name)).size'),71);
+assert.ok(run('legendary.every(a=>designs.get(chosenLook(a)).guest===a.identity)'));
 assert.equal(e.chosenLook({identity:'bob-marley',artLook:'forge:a:2'}),'forge:a:2');
 for(const key of ['keep','endless']){
  assert.equal(e.quickOptions(db)[key],true);
@@ -29,7 +29,7 @@ const room=read('room');run(room.slice(room.indexOf('function visit('),room.inde
 assert.equal(e.visit(crew[0]),null);
 e.props=[{type:'basket',x:0,y:0}];assert.ok(e.visit(crew[0]));
 e.props=[];assert.equal(e.visit(crew[0]),null);
-console.log('PASS 70 artwork names, guests, preferences, Energy, independent cries and empty furniture');
+console.log('PASS 71 artwork names, guests, preferences, Energy, independent cries and empty furniture');
 e.props=[{type:'basket',uses:1,x:0,y:0}];e.cast=crew;
 assert.ok(e.visit(crew[0]));assert.equal(e.visit(crew[1]),null);
 crew[0].visit=null;e.props[0].uses=0;assert.equal(e.visit(crew[1]),null);

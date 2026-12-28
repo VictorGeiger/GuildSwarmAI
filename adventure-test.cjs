@@ -26,10 +26,10 @@ for(const model of ['base','custom']){
 const templates=vm.runInContext('legendary',env);
 assert.equal(templates.length,6);
 for(const t of templates){
- assert.equal(t.personality,t.name);if(t.identity==='ada-lovelace')assert.match(t.prompt,/algorithm/);else assert.equal(t.prompt,'Channel '+t.name);
+ assert.equal(t.personality,t.name);assert.equal(t.prompt,'Channel '+t.name);
  assert.match(t.role,/Fictional AI interpretation/);
 }
 for(const guest of vm.runInContext('guestData',env)){
- for(const file of [guest.id+'.webp',guest.cue])assert(fs.statSync(root+'adventure/'+file).size>0);
+ for(const file of [guest.id+(guest.extension||'.webp'),guest.cue].filter(Boolean))assert(fs.statSync(root+'adventure/'+file).size>0);
 }
 console.log('PASS Quick Break defaults, saved settings, private notes, shuffle, reduced roster, provider migration and guest assets');

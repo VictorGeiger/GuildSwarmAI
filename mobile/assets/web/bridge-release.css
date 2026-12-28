@@ -14,3 +14,6 @@ body.cinematic #space,body.cinematic #tavern{position:fixed!important;inset:0;wi
  #chat:has(#resume) #compose,#chat:has(#resume) #modeRow{display:none}
  #log .checkpoint .row{flex-wrap:wrap}
 }
+#editor:has([name=revision])>button[type=submit]{position:sticky;bottom:0;z-index:2;box-shadow:0 -5px 12px #10202e77}
+dialog:has([name=revision]){max-height:94dvh;overflow-y:auto;scroll-padding-bottom:58px}
+.artCarousel #avatarPreview{justify-self:center}

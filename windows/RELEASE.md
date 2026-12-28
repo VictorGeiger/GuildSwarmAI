@@ -7,3 +7,7 @@ The app installs for your Windows user. Try local Ollama at `http://localhost:11
 GitHub Actions builds this installer from source and tests the app with a simulated Ollama service. Live providers, installation and removal still need community testing. Please use the in-app feedback form and include your Windows version. Keep keys and private conversations out of screenshots.
 
 [Windows source and build instructions](https://github.com/VictorGeiger/GuildSwarmAI/tree/{{TAG}}/windows)
+
+### The Bridge
+
+In Settings open GuildSwarm Bridge to pair one Android device. Keep the pairing link private. Use a trusted private network and stop the companion to revoke access. For daily routines open Tasks. Run controls in Solo chat provide opt-in tools and a shared model-call limit. The first upgrade from 0.12.2 is manual. Future update notices require an owner-signed manifest and user confirmation.

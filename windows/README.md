@@ -71,3 +71,14 @@ one of the wording changes no longer fits. New features that need Android code w
 ## Licence
 
 MIT. See `LICENSE` and `NOTICES.md`.
+
+## Pair an Android phone with this PC
+
+1. Open Ollama on Windows and install a local chat model. Keep Ollama on loopback at port 11434 and disable cloud models. In GuildSwarmAI open **Settings → GuildSwarm Bridge → Test Ollama**. The check lists installed models and runs a short generation with the first model.
+2. Choose the PC's home IPv4 address and, optionally, its Tailscale address. Select **Show pairing QR**. Allow Windows Firewall access for trusted private networks only. Never forward TCP port 43827, expose Ollama or use Funnel. Keep the app open. Launch at sign-in is optional.
+3. On home Wi-Fi scan the QR with Android's camera or paste the displayed link in **Settings → GuildSwarm Bridge**. Compare the displayed PC ID and approve only a matching phone code on Windows. Links expire in two minutes. One paired phone is supported. Pairing again replaces it.
+4. Select **Ollama** on Android and browse installed models. Test a short chat. Auto checks the paired PC over Wi-Fi before trying its paired Tailscale IPv4 address. Home only and Tailscale only restrict this selection. Switch networks between messages and check the last verified route in Settings. Interrupted prompts require manual resubmission.
+
+The app binds HTTPS to the chosen addresses while it runs. The phone pins the PC certificate. Pairing credentials are encrypted using the system key stores. **Stop and revoke access** on Windows removes the pairing and closes the listener. **Forget PC** on Android removes the phone's local credential. If the PC changes addresses, pair again. Revoke and re-pair when the three-year certificate expires.
+
+For a 403, check the local Ollama access rules and run **Test Ollama** on Windows. The companion uses the loopback host directly, without a reverse proxy. On a connection failure check the selected adapter, firewall profile, Ollama service, network isolation and Tailscale access rules. Reboot with sign-in startup enabled to verify the listener returns. If network setup finishes after the app opens, relaunch it.

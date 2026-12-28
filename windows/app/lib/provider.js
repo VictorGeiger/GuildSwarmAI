@@ -127,7 +127,7 @@ async function stream(res,delta){
 async function chat(p,key,q,task,delta){
   const check=()=>{if(task.stopped)throw new Failure('Stopped')};
   if(p==='Ollama'&&!has(JSON.parse(await models(p,key)).ids,q.model))throw new Failure('Choose an installed local model. No cloud fallback.');
-  const body=buildBody(p,q),probe=q.maxTokens===32;
+  const body=buildBody(p,q),probe=q.maxTokens===32||q.agentTurn;
   if(!probe)body.stream=true;
   const timeout=p==='Ollama'&&q.localTimeout?Math.max(30,Math.min(1800,q.localTimeout))*1000:120000;
   for(let i=0;i<2;i++){
@@ -143,6 +143,7 @@ async function chat(p,key,q,task,delta){
     else{
       const r=JSON.parse(await read(res,2097152));
       text=p==='Anthropic'?r.content.map(c=>c.text||'').join(''):r.choices[0].message.content||'';
+      if(q.agentTurn&&text.trim()){check();return JSON.stringify({reply13:text,usage:r.usage})}
     }
     check();
     if(!text.trim())throw new Failure('The model returned an empty response.');

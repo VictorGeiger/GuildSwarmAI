@@ -15,8 +15,8 @@ const {commit: COMMIT, version} = require('../upstream.json');
 const EDITS = [
   ['beta.js', 'Android connection unavailable.', 'App connection unavailable.'],
   ['beta.js', 'cannot execute code or control your phone', 'cannot execute code or control your PC'],
-  ['beta.js', 'No API key. On your PC run tailscale serve status. Copy the HTTPS .ts.net address into Settings → Ollama. Connect both devices to your tailnet. Keep Funnel off. For 403 check the reverse proxy Host header and access rules.', 'No API key. Install Ollama on this PC and download a model. In Settings → Ollama, save the suggested address, http://localhost:11434.'],
-  ['guild.js', 'Tailscale Serve only. On the PC disable cloud models, restrict access to trusted devices and keep Funnel off. ', 'Runs on this PC. Keep Ollama open while you chat. '],
+  ['beta.js', 'No API key. In Settings → GuildSwarm Bridge on your Windows PC, show the pairing QR and scan it with your phone. Alternatively save your private HTTPS .ts.net address in Settings → Ollama. Keep Funnel off. For 403 check the reverse proxy Host header and access rules.', 'No API key. Install Ollama on this PC and download a model. In Settings → Ollama, save the suggested address, http://localhost:11434.'],
+  ['guild.js', 'Pair with GuildSwarm Bridge above or use a private Tailscale Serve address. Disable cloud models on the PC and keep Funnel off. ', 'Runs on this PC. Keep Ollama open while you chat. '],
   ['sources.js', 'Choose a folder exposed by Android Files. If a cloud service only offers files, use a synced local folder.', 'Choose a folder on this PC. For cloud files, use a synced local folder.'],
   ['sources.js', ' PDF text needs Android 15+.', ' Text PDFs work too.'],
 ];
@@ -39,6 +39,7 @@ export async function prepare() {
 
   fs.rmSync(APP, {recursive: true, force: true});
   fs.cpSync(path.join(ROOT, 'app'), APP, {recursive: true});
+  fs.copyFileSync(path.join(ROOT, "upstream.json"), path.join(APP, "upstream.json"));
   fs.cpSync(path.join(src, 'mobile/assets/web'), path.join(APP, 'web'), {recursive: true});
   for (const f of ['LICENSE', 'NOTICES.md']) fs.copyFileSync(path.join(src, f), path.join(APP, f));
   if (!fs.readFileSync(path.join(APP, 'web/mobile.html'), 'utf8').includes('GuildSwarmAI · '+version+'</footer>')) throw new Error('Interface version mismatch');
@@ -48,6 +49,12 @@ export async function prepare() {
     fs.writeFileSync(p, s.replace(from, () => to));
   }
 
+  for(const packageName of ['node-forge','qrcode-generator']) {
+    const source = path.join(ROOT,'node_modules',packageName);
+    const dest = path.join(APP,'node_modules',packageName);
+    for(const file of (packageName==='node-forge'?['lib','LICENSE','package.json']:['dist','README.md','package.json']))
+      fs.cpSync(path.join(source,file),path.join(dest,file),{recursive:true});
+  }
   const pdf = path.join(ROOT, 'node_modules/pdfjs-dist'), to = path.join(APP, 'node_modules/pdfjs-dist');
   for (const f of ['package.json', 'LICENSE', 'legacy/build/pdf.mjs', 'legacy/build/pdf.worker.mjs']) {
     fs.mkdirSync(path.dirname(path.join(to, f)), {recursive: true});

@@ -159,7 +159,16 @@ function treeOf(q){
   if(!/^[a-zA-Z0-9-]{1,64}$/.test(q.workspaceId||''))throw new Failure('Reopen this project.');
   return q.workspaceId;
 }
+const companion=require('./lib/guild-link').companion({
+  get:()=>saved('guild-link')?JSON.parse(getKey('guild-link')):null,
+  save:v=>{if(v)setKey('guild-link',JSON.stringify(v));else{delete store.keys['guild-link'];saveStore()}},
+  confirm:async(title,message)=>(await dialog.showMessageBox(win,{title,message,buttons:['Cancel','Allow'],defaultId:0,cancelId:0})).response===1,
+  startup:openAtLogin=>app.setLoginItemSettings({openAtLogin}),
+  login:()=>app.getLoginItemSettings().openAtLogin
+});
 const ops={
+  ...require("./lib/updates").handlers({app,dialog,shell,Failure,busy:()=>!!active,window:()=>win}),
+  guildLink:companion.action,
   source,
   listen(){throw new Failure('Press Windows + H to dictate into this box.')},
   pauseSpeech:()=>'',silence:()=>'',
@@ -223,7 +232,8 @@ const ops={
   folderDisconnect(q){delete store.trees[treeOf(q)];saveStore();Files.clearIndex();return 'ok'},
   folderReadonly(q){const t=store.trees[treeOf(q)];if(t)t.write=false;saveStore();return 'ok'},
   async folderInfo(q){const t=store.trees[treeOf(q)];await fs.promises.access(t.path);return JSON.stringify({name:path.basename(t.path)||t.path,write:t.write})},
-  folderScan(q){const k=treeOf(q);return Files.scan(store.trees[k].path,q.query,k,q.refresh)},
+  research:require('./lib/research'),
+  folderScan(q){const k=treeOf(q);return Files.scan(store.trees[k].path,q.query,k,q.refresh,q.scope,q.target)},
   folderWrite(q){const t=store.trees[treeOf(q)];if(!t.write)throw new Failure('This folder is read-only.');return Files.writeInto(t.path,q,pdf)},
   // Phone-only features
   clearSources:()=>'ok',sharePending:()=>'',discardShare:()=>'ok',shared(){throw new Failure('Nothing shared.')},
@@ -286,7 +296,7 @@ function create(){
   win.loadURL(HOME);
 }
 app.whenReady().then(()=>{
-  loadStore();protocol.handle('guild',serve);
+  loadStore();companion.restore().catch(()=>{});protocol.handle('guild',serve);
   session.defaultSession.setPermissionRequestHandler((_w,p,cb)=>cb(p==='clipboard-sanitized-write'||p==='fullscreen'));
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     {label:'File',submenu:[{role:'quit'}]},{role:'editMenu'},

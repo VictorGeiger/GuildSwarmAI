@@ -1,7 +1,7 @@
 name: Discord announcements
 on:
-  release:
-    types: [published]
+  schedule:
+    - cron: '17,47 * * * *'
   workflow_dispatch:
     inputs:
       mode:
@@ -14,11 +14,11 @@ on:
         required: false
 permissions: {}
 concurrency:
-  group: discord-${{ github.run_id }}
+  group: discord-${{ github.event_name }}
   cancel-in-progress: false
 jobs:
   announce:
-    if: github.repository == 'VictorGeiger/GuildSwarmAI' && github.actor == 'VictorGeiger' && github.triggering_actor == 'VictorGeiger' && ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event_name == 'release' && vars.DISCORD_AUTO == 'true'))
+    if: github.repository == 'VictorGeiger/GuildSwarmAI' && ((github.event_name == 'schedule' && vars.DISCORD_AUTO != 'false') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor == 'VictorGeiger' && github.triggering_actor == 'VictorGeiger'))
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
@@ -32,43 +32,67 @@ jobs:
           event = json.load(open(env['GITHUB_EVENT_PATH']))
           release = event.get('release')
           inputs = event.get('inputs') or {}
-          mode = 'send' if release else inputs.get('mode')
-          channel = '1586023832894836829'
-          guild = '223439744434962432'
-          title = 'GuildSwarmAI'
-          body = (inputs.get('message') or '').strip()
-          if release:
-              title = (release['name'] or release['tag_name'])[:120]
-              body = (release.get('body') or '')[:1700] + '\n\n[Release notes and downloads](' + release['html_url'] + ')'
-          if mode != 'check' and not 1 <= len(body) <= 2000:
-              raise SystemExit('Enter 1 to 2000 characters')
-          key = 'release-'+str(release['id']) if release else hashlib.sha256(body.encode()).hexdigest()[:20]
-          marker = 'GuildSwarmAI • '+key
-          payload = dict(allowed_mentions={'parse':[]}, nonce=key[:25], enforce_nonce=True,
-                         embeds=[dict(title=title,description=body,color=0x50C878,footer=dict(text=marker))])
-          if mode == 'preview':
-              print(json.dumps(payload,ensure_ascii=False))
-              quit()
-          if not env.get('TOKEN'):
-              raise SystemExit('Missing DISCORD_BOT_TOKEN')
-          def api(path, data=None):
-              req = urllib.request.Request('https://discord.com/api/v10/'+path,
-                  data=json.dumps(data).encode() if data else None,
-                  headers={'Authorization':'Bot '+env['TOKEN'],'Content-Type':'application/json',
-                           'User-Agent':'DiscordBot (https://github.com/VictorGeiger/GuildSwarmAI, 1.0)'})
-              return json.load(urllib.request.urlopen(req,timeout=15))
-          me = api('users/@me')['id']
-          path = 'channels/'+channel
-          if api(path).get('guild_id') != guild:
-              raise SystemExit('Wrong server')
-          history = api(path+'/messages?limit=100')
-          print('Bot authenticated, server and channel matched, history request succeeded')
-          if mode != 'send':
-              quit()
-          for msg in history:
-              if msg['author']['id']==me and any(e.get('footer',{}).get('text')==marker for e in msg['embeds']):
-                  print('Already posted')
-                  quit()
-          result = api(path+'/messages',payload)
-          print('https://discord.com/channels/'+guild+'/'+channel+'/'+result['id'])
+          def announce(release):
+              mode = 'send' if release else inputs.get('mode')
+              channel = '1586023832894836829'
+              guild = '223439744434962432'
+              title = 'GuildSwarmAI'
+              body = (inputs.get('message') or '').strip()
+              if release:
+                  title = (release['name'] or release['tag_name'])[:120]
+                  body = (release.get('body') or '')[:1700] + '\n\n[Release notes and downloads](' + release['html_url'] + ')'
+              if mode != 'check' and not 1 <= len(body) <= 2000:
+                  raise SystemExit('Enter 1 to 2000 characters')
+              key = 'release-'+str(release['id']) if release else hashlib.sha256(body.encode()).hexdigest()[:20]
+              marker = 'GuildSwarmAI • '+key
+              payload = dict(allowed_mentions={'parse':[]}, nonce=key[:25], enforce_nonce=True,
+                             embeds=[dict(title=title,description=body,color=0x50C878,footer=dict(text=marker))])
+              if mode == 'preview':
+                  print(json.dumps(payload,ensure_ascii=False))
+                  return
+              if not env.get('TOKEN'):
+                  raise SystemExit('Missing DISCORD_BOT_TOKEN')
+              def api(path, data=None):
+                  req = urllib.request.Request('https://discord.com/api/v10/'+path,
+                      data=json.dumps(data).encode() if data else None,
+                      headers={'Authorization':'Bot '+env['TOKEN'],'Content-Type':'application/json',
+                               'User-Agent':'DiscordBot (https://github.com/VictorGeiger/GuildSwarmAI, 1.0)'})
+                  return json.load(urllib.request.urlopen(req,timeout=15))
+              me = api('users/@me')['id']
+              path = 'channels/'+channel
+              if api(path).get('guild_id') != guild:
+                  raise SystemExit('Wrong server')
+              history = api(path+'/messages?limit=100')
+              print('Bot authenticated, server and channel matched, history request succeeded')
+              if mode != 'send':
+                  return
+              if release:
+                  while len(history) >= 100 and history[-1]['timestamp'][:19] >= release['published_at'][:19]:
+                      page = api(path+'/messages?limit=100&before='+history[-1]['id'])
+                      history.extend(page)
+                      if len(page) < 100:
+                          break
+              for msg in history:
+                  if msg['author']['id']==me and any(e.get('footer',{}).get('text')==marker for e in msg['embeds']):
+                      print('Already posted')
+                      return
+              result = api(path+'/messages',payload)
+              assert result['channel_id'] == channel and result['author']['id'] == me
+              print('https://discord.com/channels/'+guild+'/'+channel+'/'+result['id'])
+
+          if env['GITHUB_EVENT_NAME'] == 'schedule':
+              import datetime
+              now = datetime.datetime.now(datetime.timezone.utc)
+              url = 'https://api.github.com/repos/VictorGeiger/GuildSwarmAI/releases?per_page=100'
+              releases = json.load(urllib.request.urlopen(url, timeout=15))
+              for item in reversed(releases):
+                  stamp = item.get('published_at')
+                  if item.get('draft') or not stamp or stamp <= '2026-12-29T00:17:32Z':
+                      continue
+                  if now - datetime.datetime.fromisoformat(stamp.replace('Z','+00:00')) > datetime.timedelta(days=2):
+                      continue
+                  if any(a['name'].lower().endswith(('.apk','.exe')) and a['state']=='uploaded' for a in item['assets']):
+                      announce(item)
+          else:
+              announce(None)
           PY

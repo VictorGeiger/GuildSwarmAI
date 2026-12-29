@@ -1,0 +1,35 @@
+name: Verify and publish signed Android 0.14.0
+on:
+  push:
+    branches: [android-release/v0.14.0]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    if: github.repository == 'VictorGeiger/GuildSwarmAI'
+    steps:
+      - name: Verify owner-signed draft and publish as beta
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY/releases"
+          gh api "$api?per_page=100" | jq -e '[.[] | select(.tag_name=="v0.14.0" and .draft and .prerelease and .target_commitish=="1c2cfc7310b13625be62f012730d2d8822355276")] | select(length==1)[0]' > draft.json
+          id=$(jq -r .id draft.json)
+          jq -e '([.assets[].name]|sort)==["GuildSwarmAI.apk","GuildSwarmAI.zip","SHA256SUMS.txt"]' draft.json
+          for file in GuildSwarmAI.apk GuildSwarmAI.zip SHA256SUMS.txt; do
+            asset=$(jq -r --arg f "$file" '.assets[] | select(.name==$f) | .id' draft.json)
+            gh api "$api/assets/$asset" -H 'Accept: application/octet-stream' > "$file"
+          done
+          sha256sum GuildSwarmAI.apk | cmp - SHA256SUMS.txt
+          unzip -p GuildSwarmAI.zip GuildSwarmAI.apk | cmp - GuildSwarmAI.apk
+          unzip -p GuildSwarmAI.zip SHA256SUMS.txt | cmp - SHA256SUMS.txt
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          "$tools/apksigner" verify --print-certs GuildSwarmAI.apk > cert.txt
+          grep -Fx 'Signer #1 certificate SHA-256 digest: 0675478ac928b45d29a91bd7e5aa49b0c33d4ad64ea059a472747554cb9f78aa' cert.txt
+          "$tools/aapt" dump badging GuildSwarmAI.apk > metadata
+          grep -F "package: name='io.github.victorgeiger.guildswarmai' versionCode='21' versionName='0.14.0'" metadata
+          gh api "$api/$id" | jq -e --slurpfile old draft.json '.draft and .prerelease and .updated_at==$old[0].updated_at and .tag_name==$old[0].tag_name and .target_commitish==$old[0].target_commitish and [.assets[].id]==[$old[0].assets[].id]'
+          gh api --method PATCH "$api/$id" -f name="Android 0.14.0 beta — The Living Guild" -f body="Eight guild themes with individual soundscapes, connected rooms and crew care shortcuts. Back up before upgrading. Verify GuildSwarmAI.apk against SHA256SUMS.txt. [Release notes](https://github.com/VictorGeiger/GuildSwarmAI/blob/main/docs/Android-0.14.0.md)" -F draft=false -F prerelease=true -f make_latest=false | jq -e '.prerelease and (.draft|not) and .html_url'

@@ -22,9 +22,9 @@ for(const name of ['realms','peoples','atlas','night']){
 }
 function invalidate(){dirty=true;wake()}
 function wake(){if(!frame&&active&&!document.hidden&&W&&H)frame=requestAnimationFrame(loop)}
-function suspend(){quietWater();for(const a of cast)releaseVisit(a);cancel();cancelAnimationFrame(frame);frame=0;last=0}
-window.setActive=value=>{active=value;if(active)waterSound();active?wake():suspend()};
-document.addEventListener('visibilitychange',()=>document.hidden?suspend():(waterSound(),wake()));
+function suspend(){stopAmbience();for(const a of cast)releaseVisit(a);cancel();cancelAnimationFrame(frame);frame=0;last=0}
+window.setActive=value=>{active=value;if(active)syncAmbience();active?wake():suspend()};
+document.addEventListener('visibilitychange',()=>document.hidden?suspend():(syncAmbience(),wake()));
 const heroIds=['agent','scout','quill','forge'];
 let props=[],wide=false,editing=false;
 let scope='',loadedBook;
@@ -129,7 +129,8 @@ function furniture(p){
    for(let i=0;i<3;i++)line([i*10-9,-17,i*10-12,-24,i*10-7,-31],'#bab4c3',3);
    line([-14,-13,16,-4],'#362933',6);line([-12,-5,14,-16],'#52404a',6)
   }
- }else if(type==='desk')sprite(kind==='spire'?2:kind==='forge'?14:6,0,7,s,s*.8);
+ }else if((type==='desk'||type==='tree')&&!['forest','forge','spire'].includes(kind))realmProp(type,s);
+ else if(type==='desk')sprite(kind==='spire'?2:kind==='forge'?14:6,0,7,s,s*.8);
  else if(type==='tree')sprite(kind==='spire'?6:kind==='forge'?15:7,0,10,s);
  else if(type==='bed'){
   diamond(0,-7,42,23,oak,gold);diamond(0,-12,37,18,'#883454',gold);
@@ -289,13 +290,13 @@ window.signal=(event,{agentId:id,from,runId,reason})=>{
 styles.forEach(([title,id])=>select.add(new Option(title,id)));
 try{const id=localStorage.getItem('guildswarmai.hall');if(styles.some(s=>s[1]===id))select.value=id}catch{}
 function theme(){
- const [title,id,...colors]=styles[select.selectedIndex];kind=id;waterSound();loadLayout();parent.dress?.(id);
+ const [title,id,...colors]=styles[select.selectedIndex];kind=id;syncAmbience();loadLayout();parent.dress?.(id);
  [sky,dawn,hill,ink,gold,oak,glow]=colors.map(v=>'#'+v);
  try{localStorage.setItem('guildswarmai.hall'+scope,id)}catch{}
  invalidate();
 }
 select.onchange=()=>{
- quietWater();if(audio){audio.close().catch(()=>{});audio=null}storeLayout();theme();unlock();parent.resetThemeAudio?.()
+ storeLayout();theme();unlock();parent.resetThemeAudio?.()
 };
 function tone(n,fall=false){
  if(!sound||!audio)return;
@@ -306,7 +307,7 @@ function tone(n,fall=false){
   osc.connect(g);g.connect(audio.destination);osc.start();osc.stop(now+.2);
  }catch{}
 }
-function unlock(){try{audio??=new AudioContext();waterSound();audio.resume().catch(()=>{})}catch{}}
+function unlock(){try{audio??=new AudioContext();syncAmbience();audio.resume().catch(()=>{})}catch{}}
 
 
 function line(points,color,width=1,fill){
@@ -491,7 +492,7 @@ function loop(now){
  c.setTransform(1,0,0,1,0,0);c.drawImage(bg,0,0);
  const z=scale*zoom,t=reduced.matches?0:time;
  c.setTransform(z*dpr,0,0,z*dpr,(W/2+dx)*dpr,(H/2+dy)*dpr);c.translate(0,52);
- willowLight(t);forestCalls();
+ willowLight(t);
  for(const a of cast){
   if(a.visit){
    const v=a.visit;
@@ -640,7 +641,7 @@ new ResizeObserver(()=>{
 setInterval(()=>{if(reduced.matches&&active&&props.some(isStation))wake()},500);
 window.setCrew(heroIds.map((id,i)=>({id,name:['Nova','Scout','Quill','Forge'][i]})));theme();
 
-document.addEventListener('pointerdown',()=>parent.resumeGuildMusic?.(),true);
+document.addEventListener('pointerdown',()=>{unlock();parent.resumeGuildMusic?.()},true);
 
 
 $('#createArt').onclick=()=>parent.imageForm?.();

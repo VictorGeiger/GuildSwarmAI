@@ -20,7 +20,7 @@ const graphics={
  }
 };
 graphics.refresh();
-window.refreshGraphics=()=>{graphics.refresh();waterSound();graphics.showUntil=time+5;invalidate()};
+window.refreshGraphics=()=>{graphics.refresh();syncAmbience();graphics.showUntil=time+5;invalidate()};
 let willowArt={};
 const landscapes=new Map();
 function loadWillow(){
@@ -39,10 +39,23 @@ function moteField(t){
  if(reduced.matches||graphics.low)return;
  c.save();c.setTransform(dpr,0,0,dpr,0,0);
  for(let i=0;i<(graphics.quality==='balanced'?14:30);i++){
-  const x=(rand(i)*W+Math.sin(i+t*.48)*16+W)%W,y=(rand(i+85)*H+H-t*(5+rand(i)*6)%H)%H;
-  c.globalAlpha=.48+.37*Math.sin(i+t*1.7);c.fillStyle=glow;
-  c.fillRect(x,y,2,2);
-  if(i%6===0){c.fillRect(x-2,y,6,1);c.fillRect(x,y-2,1,6)}
+  const phase=t*(.5+rand(i+9)),fall=kind==='flower'||kind==='snow';
+  const speed=fall?26:kind==='forge'?-42:kind==='sea'?-18:kind==='cosmos'?0:-9;
+  const x=(rand(i)*W+Math.sin(i+phase*.48)*(speed?16:0)+W)%W;
+  const y=((rand(i+85)*H+phase*speed)%H+H)%H;
+  c.globalAlpha=.48+.36*Math.sin(i+phase*2);c.fillStyle=glow;
+  if(kind==='sea'){
+   const r=1+rand(i+44)*3;ellipse(x,y,r,r,null,'#b9f9ff',.9);c.fillRect(x-1,y-r,1,1)
+  }else if(kind==='flower'){
+   c.save();c.translate(x,y);c.rotate(phase+i);ellipse(0,0,3,1.6,'#ffbad5');c.restore()
+  }else if(kind==='forge'){
+   line([x,y,x+1,y+5],'#ff8b37',1.4);c.fillRect(x,y,2,2)
+  }else if(kind==='spire'||kind==='gear'){
+   diamond(x,y,1.6,kind==='spire'?4:2,glow)
+  }else{
+   c.fillStyle=kind==='snow'?'#f8ffff':glow;c.fillRect(x,y,2,2);
+   if(i%6===0){c.fillRect(x-2,y,6,1);c.fillRect(x,y-2,1,6)}
+  }
  }
  if(kind==='forest'){
   for(let i=0;i<3;i++){
@@ -68,43 +81,8 @@ function landing(a,t){
   if(j%2===0)diamond(a.x+Math.cos(u+elapsed*6)*32,a.top-9+Math.sin(u+elapsed*6)*10,4,7,glow)
  }
 }
-// Ambient sound uses short generated noise buffers and distant bird calls.
-// Only create a context after interaction, and never retain it across themes.
-let streamBed,birdDue=0;
-function quietWater(){
- if(!streamBed)return;
- const {gain,source}=streamBed;streamBed=null;
- try{gain.gain.setTargetAtTime(0,gain.context.currentTime,.08);source.stop(gain.context.currentTime+.4)}catch{}
-}
-function waterSound(){
- if(!audio||!active||document.hidden||kind!=='forest'||graphics.ambient==='off'){quietWater();return}
- if(streamBed?.gain.context===audio)return;
- quietWater();
- const n=audio.sampleRate*4,buf=audio.createBuffer(1,n,audio.sampleRate),data=buf.getChannelData(0);
- let sample=0;
- for(let i=0;i<n;i++){
-  sample=.94*sample+.06*(Math.random()*2-1);
-  data[i]=sample*(.7+.18*Math.sin(4*Math.PI*i/n)+.12*Math.sin(10*Math.PI*i/n))
- }
- const source=audio.createBufferSource(),gain=audio.createGain(),filter=audio.createBiquadFilter();
- filter.type='highpass';filter.frequency.value=240;
- gain.gain.value=0;gain.gain.setTargetAtTime(.055,audio.currentTime,.45);
- source.buffer=buf;source.loop=true;source.connect(filter).connect(gain).connect(audio.destination);source.start();
- streamBed={source,gain};birdDue=time+4
-}
-function forestCalls(){
- if(!streamBed||audio?.state!=='running'||time<birdDue||graphics.low)return;
- birdDue=time+14+Math.random()*20;
- const start=audio.currentTime,f=1850+Math.random()*500;
- for(let i=0;i<2;i++){
-  const osc=audio.createOscillator(),g=audio.createGain(),at=start+i*.2;
-  osc.frequency.setValueAtTime(f,at);osc.frequency.exponentialRampToValueAtTime(f*(i?.8:1.35),at+.11);
-  g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(.008,at+.03);g.gain.exponentialRampToValueAtTime(.0001,at+.15);
-  osc.connect(g).connect(audio.destination);osc.start(at);osc.stop(at+.16)
- }
-}
 function willowLight(t){
- if(kind!=='forest'||!willowArt.hall?.naturalWidth||graphics.low)return;
+ if(!willowArt.hall?.naturalWidth||graphics.low)return;
  const k=estate.k;
  for(const r of estate.rooms){
   const p=estate.center(r);if(!onScreen(p,410*k))continue;
@@ -167,4 +145,55 @@ function express14(a,t,moving,busy){
    default:c.rotate(.085*Math.sin(cycle*6)*pose)
   }
  }
+}
+
+// The five newer realms have no atlas cells for the original planter and desk.
+// Draw their props on a shared 32-unit grid with a common ground anchor.
+function realmProp(type,size){
+ const block=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};
+ const jewel=(x,y,col)=>{block(x-1,y-2,3,5,col);block(x-2,y-1,5,3,col);block(x,y-1,1,1,'#fff')};
+ c.save();c.scale(size/32,size/32);
+ if(type==='desk'){
+  for(const x of [-10,7]){block(x,-8,4,9,ink);block(x,-2,4,2,gold)}
+  block(-13,-12,26,8,ink);block(-12,-11,24,5,oak);
+  diamond(0,-12,14,5,hill,gold);
+  if(kind==='cosmos'||kind==='gear'){
+   block(-9,-23,18,11,ink);block(-8,-22,16,9,kind==='gear'?'#764024':'#163b65');
+   if(kind==='cosmos'){
+    for(let i=-6;i<7;i+=2){const h=2+Math.round(4*rand(i));block(i,-14-h,1,h,glow)}
+    block(-5,-10,10,1,glow)
+   }else{ellipse(0,-18,4,4,oak,gold,.7);line([0,-21,0,-18,3,-18],gold,1)}
+  }else{
+   for(const side of [-1,1]){block(side*4-3,-16,7,5,'#fff1c4');block(side*4-2,-15,4,1,oak)}
+   block(8,-17,3,5,ink);line([9,-17,12,-23],glow,1.5);jewel(-9,-18,glow)
+  }
+ }else{
+  block(-7,-6,14,6,ink);block(-6,-5,12,4,oak);block(-8,-7,16,2,gold);
+  if(kind==='snow'){
+   block(-2,-16,4,10,'#6c4b39');
+   for(let i=0;i<3;i++){
+    const w=11-i*2,y=-10-i*6;
+    line([-w,y,0,y-11,w,y],ink,.7,'#176165');
+    line([-w+2,y-2,0,y-11,w-2,y-2,2,y-5,0,y-3,-3,y-5],'#cbfaff',.7,'#f4ffff')
+   }
+  }else if(kind==='flower'||kind==='sea'){
+   for(let i=-2;i<=2;i++){
+    const col=kind==='sea'?'#ff8669':'#f499c4',x=i*5,y=-25+Math.abs(i)*4;
+    line([0,-6,x*.5,-13,x,y],kind==='sea'?col:'#5d3043',2.5);
+    if(kind==='sea')line([x,y+5,x+3,y+4,x+3,y-1],col,1.5);
+    else{jewel(x,y,'#d8548f');jewel(x+2,y-2,'#ffcade');jewel(x-2,y+2,col)}
+   }
+  }else{
+   block(-2,-18,4,12,ink);block(-1,-18,1,12,gold);
+   ellipse(0,-18,8,8,ink,gold,1.5);
+   if(kind==='gear'){
+    for(let i=0;i<8;i++){const u=i*TAU/8;block(Math.round(Math.cos(u)*9)-1,Math.round(Math.sin(u)*9)-19,3,3,gold);line([0,-18,Math.cos(u)*8,-18+Math.sin(u)*8],gold,1)}
+    jewel(0,-18,glow)
+   }else{
+    ellipse(0,-18,6,6,'#2783bd');ellipse(-2,-20,3,3,glow);
+    c.translate(0,-18);c.rotate(-.4);ellipse(0,0,12,3,null,'#a5fafa',1.2)
+   }
+  }
+ }
+ c.restore()
 }

@@ -24,7 +24,7 @@ function displayOptions(){
  for(const [k,title,opts] of [
   ['uiSounds','Interface sounds',[['on','On'],['off','Off']]],
   ['quality','Guild graphics',[['auto','Automatic'],['high','High'],['balanced','Balanced'],['low','Low · battery saver']]],
-  ['ambient','Willowvale river and birds',[['on','On'],['off','Off']]],
+  ['ambient','Guild ambience · all themes',[['on','On'],['off','Off']]],
   ['names','Name cards',[['auto','Fade after activity'],['always','Always visible'],['selected','Selected only'],['off','Hidden']]],
   ['motion','Guild motion',[['system','Follow device'],['reduce','Reduced']]]
  ]){

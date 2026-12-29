@@ -8,6 +8,12 @@ GitHub Actions builds this installer from source and tests the app with a simula
 
 [Windows source and build instructions](https://github.com/VictorGeiger/GuildSwarmAI/tree/{{TAG}}/windows)
 
+### The Living Guild
+
+Explore eight halls with distinct local soundscapes, scenery and themed furniture. Choose Guild ambience in Settings. Use Furnish → Rooms to expand, Find to locate crew, and Home to return. Click a crew portrait to chat or hold it to open care. Shift+Enter also opens care. Detailed art is the default. Chess Forfeit awards happiness once.
+
+Review search failures by provider and resume an interrupted specialist without replaying completed work. Alternate search requires opt-in. Projects can be exported before deletion. Removing a project disconnects its folder without deleting external files.
+
 ### Crew tools and Care games
 
 Ask Nova to delegate to named crew members. Edit suggested defaults from chat, retry empty searches and extend the call budget. Agent tools now include a project-wide permission switch. Full control skips prompts until revoked, including for folder excerpts.

@@ -1,5 +1,8 @@
 name: Discord announcements
 on:
+  push:
+    branches: [discord-announcements]
+    paths: [.github/workflows/discord.yml]
   release:
     types: [published]
   workflow_dispatch:
@@ -18,7 +21,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   announce:
-    if: github.repository == 'VictorGeiger/GuildSwarmAI' && github.actor == 'VictorGeiger' && github.triggering_actor == 'VictorGeiger' && ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event_name == 'release' && vars.DISCORD_AUTO == 'true'))
+    if: github.repository == 'VictorGeiger/GuildSwarmAI' && github.actor == 'VictorGeiger' && github.triggering_actor == 'VictorGeiger' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event_name == 'release' && vars.DISCORD_AUTO == 'true'))
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
@@ -32,7 +35,7 @@ jobs:
           event = json.load(open(env['GITHUB_EVENT_PATH']))
           release = event.get('release')
           inputs = event.get('inputs') or {}
-          mode = 'send' if release else inputs.get('mode')
+          mode = 'check' if env['GITHUB_EVENT_NAME'] == 'push' else 'send' if release else inputs.get('mode')
           channel = '1586023832894836829'
           guild = '223439744434962432'
           title = 'GuildSwarmAI'

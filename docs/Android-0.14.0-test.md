@@ -19,3 +19,5 @@ This preview is a subset of the planned presentation work. Detailed gesture fram
 Tap a portrait in the guild strip to chat. Hold it for 480 ms to centre the camera and open the member panel with care controls when care is enabled. Shift+Enter performs the same action. Movement beyond 10 CSS pixels cancels the hold. A guest in the Tavern has no hall location, so their panel opens without moving the camera.
 
 Check a north–south bridge in Moonspire. Walk both ways through the gate. The planks should meet the sill behind the arch. The arch should cover the crew member as they pass behind it.
+
+Chess • Forfeit ends the current match and restores up to 35 Happiness once. Other activities still require completion.

@@ -21,6 +21,8 @@ function playCare(index,finish){
   action(result==='monster'?'Leave dungeon':'Finish',()=>end(result));
  }
  if(index===0){
+  close.textContent="Forfeit";close.setAttribute("aria-label","Forfeit");
+  close.onclick=()=>end();
   const board=new window.CareChess(),symbols={w:'♔♕♖♗♘♙',b:'♚♛♜♝♞♟'};
   let selected='',busy=false;
   scene.style.cssText='display:grid;grid-template-columns:repeat(8,1fr);width:100%;aspect-ratio:1';
@@ -48,6 +50,7 @@ function playCare(index,finish){
     b.setAttribute('aria-label',square+(piece?' '+piece.color+piece.type:''));
     b.style.cssText='display:grid;place-items:center;padding:0;min-width:0;min-height:0;border-radius:0;border:0;font:clamp(18px,7vw,36px)/1 serif;color:#101a22;background:'+(selected===square?'#f6bd48':target?'#8ce3aa':(i+Math.floor(i/8))%2?'#70a199':'#ffecc6');
    });
+   if(board.isGameOver())close.hidden=true;
    if(board.isGameOver())return complete(board.isCheckmate()?(board.turn()==='b'?'Checkmate · You win!':'Checkmate · Crew wins!'):'Draw');
    status.textContent=busy?'Crew is thinking…':(board.inCheck()?'Check! ':'')+'You play White. Tap a piece, then a highlighted square.';
   }

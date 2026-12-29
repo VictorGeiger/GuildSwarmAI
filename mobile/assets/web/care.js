@@ -249,7 +249,7 @@ function mountCare(id){
  const box=document.createElement('section');
  box.id='care';box.dataset.id=id;
  box.classList.toggle('careMotion',careMotionAllowed());
- const descriptions=['A snack restores up to 35 fullness.','A nap restores up to 35 energy.','Finish a game or a story to boost happiness. Exploring rewards depend on what you find.'];
+ const descriptions=['A snack restores up to 35 fullness.','A nap restores up to 35 energy.','Finish a game or story to boost happiness. Forfeiting chess also restores up to 35 happiness. Exploring rewards depend on what you find.'];
  box.innerHTML='<div class="careSummary"><b id="mood"></b><small id="careBalance"></small></div><div class="needs">'+needs.map((label,i)=>
   '<div><span>'+label+'</span><small id="score'+i+'"></small><progress id="bar'+i+'" max="100" aria-label="'+label+'" aria-describedby="needHint'+i+'"></progress><button type="button" aria-describedby="needHint'+i+'" data-treat="'+i+'">'+['Snack','Nap','Play'][i]+'</button></div>').join('')+'</div>'+
   '<div id="reaction" role="status" aria-atomic="true">Off duty · just for fun</div>';

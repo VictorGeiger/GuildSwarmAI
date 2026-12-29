@@ -103,7 +103,9 @@ final class Bridge {
     String id=q.getString("id"),op=q.getString("op"),p=q.optString("provider");
     currentProject=q.optString("workspaceId","");
     if(op.equals("research")){
-      network.execute(()->{try{reply(id,Research.read(q),"");}catch(Exception e){reply(id,"","Search or reader unavailable. Check network, service and quota.");}});return;
+      network.execute(()->{try{reply(id,Research.read(q),"");}catch(Research.Failure e){reply(id,"",e.getMessage());}
+       catch(SocketTimeoutException e){reply(id,"","RESEARCH TIMEOUT");}
+       catch(Exception e){reply(id,"","RESEARCH NETWORK");}});return;
     }
     if(Updates.handle(this,q,op,id))return;
     if(op.equals("guildLink")){link.action(id,q);return;}

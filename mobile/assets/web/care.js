@@ -1,5 +1,6 @@
 'use strict';
 const careOn=()=>localStorage.getItem('guild.care')!=='off';
+const careMotionAllowed=()=>localStorage.getItem('guild.motion')!=='reduce'&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
 const needs=['Fullness','Energy','Happiness'];
 const mood=v=>Math.min(...v)<25?'Grumpy':Math.min(...v)>=80?'Happy':'Content';
 function stats(w,id){
@@ -29,7 +30,7 @@ function awardCare(id,i,n){
    const heart=document.createElement('span');heart.textContent='💛';
    Object.assign(heart.style,{position:'fixed',bottom:'12%',left:'48%',fontSize:'38px',pointerEvents:'none'});
    (modal.open?modal:document.body).append(heart);
-   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)heart.animate([{opacity:1},{transform:'translateY(-90px)',opacity:0}],1250);
+   if(careMotionAllowed())heart.animate([{opacity:1},{transform:'translateY(-90px)',opacity:0}],1250);
    setTimeout(()=>heart.remove(),1250)
   }
  }
@@ -211,22 +212,50 @@ function careSettings(){
  $('#petCare').onchange=e=>localStorage.setItem('guild.care',e.target.checked?'on':'off');
  careOptions();
 }
+function frameMember(a){
+ const head=$('#editor > .bar'),title=head.querySelector('h2');
+ if(!a||head.classList.contains('memberHead'))return;
+ head.classList.add('memberHead');
+ const frame=document.createElement('span'),canvas=document.createElement('canvas');
+ frame.className='avatar memberPortrait';
+ frame.setAttribute('aria-hidden','true');
+ canvas.width=canvas.height=160;
+ frame.innerHTML=portraitLandscape(a);frame.append(canvas);head.prepend(frame);
+ frame.redraw=()=>{
+  const c=canvas.getContext('2d');
+  c.clearRect(0,0,160,160);
+  portrait(c,a,0,0,160)
+ };
+ frame.redraw();
+ const role=document.createElement('small');
+ role.textContent=a.role;title.append(role);
+ const line=greetings14[a.identity]||greetings14[a.id];
+ if(line){const hello=document.createElement('small');hello.className='muted';hello.textContent=line;head.after(hello)}
+}
 function paintCare(id){
  const values=stats(db,id);
- $('#mood').textContent=({Happy:'😄 ',Content:'🙂 ',Grumpy:'😠 '})[mood(values)]+mood(values);paintBond(id);
- $('#mood').textContent+=' · 💛 '+bank(db,id).points+' · Pool '+poolPoints();
+ $('#mood').innerHTML=memberGlyph(mood(values))+mood(values);paintBond(id);
+ const points=bank(db,id).points;
+ $('#careBalance').textContent=points+' care point'+(points===1?'':'s')+' · Pool '+poolPoints();
  values.forEach((v,i)=>{
   $('#bar'+i).value=v;
   $('#score'+i).textContent=Math.round(v)+'%';
+  $('#bar'+i).setAttribute('aria-valuetext',Math.round(v)+' per cent');
  });
 }
 function mountCare(id){
  if(!careOn())return;
+ frameMember(db.crew.find(a=>a.id===id));
  const box=document.createElement('section');
  box.id='care';box.dataset.id=id;
- box.innerHTML='<div class="bar"><b id="mood"></b><small role="status" id="reaction">Off duty · just for fun</small></div><div class="needs">'+needs.map((label,i)=>
-  '<div>'+label+' <small id="score'+i+'"></small><progress id="bar'+i+'" max="100" aria-label="'+label+'"></progress><button type="button" data-treat="'+i+'">'+['🍎 Snack','💤 Nap','🎲 Play'][i]+'</button></div>').join('')+'</div>';
+ box.classList.toggle('careMotion',careMotionAllowed());
+ const descriptions=['A snack restores up to 35 fullness.','A nap restores up to 35 energy.','Finish a game or a story to boost happiness. Exploring rewards depend on what you find.'];
+ box.innerHTML='<div class="careSummary"><b id="mood"></b><small id="careBalance"></small></div><div class="needs">'+needs.map((label,i)=>
+  '<div><span>'+label+'</span><small id="score'+i+'"></small><progress id="bar'+i+'" max="100" aria-label="'+label+'" aria-describedby="needHint'+i+'"></progress><button type="button" aria-describedby="needHint'+i+'" data-treat="'+i+'">'+['Snack','Nap','Play'][i]+'</button></div>').join('')+'</div>'+
+  '<div id="reaction" role="status" aria-atomic="true">Off duty · just for fun</div>';
  box.insertAdjacentHTML('beforeend',careChoices(id));
+ box.insertAdjacentHTML('beforeend','<details><summary>How care works</summary>'+descriptions.map((text,i)=>'<p id="needHint'+i+'">'+text+'</p>').join('')+
+  '<p>After any need drops below 80%, fill all three to 100% to earn one care point. Spend pooled points to refresh furniture. Care is optional.</p></details>');
  $('#editor').append(box);
  for(const k of [0,1]){
   const fav=$('#fav'+k);if(fav)fav.onchange=()=>{
@@ -243,16 +272,27 @@ function mountCare(id){
   finish('normal');
   function finish(outcome){
   if(!box.isConnected||!db.crew.some(a=>a.id===id))return;
+  clearTimeout(timer);
   if(outcome==='monster'){ $('#reaction').textContent='Monster! No boost.';return }
   const values=stats(db,id);
+  const before=values.slice(),balance=bank(db,id).points;
   if(outcome==='bed')awardCare(id,1,100);
   if(values[i]<30)reward(id,i);
   awardCare(id,i,outcome==='chest'?100:35);
   paintCare(id);
   const reply=$('#reaction');
-  reply.textContent=treat(id,i);save();
-  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)reply.animate([{transform:'translateY(4px)'},{transform:'translateY(-3px)'},{}],350);
-  clearTimeout(timer);timer=setTimeout(()=>reply.textContent='Off duty · just for fun',2500);
+  const gains=[];
+  const motion=careMotionAllowed();
+  values.forEach((v,k)=>{
+   const gain=Math.round(v)-Math.round(before[k]);
+   if(gain<=0)return;
+   gains.push(needs[k]+' +'+gain);
+   if(motion)$('#score'+k).animate([{transform:'translateY(0)'},{transform:'translateY(-5px)'},{}],500)
+  });
+  if(bank(db,id).points>balance)gains.push('+1 care point');
+  reply.textContent=[treat(id,i),...gains].join(' · ');save();
+  if(motion)$('#editor .memberPortrait canvas')?.animate([{transform:'translateY(0)'},{transform:'translateY(-4px)'},{}],400);
+  timer=setTimeout(()=>reply.textContent='Off duty · just for fun',4200);
   }
  };
 }
@@ -309,4 +349,47 @@ function treat(id,i){
  }
  b.points+=1;paintBond(id);
  return tier(b)>before?'♥ '+friendship[tier(b)]+'!':line;
+}
+// Pixel glyphs use a 16-unit grid and inherit the current realm's colours.
+const memberGlyphs={
+ chat:'M2 2H14V11H8L4 14V11H2Z M5 5H11M5 8H9',
+ inspect:'M4 2H9V3H11V5H12V9H11V10H9V11H4V10H2V8H1V5H2V3H4Z M10 10L14 14M4 6V5H6',
+ assign:'M5 3H2V14H13V3H10 M5 2H10V5H5Z M5 9H10M7.5 7V12',
+ configure:'M2 4H8M11 4H14M8 2H11V6H8Z M2 11H5M8 11H14M5 9H8V13H5Z',
+ back:'M14 8H2L7 3M2 8L7 13',
+ snack:'M8 6L5 5H3V6H2V10H3V12H4V14H7L8 13L9 14H12V12H13V10H14V6H13V5H10Z M8 6V3H7V2M9 4L12 1H14V3H12 M5 8H4V9',
+ nap:'M8 1H5V2H3V4H2V6H1V9H2V11H3V13H5V14H10V13H12V11H14V9H10V8H8V6H7V3Z M11 3H15M13 1V5',
+ play:'M2 2H14V14H2Z M5 4V6M11 4V6M8 7V9M5 10V12M11 10V12',
+ heart:'M8 14L2 8V6H1V4H2V3H4V2H6L8 4L10 2H12V3H14V4H15V6H14V8Z M4 5H6',
+ point:'M5 1H11V2H13V4H14V12H13V14H11V15H5V14H3V12H2V4H3V2H5Z M8 4L11 8L8 12L5 8Z',
+ pool:'M2 8V5H14V8M2 9H14V14H2Z M4 5V3H12V5M8 9V11',
+ star:'M8 1L10 6L15 8L10 10L8 15L6 10L1 8L6 6Z',
+ search:'M3 2H10V4H12V9H10V11H3V9H1V4H3Z M10 10L15 15',
+ note:'M2 2H10L14 6V14H2Z M10 2V6H14M5 8H11M5 11H9',
+ Happy:'M2 6L4 4L6 6M10 6L12 4L14 6M3 9V11H5V12H11V11H13V9',
+ Content:'M4 4V7M12 4V7M5 10H6V11H10V10H11',
+ Grumpy:'M2 3L6 5V7M14 3L10 5V7M4 12L6 10H10L12 12'
+};
+function memberGlyph(key){
+ return '<svg class="memberGlyph" aria-hidden="true" width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="'+memberGlyphs[key]+'"/></svg>'
+}
+function guildEmpty(page,searching=false){
+ const icon=searching?'search':page==='Tasks'?'assign':page==='Chat'?'chat':'note';
+ return '<span class="guildEmptyArt" aria-hidden="true">'+memberGlyph('star')+memberGlyph(icon)+memberGlyph('star')+'</span>'+
+  (page==='Chat'?'':searching?'No matches. Try a different search.':page==='Tasks'?'Your task board is clear. Assign a task to get started.':'Your notebook is blank. Save a thought or a chat reply.')
+}
+const greetings14={
+ agent:'Let’s map out our next move.',scout:'Shall I take a look around?',quill:'I’ve got a fresh page ready.',forge:'What are we building?',
+ pixel:'I’ve been mixing colours.',sage:'What would you like to explore?',thorn:'Ready to test a theory?',atlas:'Where are we headed?',muse:'A new idea is taking shape.',
+ 'nikola-tesla':'I have a little experiment in mind.','ada-lovelace':'Let’s find the pattern.','bob-marley':'Easy now. How’s your day?',
+ 'alan-watts':'Shall we sit a moment?','carl-sagan':'What shall we wonder about?','leonardo-da-vinci':'May I sketch an idea?'
+};
+function portraitLandscape(a){
+ const seed=[...a.id].reduce((sum,ch)=>sum+ch.charCodeAt(0),0);
+ const x=3+seed%17;
+ const peaks=Array.from({length:8},(_,i)=>{
+  const top=8+((seed*(i+1)+7*i)%9);
+  return 'M'+(i*4-2)+' 23v-'+(23-top)+'h1v-2h1v-2h1v2h1v2h1V23Z'
+ }).join('');
+ return '<svg class="portraitSky" aria-hidden="true" viewBox="0 0 28 28" shape-rendering="crispEdges"><path fill="var(--accent)" d="M'+x+' 4h3v1h1v3h-1v1h-3V8h-1V5h1Z M7 8h1v1H7ZM19 4h1v1h-1ZM23 7h1v1h-1Z"/><path fill="var(--mint)" opacity=".33" d="'+peaks+'"/><path fill="var(--base)" d="M0 18h4v1h2v3h14v-2h4v-2h4v10H0Z"/></svg>'
 }

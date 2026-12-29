@@ -1,5 +1,6 @@
 'use strict';
 const releases=[
+ ["0.14.0","The Living Guild preview • Explore Willowvale, connect rooms through Furnish and locate your crew. Try both artwork styles in Settings. Includes research recovery and project deletion."],
  ["0.13.2","Play chess, explore dungeons, read stories and solve block puzzles. Try named delegation, editable defaults, compact links and project-wide tool permissions."],
  ["0.13.1","Choose skill permissions for each crew member, save to a connected folder and enjoy steadier labels and longer Tavern topics."],
  ["0.13.0","The Bridge • Pair your PC, review agent activity and manage update checks in Settings. Keep an independent backup before upgrading."],

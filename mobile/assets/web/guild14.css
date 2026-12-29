@@ -1,0 +1,26 @@
+body>footer{display:none}
+body>header{background:linear-gradient(115deg,#112e2e,#092125);border-bottom:1px solid #d2ac6540}
+body>header #project{background:#092426;border:1px solid #eacf8755;border-radius:11px;color:#ffe2a2}
+body>nav button[data-view]{border-radius:12px;font-size:11px;transition:background-color .18s,color .18s}
+body>nav [data-view] span{display:grid;place-items:center;height:26px}
+body>nav .active svg{filter:drop-shadow(0 1px 0 #fff5)}
+#stationRoster{background:linear-gradient(#113033,#0a2022);gap:3px;padding:0 6px}
+#stationRoster [data-chat]{display:inline-flex;align-items:center;gap:4px;padding:0 5px;color:#ffedc5;font-size:12px}
+.crewChip{width:28px;height:32px;object-fit:contain;image-rendering:pixelated;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+ body>nav .active svg{animation:tabRise .22s ease-out}
+ @keyframes tabRise{from{transform:translateY(3px) scale(.9)}}
+}
+.guildEmptyArt{display:flex;justify-content:center;align-items:center;gap:8px;color:var(--accent);padding:18px}
+.guildEmptyArt svg:nth-child(2){width:44px;height:44px;color:var(--mint)}
+.memberGlyph{pointer-events:none;vertical-align:middle}
+.memberPortrait .portraitSky{position:absolute;inset:0;width:100%;height:100%;opacity:.55}
+.memberPortrait canvas{position:relative;z-index:1}
+.memberPortrait{position:relative;isolation:isolate}
+#care #mood{display:inline-flex;gap:5px;align-items:center}
+.crewCommands button{display:flex;gap:6px;align-items:center;justify-content:center}
+@media(max-width:380px){.crewCommands svg{display:none}}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.noMotion14) dialog[open]{animation:fold14 .15s ease-out}
+ @keyframes fold14{from{opacity:.5;transform:translateY(6px)}}
+}

@@ -1,0 +1,19 @@
+#travel{position:absolute;bottom:8px;left:8px;display:flex;gap:4px}
+#travel button{border:1px solid #ffda8960;font-size:12px;width:auto;height:auto;min-height:40px;padding:0 10px}
+#travel button[hidden]{display:none}
+#rooms,.estate-panel .primary{background:#ffd889;color:#152a30}
+.estate-panel .danger{color:#ffaf9b;border:1px solid #ffaf9b88}
+.estate-panel select{width:100%;padding:5px 9px;background:#07191e;display:block}
+.estate-panel h4{margin:12px 0 6px}
+.estate-panel p{margin:8px 0;font-size:13px;line-height:1.45}
+.estate-panel canvas.map{position:static;display:block;width:100%;height:auto;border-radius:12px}
+.estate-panel .pair{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.estate-panel .pair button{margin:2px 0}
+.estate-panel .find-agent{display:flex;text-align:left;align-items:center;gap:12px;padding:5px 10px}
+.estate-panel .find-agent span{flex:1}
+.estate-panel .find-agent small{opacity:.85}
+.find-agent canvas{position:static;width:44px;height:44px;image-rendering:pixelated}
+@media(max-width:340px){#travel button,#decor{font-size:11px;padding:0 6px}}
+.estate-panel [hidden]{display:none!important}
+.estate-panel button[aria-pressed=true]{outline:2px solid #ffd889;color:#ffda85}
+.estate-panel select{margin:7px 0}

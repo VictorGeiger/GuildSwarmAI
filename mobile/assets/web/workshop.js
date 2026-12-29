@@ -37,6 +37,7 @@ function spriteSettings(){
  $('#preset').closest('label').insertAdjacentHTML('afterend','<h3>Crew artwork</h3><label>Device default<select id="artDefault">'+options(choices,localStorage.getItem('guild.crewStyle')||'chibi')+'</select></label><label>This project<select id="artLocal">'+options([['','Use device default'],...choices],db.crewStyle||'')+'</select></label>');
  $('#artDefault').onchange=e=>localStorage.setItem('guild.crewStyle',e.target.value);
  $('#artLocal').onchange=e=>{db.crewStyle=e.target.value;save()}
+ displayOptions();
 }
 function deliveries(){
  const list=db.files.filter(f=>f.origin!=='Imported');

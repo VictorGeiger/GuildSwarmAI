@@ -46,7 +46,7 @@ function retireScene(){
 function guestById(a){return guestData.find(g=>g.id===a?.identity)}
 function guestImage(a,width=32){
  const guest=guestData.find(g=>g.id===designs.get(chosenLook(a))?.guest);if(!guest)return;
- const img=new Image();img.src='adventure/'+guest.id+(guest.extension||'.webp');img.alt=guest.name+' · Fictional AI interpretation';
+ const img=new Image();img.src=guestAsset(guest.id);img.alt=guest.name+' · Fictional AI interpretation';
  img.className='face';img.style.cssText='object-fit:contain;width:'+width+'px;height:'+width+'px';return img;
 }
 const guestData=[

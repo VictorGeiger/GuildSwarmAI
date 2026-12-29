@@ -215,6 +215,7 @@ function renderStationRoster(){
   strip.onclick=e=>{if(e.target.dataset.chat)newChat(e.target.dataset.chat)};
  }
  strip.innerHTML=db.crew.map(a=>'<button type="button" data-chat="'+escapeHTML(a.id)+'">'+escapeHTML(a.name)+'</button>').join('');
+ strip.querySelectorAll("[data-chat]").forEach((btn,i)=>crewChip(btn,db.crew[i]));
  addCinema(strip);
  strip.insertAdjacentHTML('beforeend','<button id="activity" hidden></button>');
  $('#activity').onclick=()=>sheet('Guild activity','<div id="liveStages">'+guildProgress()+'</div>');

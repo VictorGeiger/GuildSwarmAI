@@ -32,3 +32,9 @@ dialog button{font-size:15px}dialog h3{margin:4px 0}
 .dial{display:flex;align-items:center;gap:12px;margin:12px auto}
 .dial button{width:52px;font-size:22px}
 .dial [role]{flex:1;white-space:pre;text-align:center;line-height:32px;font-size:20px;font-weight:bold;touch-action:none;user-select:none;background:linear-gradient(#071817,#071817 33%,#694525 33%,#694525 67%,#071817 67%);border-radius:12px;color:#ffe9a2}
+nav{background:#0b2529;border-bottom:1px solid #d7b56866}
+nav select{color:#ffe3a1;background:transparent}
+nav label span{color:#d8b778}
+#createArt{color:#ffdc92;background:linear-gradient(135deg,#264a44,#132d30);border:1px solid #d8b77880;font-size:0}
+#createArt:after{content:'✧';font:26px Georgia,serif}
+#decor,#travel button{background:#0b2426ed;color:#ffe2a4;border:1px solid #d8b778a1;box-shadow:0 2px 8px #07181c66}

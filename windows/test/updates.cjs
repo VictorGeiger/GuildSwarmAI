@@ -18,3 +18,19 @@ assert.throws(()=>verify({...good,payload:sign({version:'oops'}).payload},tag,pu
 for(const fields of [{experimental:false},{platform:'android'},{sha256:'bad'}])
   assert.throws(()=>verify(sign(fields),tag,publicKey));
 console.log('Windows signed update and downgrade guards passed');
+(async()=>{
+ const original=global.fetch;
+ const {updateCheck}=require('../app/lib/updates').handlers({Failure:Error,config:{version:'0.13.1',revision:1}});
+ const check=async(experimental=true)=>JSON.parse(await updateCheck({experimental}));
+ try{
+  assert.equal((await check(false)).status,'disabled');
+  const releases=[{tag_name:'v0.13.1-windows-exp.1',assets:[]}];
+  global.fetch=async url=>new Response(JSON.stringify(String(url).endsWith('windows-update.json')?good:releases));
+  assert.equal(await check(),null);
+  releases.push({tag_name:'v0.13.2-windows-exp.1',assets:[{name:'GuildSwarmAI-Setup.exe'}]});
+  assert.equal((await check()).status,'missing');
+  releases[1].assets.push({name:'windows-update.json'});
+  assert.equal((await check()).status,'invalid');
+  console.log('Windows update status checks passed');
+ }finally{global.fetch=original}
+})().catch(e=>{console.error(e);process.exitCode=1});

@@ -35,22 +35,23 @@ async function get(url,max){
   }
   throw Error('Too many redirects');
 }
-function handlers({app,dialog,shell,Failure,busy,window}){
+function handlers({app,dialog,shell,Failure,busy,window,config=require('../upstream.json')}){
   let offer,root,installer,working=false;
   const backup=()=>path.join(app.getPath('userData'),'before-update.json');
   const actions={
     async updateCheck(q){
       offer=null;
-      if(!q.experimental)return 'null'; // Only experimental Windows packages are currently issued.
-      const config=require('../upstream.json');
+      if(!q.experimental)return JSON.stringify({status:'disabled'}); // Only experimental Windows packages are currently issued.
       let best=config.version+'-windows-exp.'+config.revision;
       const list=JSON.parse(await get('https://api.github.com/repos/'+repo+'/releases?per_page=30',2097152));
-      for(const r of list){
+      for(const r of list.filter(r=>!r.draft&&r.tag_name?.startsWith('v')&&newer(r.tag_name.slice(1),best)).sort((a,b)=>newer(a.tag_name.slice(1),b.tag_name.slice(1))?-1:1)){
         const tag=r.tag_name;
-        if(r.draft||!tag.startsWith('v')||!newer(tag.slice(1),best)||!r.assets.some(a=>a.name==='windows-update.json'))continue;
+        if(!r.assets.some(a=>a.name==='windows-update.json'))return JSON.stringify({status:'missing',version:tag.slice(1)});
         const url='https://github.com/'+repo+'/releases/download/'+tag+'/';
-        const m=verify(JSON.parse(await get(url+'windows-update.json',32768)),tag);
-        best=m.version;offer=m;root=url;
+        const bytes=await get(url+'windows-update.json',32768);
+        let m;
+        try{m=verify(JSON.parse(bytes),tag)}catch{return JSON.stringify({status:'invalid'})}
+        best=m.version;offer=m;root=url;break;
       }
       return JSON.stringify(offer);
     },

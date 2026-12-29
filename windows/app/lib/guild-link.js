@@ -78,7 +78,7 @@ function companion({get,save,confirm,startup,login}){
       if(!Array.isArray(q.messages)||!q.messages.every(m=>m&&['user','system','assistant'].includes(m.role)&&typeof m.content==='string'))return end(400);
       if(!(await catalog()).includes(q.model))return end(403);
       const body={model:q.model,messages:q.messages.map(({role,content})=>({role,content})),stream:q.stream===true};
-      if(Number.isInteger(q.max_tokens))body.max_tokens=Math.max(1,Math.min(8192,q.max_tokens));
+      if(Number.isSafeInteger(q.max_tokens)&&q.max_tokens>0)body.max_tokens=q.max_tokens;
       if(res.destroyed)return;
       const upstream=await P.request(local+req.url,{method:'POST',body,timeout:1800000,onRequest:r=>res.once('close',()=>r.destroy())});
       if(upstream.statusCode!==200){upstream.resume();return end(502)}

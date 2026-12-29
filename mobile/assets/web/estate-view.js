@@ -20,7 +20,7 @@ function travelBounds(x,y){
   const p=estate.center(room);left=Math.min(left,p.x);right=Math.max(right,p.x);top=Math.min(top,p.y);bottom=Math.max(bottom,p.y)
  }
  // Keep the outer edges reachable so Find can centre a portrait on the last tile.
- if(estate.rooms.length>1){left-=257*estate.k;right+=257*estate.k;top-=242*estate.k;bottom+=242*estate.k}
+ if(estate.rooms.length>1||graphics.selected){left-=257*estate.k;right+=257*estate.k;top-=242*estate.k;bottom+=242*estate.k}
  const z=zoom*scale;
  dx=clamp(x,-bx-right*z,bx-left*z)||0;dy=clamp(y,-by-bottom*z,by-top*z)||0;
  $('#goHall').hidden=!dx&&!dy&&zoom===1
@@ -42,7 +42,8 @@ function paintEstate(){
    if(d.j<0||d.i<0)continue;
    c.save();c.translate(p.x,p.y);c.scale(k,k);
    if(d.j)c.rotate(Math.PI/2);
-   const first=d.i?240:218,last=d.i?460:492;
+   // Run the deck past the sill. The hall's transparent opening reveals the planks.
+   const first=d.i?240:218,last=d.i?460:estate.h/k-150;
    const willow=kind==='forest',timber=willow?'#934f29':oak,brass=willow?'#fbc766':gold;
    c.fillStyle='#0510148c';c.fillRect(first+4,-36,last-first,84);
    c.fillStyle=ink;c.fillRect(first,-37,last-first,74);
@@ -61,14 +62,34 @@ function paintEstate(){
    for(const s of [-1,1]){
     line([first,s*35,last,s*35],ink,9);
     line([first,s*35,last,s*35],timber,6);line([first,s*33,last,s*33],brass,2);
-    for(const x of [first+6,last-6]){
+    for(const x of (d.j?[first+6]:[first+6,last-6])){
      diamond(x,s*34,10,10,ink,brass);aura(x,s*34,21,glow);
      diamond(x,s*34,6,6,glow,brass);diamond(x,s*34,3,3,'#fff8ce')
     }
    }
    c.restore()
+   if(d.j)paintGate(p.x,p.y+estate.h,k,-135)
   }
  }
+}
+// Composite the same artwork with the same transform as drawEstateFloor.
+// The static pass covers the end of the deck, the live pass only covers the arch.
+function paintGate(x,y,k,cut){
+ if(!willowArt.hall?.naturalWidth)return;
+ c.save();c.translate(x,y);c.scale(k,k);
+ c.beginPath();c.rect(-137,-397,274,397+cut);c.clip();
+ c.drawImage(willowArt.hall,-307,-397,614,807);c.restore()
+}
+function gateLayers(){
+ const gates=[],k=estate.k;
+ if(!willowArt.hall?.naturalWidth)return gates;
+ for(const r of estate.rooms){
+  if(!estate.get(r.i,r.j-1))continue;
+  const p=estate.center(r);
+  if(!seen.some(a=>Math.abs(a.x-p.x)<170*k&&a.y>=p.y-420*k&&a.y<p.y-165*k))continue;
+  gates.push({gate:p,y:p.y-165*k})
+ }
+ return gates
 }
 function estateDialog(title){
  estatePanel?.close();
@@ -85,10 +106,16 @@ function roomSelect(box,initial){
  estate.rooms.forEach((r,i)=>list.add(new Option(Estate.name(r),i)));list.selectedIndex=estate.rooms.indexOf(initial);
  box.append(list);return list
 }
+window.focusCrew=id=>{
+ const a=cast.find(person=>person.id===id);
+ if(!a||a.away)return a?'away':null;
+ graphics.selected=a;graphics.showUntil=time+4;framePoint(a);
+ return 'guild'
+};
 function locator(){
  const box=estateDialog('Find crew and rooms');
  for(const a of cast){
-  const b=estateButton(box,'',()=>{box.close();graphics.selected=a;graphics.showUntil=time+4;framePoint(a)},'find-agent');
+  const b=estateButton(box,'',()=>{box.close();window.focusCrew(a.id)},'find-agent');
   const art=document.createElement('canvas');art.width=art.height=88;
   drawCompanion(art.getContext('2d'),kind,a.skin,0,0,88,0,a.look);
   const n=document.createElement('span');n.textContent=a.name;

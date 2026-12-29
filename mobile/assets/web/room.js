@@ -548,7 +548,7 @@ function loop(now){
   if(hide)a.rect=null
  }
  seen=cast.filter(a=>!a.button.hidden).sort((a,b)=>a===held?1:b===held?-1:a.y-b.y);
- for(const o of [...seen,...props.filter(p=>onScreen(p,145))].sort((a,b)=>a===held?1:b===held?-1:a.y-b.y))props.includes(o)?furniture(o):actor(o,t);
+ for(const o of [...seen,...gateLayers(),...props.filter(p=>onScreen(p,145))].sort((a,b)=>a===held?1:b===held?-1:a.y-b.y))o.gate?paintGate(o.gate.x,o.gate.y,estate.k,-199):props.includes(o)?furniture(o):actor(o,t);
  drawHandoff(t);moteField(t);
  graphics.boxes.length=0;
  const priority=a=>a===held||a===graphics.selected?2:jobs.has(a.id)?1:0;

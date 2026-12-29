@@ -24,3 +24,4 @@ body>nav .active svg{filter:drop-shadow(0 1px 0 #fff5)}
  body:not(.noMotion14) dialog[open]{animation:fold14 .15s ease-out}
  @keyframes fold14{from{opacity:.5;transform:translateY(6px)}}
 }
+#stationRoster [data-chat]{touch-action:pan-x;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}

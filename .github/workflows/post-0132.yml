@@ -1,0 +1,63 @@
+name: Announce public 0.13.2
+on:
+  push:
+    branches: [announce-public-0132]
+    paths: [.github/workflows/post-0132.yml]
+permissions: {}
+jobs:
+  announce:
+    if: github.repository == 'VictorGeiger/GuildSwarmAI' && github.actor == 'VictorGeiger' && github.triggering_actor == 'VictorGeiger' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Publish and confirm release announcement
+        env:
+          TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import os, json, hashlib, urllib.request
+          env = os.environ
+          release = None
+          mode = 'send'
+          inputs = {'message': "**GuildSwarmAI 0.13.2 is live on Android and Windows!** 🎉\n\nYou can now ask Nova to hand work to specific crew members. Try “Ask Scout to research three options, then have Quill write a short comparison.”\n\nWhen the crew needs a break, open **Guild Care** for Chess, Exploring, Reading or Tinkering. Running both editions? Open **GuildSwarm Bridge** in Windows Settings to pair your Android device on a trusted private network.\n\n📱 [Android beta](https://github.com/VictorGeiger/GuildSwarmAI/releases/tag/v0.13.2) · Download **GuildSwarmAI.apk**.\n💻 [Windows experimental community edition](https://github.com/VictorGeiger/GuildSwarmAI/releases/tag/v0.13.2-windows-exp.1) · Download **GuildSwarmAI-Setup.exe** for Windows 10 or 11 x64.\n\nBack up your workspace before updating. The Windows installer is unsigned. Check your download against **SHA256SUMS.txt** on the release page before installing.\n\nWhat did you try first? Tell us here how it went and which platform you’re on!"}
+          channel = '1586023832894836829'
+          guild = '223439744434962432'
+          title = 'GuildSwarmAI'
+          body = (inputs.get('message') or '').strip()
+          if release:
+              title = (release['name'] or release['tag_name'])[:120]
+              body = (release.get('body') or '')[:1700] + '\n\n[Release notes and downloads](' + release['html_url'] + ')'
+          if mode != 'check' and not 1 <= len(body) <= 2000:
+              raise SystemExit('Enter 1 to 2000 characters')
+          key = 'release-'+str(release['id']) if release else hashlib.sha256(body.encode()).hexdigest()[:20]
+          marker = 'GuildSwarmAI • '+key
+          payload = dict(allowed_mentions={'parse':[]}, nonce=key[:25], enforce_nonce=True,
+                         embeds=[dict(title=title,description=body,color=0x50C878,footer=dict(text=marker))])
+          if mode == 'preview':
+              print(json.dumps(payload,ensure_ascii=False))
+              quit()
+          if not env.get('TOKEN'):
+              raise SystemExit('Missing DISCORD_BOT_TOKEN')
+          def api(path, data=None):
+              req = urllib.request.Request('https://discord.com/api/v10/'+path,
+                  data=json.dumps(data).encode() if data else None,
+                  headers={'Authorization':'Bot '+env['TOKEN'],'Content-Type':'application/json',
+                           'User-Agent':'DiscordBot (https://github.com/VictorGeiger/GuildSwarmAI, 1.0)'})
+              return json.load(urllib.request.urlopen(req,timeout=15))
+          me = api('users/@me')['id']
+          path = 'channels/'+channel
+          if api(path).get('guild_id') != guild:
+              raise SystemExit('Wrong server')
+          history = api(path+'/messages?limit=100')
+          print('Bot authenticated, server and channel matched, history request succeeded')
+          if mode != 'send':
+              quit()
+          for msg in history:
+              if msg['author']['id']==me and any(e.get('footer',{}).get('text')==marker for e in msg['embeds']):
+                  print('Already posted')
+                  quit()
+          result = api(path+'/messages',payload)
+          saved = api(path+'/messages/'+result['id'])
+          assert saved['author']['id']==me and saved['embeds'][0]['description']==body
+          print('https://discord.com/channels/'+guild+'/'+channel+'/'+result['id'])
+          PY

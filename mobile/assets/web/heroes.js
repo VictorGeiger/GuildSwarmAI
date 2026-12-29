@@ -95,7 +95,7 @@ function chirp(ac,i,drop=false){
 
 const painted=new Map();
 function detailedCrew(){
- return (window.parent===window?(typeof db==='undefined'?'':db.crewStyle):parent.projectSpriteStyle?.())||localStorage.getItem('guild.crewStyle')||'chibi'
+ return (window.parent===window?(typeof db==='undefined'?'':db.crewStyle):parent.projectSpriteStyle?.())||localStorage.getItem('guild.crewStyle')||'detailed'
 }
 function projectSpriteStyle(){return db.crewStyle}
 // Sheet order differs from the saved avatar order for Pixel, Sage and Thorn.

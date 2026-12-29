@@ -24,6 +24,7 @@ clock+=29500;e.checkCries();assert.equal(cries.length,3);
 clock+=500;e.checkCries();assert.equal(cries.length,6);
 e.document.hidden=true;e.checkCries();clock+=60000;e.document.hidden=false;e.checkCries();
 assert.equal(cries.length,6);
+e.Estate=require('./mobile/assets/web/estate.js');e.estate=e.Estate.make([e.Estate.hall],false,[]);crew.forEach((a,i)=>Object.assign(a,{x:-90+i*90,y:90}));
 e.parent={careTarget:()=>0};e.inside=()=>true;e.props=[{type:'desk',x:0,y:0}];
 const room=read('room');run(room.slice(room.indexOf('function visit('),room.indexOf('function workstation(')));
 assert.equal(e.visit(crew[0]),null);

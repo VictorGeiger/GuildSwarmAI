@@ -23,9 +23,9 @@ function chosenLook(a){
  const guest='guest:'+a?.identity;
  return designs.has(guest)?guest:a?.artLook
 }
-function drawCompanion(ctx,realm,index,x,y,size,step=0,look="original"){
+function drawCompanion(ctx,realm,index,x,y,size,step=0,look="original",blink=false){
  if((designs.has(look)||detailedCrew()==="detailed")&&paintHero(ctx,realm,+index||0,x,y,size,step,look))return;
- const i=Number(index)||0,key=[realm,i,step].join('.');
+ const i=Number(index)||0,key=[realm,i,step,blink].join('.');
  if(!cells.has(key)){
   const el=document.createElement('canvas');el.width=24;el.height=28;
   const pen=el.getContext('2d'),r=(x,y,w,h,color)=>{pen.fillStyle=color;pen.fillRect(x,y,w,h)};
@@ -46,7 +46,7 @@ function drawCompanion(ctx,realm,index,x,y,size,step=0,look="original"){
   // Head, ears, hair and face.
   r(5,6,14,10,dark);r(6,5,12,12,dark);r(4,9,16,5,dark);r(6,7,12,8,hair);
   r(7,9,10,6,skin);r(8,15,8,1,skin);r(7,9,3,1,hair);
-  for(const u of [8,14]){r(u,11,2,3,dark);r(u,11,1,1,white)}
+  for(const u of [8,14]){if(blink)r(u,13,2,1,dark);else{r(u,11,2,3,dark);r(u,11,1,1,white)}}
   r(11,14,2,1,shadow);
   if(ash){for(const u of [8,15])r(u,14,1,2,white)}
   else if(!moon){r(3,10,3,1,skin);r(4,11,2,1,skin);r(18,10,3,1,skin);r(18,11,2,1,skin)}
@@ -95,22 +95,24 @@ function chirp(ac,i,drop=false){
 
 const painted=new Map();
 function detailedCrew(){
- return (window.parent===window?(typeof db==='undefined'?'':db.crewStyle):parent.projectSpriteStyle?.())||localStorage.getItem('guild.crewStyle')||'chibi'
+ return (window.parent===window?(typeof db==='undefined'?'':db.crewStyle):parent.projectSpriteStyle?.())||localStorage.getItem('guild.crewStyle')||'detailed'
 }
 function projectSpriteStyle(){return db.crewStyle}
 // Sheet order differs from the saved avatar order for Pixel, Sage and Thorn.
 const artCells=[0,1,2,3,5,6,4,7,8];
 function hasOriginal(realm,i){return i<3||(i===3&&realm!=='spire')}
+function guestAsset(id){return 'adventure/'+id+(detailedCrew()==='detailed'?'.webp':id==='ada-lovelace'?'.svg':'-chibi.png')}
 function paintHero(ctx,realm,i,x,y,size,step,look='original'){
  const design=designs.get(look);
  if(design?.guest){
-  if(!painted.has(look)){
-   const img=new Image();painted.set(look,null);
-   img.onload=()=>{painted.set(look,img);window.invalidate?.();document.getElementById('scene')?.repaint?.();
-    document.querySelectorAll('.avatar,#avatarPreview').forEach(n=>n.redraw?.())};
-   img.onerror=()=>painted.delete(look);img.src='adventure/'+design.guest+(design.guest==='ada-lovelace'?'.svg':'.webp')
+  const asset=guestAsset(design.guest);
+  if(!painted.has(asset)){
+   const img=new Image();painted.set(asset,null);
+   img.onload=()=>{painted.set(asset,img);window.invalidate?.();document.getElementById('scene')?.repaint?.();
+    document.querySelectorAll('.avatar,#avatarPreview,.crewChip').forEach(n=>n.redraw?.())};
+   img.onerror=()=>painted.delete(asset);img.src=asset
   }
-  const img=painted.get(look);if(!img)return false;
+  const img=painted.get(asset);if(!img)return false;
   const scale=size/Math.max(img.width,img.height),w=img.width*scale,h=img.height*scale;
   ctx.save();ctx.imageSmoothingEnabled=false;
   ctx.drawImage(img,x+(size-w)/2,y+size-h-(step===1?size*.035:0),w,h);ctx.restore();return true
@@ -122,7 +124,7 @@ function paintHero(ctx,realm,i,x,y,size,step,look='original'){
    const sheet=new Image();painted.set(key,null);
    sheet.onload=()=>{
     painted.set(key,sheet);
-    window.invalidate?.();document.querySelectorAll('.avatar').forEach(n=>n.redraw?.());document.getElementById('avatarPreview')?.redraw?.();
+    window.invalidate?.();document.querySelectorAll('.avatar,.crewChip').forEach(n=>n.redraw?.());document.getElementById('avatarPreview')?.redraw?.();
     document.getElementById('scene')?.repaint?.();
     document.getElementById('avatarPreview')?.redraw?.();
    };
@@ -144,7 +146,7 @@ function paintHero(ctx,realm,i,x,y,size,step,look='original'){
    if(moon){const data=g.getImageData(0,0,b.width,b.height);
     for(let j=3;j<data.data.length;j+=4)data.data[j]=(data.data[j]-215)*7;
     g.putImageData(data,0,0)}
-   painted.set(atlas,b);window.invalidate?.();document.querySelectorAll('.avatar').forEach(n=>n.redraw?.());document.getElementById('avatarPreview')?.redraw?.()
+   painted.set(atlas,b);window.invalidate?.();document.querySelectorAll('.avatar,.crewChip').forEach(n=>n.redraw?.());document.getElementById('avatarPreview')?.redraw?.()
   };
   img.src='art/'+atlas+'.png'
  }

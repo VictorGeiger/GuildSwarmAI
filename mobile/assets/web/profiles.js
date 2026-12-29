@@ -206,15 +206,59 @@ function member(a){
  };
 }
 
+function bindRoster(strip){
+ let press,blocked;
+ function cancelPress(block=false){
+  if(!press)return;
+  clearTimeout(press.timer);
+  if(block)blocked=press.btn;
+  press=null
+ }
+ function care(btn){
+  const id=btn.dataset.chat;
+  if(!btn.isConnected||view!=='Station'||modal.open||document.hidden)return;
+  const found=room?.contentWindow?.focusCrew?.(id);
+  openAgentMenu(id);
+  if(found==='away')say('In the Tavern · care opened here')
+ }
+ strip.onpointerdown=e=>{
+  cancelPress(true);
+  const btn=e.target.closest('[data-chat]');
+  if(!btn||!e.isPrimary||e.button!==0)return;
+  blocked=null;
+  press={btn,id:e.pointerId,x:e.clientX,y:e.clientY,timer:setTimeout(()=>{
+   cancelPress(true);care(btn)
+  },480)};
+  btn.setPointerCapture(e.pointerId)
+ };
+ strip.onpointermove=e=>{
+  if(press?.id===e.pointerId&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>10)cancelPress(true)
+ };
+ strip.onpointerup=e=>{if(press?.id===e.pointerId)cancelPress()};
+ strip.onlostpointercapture=strip.onpointercancel=e=>{if(press?.id===e.pointerId)cancelPress(true)};
+ strip.onscroll=()=>cancelPress(true);
+ strip.oncontextmenu=e=>{if(e.target.closest('[data-chat]'))e.preventDefault()};
+ strip.onkeydown=e=>{
+  const btn=e.target.closest('[data-chat]');
+  if(btn&&e.shiftKey&&e.key==='Enter'){e.preventDefault();care(btn)}
+ };
+ strip.onclick=e=>{
+  const btn=e.target.closest('[data-chat]');if(!btn)return;
+  if((btn===blocked&&e.detail)||modal.open){e.preventDefault();return}
+  newChat(btn.dataset.chat)
+ };
+ window.addEventListener('blur',()=>cancelPress(true))
+}
 function renderStationRoster(){
  let strip=$('#stationRoster');
  if(!strip){
   strip=document.createElement('div');strip.id='stationRoster';
   strip.setAttribute('role','group');strip.setAttribute('aria-label','Chat with crew');
   room.after(strip);
-  strip.onclick=e=>{if(e.target.dataset.chat)newChat(e.target.dataset.chat)};
+  bindRoster(strip);
  }
  strip.innerHTML=db.crew.map(a=>'<button type="button" data-chat="'+escapeHTML(a.id)+'">'+escapeHTML(a.name)+'</button>').join('');
+ strip.querySelectorAll("[data-chat]").forEach((btn,i)=>{btn.title="Tap to chat · Hold or Shift+Enter for care";crewChip(btn,db.crew[i])});
  addCinema(strip);
  strip.insertAdjacentHTML('beforeend','<button id="activity" hidden></button>');
  $('#activity').onclick=()=>sheet('Guild activity','<div id="liveStages">'+guildProgress()+'</div>');

@@ -7,10 +7,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  await p.addInitScript(()=>{
   if(window!==top)return;
   window.addEventListener('DOMContentLoaded',()=>{
-   const c=new MessageChannel();window.chats=[];
+   const c=new MessageChannel();window.chats=[];window.actions=[];
    c.port1.onmessage=e=>{
     const q=JSON.parse(e.data);
+    actions.push(q);
     const answer=r=>c.port1.postMessage(JSON.stringify({id:q.id,...r}));
+    if(q.op==='folderDisconnect'&&window.failDisconnect)return answer({error:'Unavailable'});
     if(q.op==='chat'){
       const n=chats.push(q);
       return setTimeout(()=>answer(n===window.failAt?{error:'HTTP 429. Check quota or retry later.'}:{value:'unique-answer-'+n}),50);
@@ -81,6 +83,45 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  assert.equal(await room.locator('canvas').evaluate(()=>kind===styles[1][1]),true);
  await room.locator('select').selectOption({index:0});
  assert.equal(await room.locator('canvas').evaluate(()=>wide&&props.length===11),true);
+ await tab('Chat');
+ const ids=await p.evaluate(()=>{
+  const other=db.others[0];
+  db.folderName=other.folderName='Shared';db.folderWrite=other.folderWrite=true;
+  db.routines=[{id:uid(),prompt:'Removed',hour:1,minute:1,next:Date.now()+60000}];
+  for(const w of [db,other])localStorage.setItem(accessKey13(w),'stored');
+  save();
+  return [db.workspaceId,other.workspaceId]
+ });
+ await click('#project');
+ assert.equal(await p.evaluate(()=>{run={};$('#deleteProject').click();run=null;return !!$('#deleteProject')}),true);
+ await click('#deleteProject');
+ const confirm='[name=confirmName]';
+ await p.fill(confirm,'Studio');
+ assert.ok(await p.isDisabled('#editor [type=submit]'));
+ await click('#cancel');
+ assert.equal(await p.evaluate(()=>actions.some(q=>q.op==='folderDisconnect')),false);
+ await click('#project');await click('#deleteProject');await click('#exportBeforeDelete');
+ await p.waitForFunction(()=>actions.some(q=>q.op==='document'));
+ const backup=await p.evaluate(()=>JSON.parse(actions.find(q=>q.op==='document').text));
+ assert.equal(backup.workspaceId,ids[0]);assert.equal(backup.others.length,0);
+ await p.fill(confirm,'Home');await p.evaluate(()=>window.failDisconnect=true);await submit();
+ await p.waitForFunction(()=>$('#deleteStatus')?.textContent.includes('retained'));
+ assert.equal(await p.evaluate(()=>db.workspaceId),ids[0]);
+ await p.evaluate(()=>window.failDisconnect=false);await submit();
+ await p.waitForFunction(()=>!modal.open&&db.project==='Studio');
+ assert.deepEqual(await p.evaluate(()=>[db.workspaceId,db.folderName,db.folderWrite,db.others.length,
+  actions.filter(q=>['folderDisconnect','clearSources'].includes(q.op)).every(q=>q.workspaceId!==db.workspaceId)]),[ids[1],'Shared',true,0,true]);
+ assert.deepEqual(await p.evaluate(old=>[localStorage.getItem('guild.permissions.1.'+old),localStorage.getItem(accessKey13(db)),localStorage.getItem('guild.shared.layout.')],ids[0]),[null,'stored',null]);
+ await p.reload();await p.waitForFunction(()=>db.project==='Studio');
+ assert.equal(await p.evaluate(()=>!!db.routines?.length),false);
+ await require('./verify-store.cjs')(p);
+ await click('#project');await click('#deleteProject');await p.fill(confirm,'Studio');await submit();
+ await p.waitForFunction(()=>!modal.open&&db.project==='Home');
+ await p.reload();await p.waitForFunction(()=>careReady&&db.project==='Home');
+ assert.deepEqual(await p.evaluate(ids=>[ids.includes(db.workspaceId),db.others.length,db.files.length,db.threads.length,!!db.folderName],ids),[false,0,0,0,false]);
+ const keys=await p.evaluate(()=>new Promise(resolve=>{const req=conn.transaction("state").objectStore("state").getAllKeys();req.onsuccess=()=>resolve(req.result)}));
+ assert.equal(keys.length,3);assert.ok(keys.every(k=>ids.every(id=>!k.includes(id))));
+ console.log('PASS project deletion, cancel, export, busy guard, disconnect failure, scoped cleanup and last project restart');
  assert.deepEqual(errors,[]);console.log('PASS project isolation, approvals, history, lounge, image, backup and floor');
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

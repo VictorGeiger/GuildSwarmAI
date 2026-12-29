@@ -21,7 +21,7 @@ const updateSettings=(()=>{
      if(run||social)return say('Finish the session before updating.');
      busy=true;
      try{
-      const backup=JSON.stringify(db);
+      const backup=backupJSON14(db);
       if(new Blob([backup]).size>16777216)throw Error('Recovery backup exceeds 16 MiB. Update stopped.');
       await native('updateInstall',{sha256:next.sha256,backup});
      }catch(e){say(e.message)}finally{busy=false}

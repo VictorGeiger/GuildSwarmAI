@@ -5,7 +5,7 @@ window.openAgentMenu=function(id){
  if(!a||modal.open||view!=='Station')return;
  const {provider,model}=resolveAgent(a);
  const heading='<p>'+escapeHTML(a.role)+' · '+escapeHTML(provider)+'</p>';
- const button=(key,title)=>'<button type="button" data-guild-action="'+key+'">'+title+'</button>';
+ const button=(key,title)=>'<button type="button" data-guild-action="'+key+'">'+memberGlyph(key)+title+'</button>';
  const inspect=()=>{
    const tasks=db.tasks.filter(t=>t.agent===id&&!t.done);
    sheet(a.name,heading+'<p class="muted">'+escapeHTML(model)+'</p>'+
@@ -16,8 +16,9 @@ window.openAgentMenu=function(id){
  };
  const waiting=db.threads.find(t=>t.checkpoint?.steps[t.checkpoint.next]?.agent===id);
  const pending=waiting&&!run?'<button id="reviewStage" type="button" class="primary" data-guild-action="review">Review · '+escapeHTML(waiting.title.slice(0,50))+'</button>':'';
- sheet(a.name,heading+pending+'<div id="liveStages" data-member="'+escapeHTML(id)+'">'+memberStatus(id)+guildProgress()+'</div>'+'<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">'+
+ sheet(a.name,pending+'<div id="liveStages" data-member="'+escapeHTML(id)+'">'+memberStatus(id)+guildProgress()+'</div>'+'<div class="crewCommands">'+
    button('chat','Chat')+button('inspect','Inspect')+button('assign','Assign task')+button('configure','Configure')+'</div>');
+ frameMember(a);
  mountCare(id);
  // A touch released in the iframe can dispatch a second click in the newly opened dialog.
  // Any new press inside the dialog is intentional. Keyboard activation has detail zero.

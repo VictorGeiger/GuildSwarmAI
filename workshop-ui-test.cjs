@@ -47,6 +47,7 @@ const {chromium}=require('playwright'), assert=require('node:assert/strict');
   await p.click('[data-open="3"]');await p.click('#bundle');
   await p.waitForFunction(()=>ops.some(x=>x.op==='publish'&&x.parts.length===3));
   await p.click('#cancel');await p.click('#settings');
+  assert.equal(await p.inputValue("#artDefault"),"detailed");
   await p.selectOption('#artDefault','detailed');
   await p.selectOption('#artLocal','chibi');
   assert.equal(await p.evaluate(()=>detailedCrew()),'chibi');

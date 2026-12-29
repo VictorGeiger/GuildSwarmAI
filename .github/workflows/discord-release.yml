@@ -1,0 +1,32 @@
+name: Announce public releases on Discord
+on:
+  release:
+    types: [published, released]
+permissions: {}
+jobs:
+  announce:
+    if: github.repository == 'VictorGeiger/GuildSwarmAI' && !github.event.repository.private && !github.event.release.draft && !github.event.release.prerelease && (github.event.action == 'published' || github.event.changes.prerelease.from == true)
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Send release link without mentions
+        env:
+          WEBHOOK: ${{ secrets.DISCORD_RELEASE_WEBHOOK }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, http.client
+          hook = os.environ['WEBHOOK'].strip()
+          if not re.fullmatch(r'https://discord\.com/api/webhooks/[0-9]+/[\w.-]+', hook):
+              raise SystemExit('Configure DISCORD_RELEASE_WEBHOOK in Actions secrets')
+          with open(os.environ['GITHUB_EVENT_PATH']) as f:
+              release = json.load(f)['release']
+          title = release['name'] or release['tag_name']
+          card = dict(title=title[:240], url=release['html_url'], color=0x50C878,
+                      description=(release['body'] or '').strip()[:900] or 'View release notes and downloads on GitHub.')
+          payload = dict(content='🎉 A new GuildSwarmAI release is out!', embeds=[card], allowed_mentions={'parse': []})
+          conn = http.client.HTTPSConnection('discord.com', timeout=20)
+          conn.request('POST', hook.removeprefix('https://discord.com')+'?wait=true', json.dumps(payload), {'Content-Type':'application/json'})
+          status = conn.getresponse().status
+          if status != 200:
+              raise SystemExit(f'Discord returned HTTP {status}')
+          PY

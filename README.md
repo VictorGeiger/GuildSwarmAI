@@ -1,107 +1,72 @@
 # GuildSwarmAI
 
-[0.13.2 · Crew tools and Care games](docs/Android-0.13.2.md) · [Guided updates](docs/Update-manifests.md)
-
 **One problem. An entire guild of minds.**
 
-GuildSwarmAI is an open-source Android app where your AI crew meets in a cosy RPG tavern. Bring an idea, join the discussion or let the crew debate what to try next.
+GuildSwarmAI is an independent, open-source AI workspace for Android and experimental Windows, set in a cosy fantasy RPG guild. Bring an idea, assemble a crew of AI specialists and work through it together — then take a break in the Tavern.
 
-**Take a break. Bring back a plan.** Imagine you have a weekend to build a prototype. Ask one crew member to pitch the smallest useful version, another to challenge the assumptions and a third to turn the best ideas into a checklist.
+## Latest release — 0.14.1 · Living Foundations
 
-- **Choose your crew.** Give each specialist a role, a personality and a model. Mix cloud providers or connect to Ollama on your own computer.
-- **Choose how they work.** Chat one-to-one, pass work along in Team mode or compare independent recommendations in Council.
-- **Make the guild yours.** Pick a theme, care for your crew and watch them move between the Guild Hall and the Tavern.
+| Platform | Download | Requirements |
+| --- | --- | --- |
+| Android beta | [v0.14.1 release](https://github.com/VictorGeiger/GuildSwarmAI/releases/tag/v0.14.1) · [APK](https://github.com/VictorGeiger/GuildSwarmAI/releases/download/v0.14.1/GuildSwarmAI.apk) | Android 9+ |
+| Windows experimental | [v0.14.1-windows-exp.1 release](https://github.com/VictorGeiger/GuildSwarmAI/releases/tag/v0.14.1-windows-exp.1) · [Installer](https://github.com/VictorGeiger/GuildSwarmAI/releases/download/v0.14.1-windows-exp.1/GuildSwarmAI-Setup.exe) | Windows 10/11, x64; unsigned installer |
 
-[Join the community on Discord](https://discord.gg/fZVm3tQMrg)
+[All releases](https://github.com/VictorGeiger/GuildSwarmAI/releases) · [Join Discord](https://discord.gg/fZVm3tQMrg) · [Privacy](PRIVACY.md) · [Give feedback](https://docs.google.com/forms/d/e/1FAIpQLSeCtesQEr5V_4v5srHgDiAJKxalzmPhHZnWd6fVo9QtAD8afg/viewform)
 
-## Android beta
+### What's new in 0.14.1
 
-[Android downloads](https://github.com/VictorGeiger/GuildSwarmAI/releases) · [Installation and known issues](docs/Android-0.12.2-beta.md) · [Privacy](PRIVACY.md) · [Give feedback](https://docs.google.com/forms/d/e/1FAIpQLSeCtesQEr5V_4v5srHgDiAJKxalzmPhHZnWd6fVo9QtAD8afg/viewform)
+- **Whole-guild view:** tap All or zoom out to see every connected room in your estate.
+- **DeepSeek:** direct API connection with personal keys, model selection and per-agent routing. Live provider capabilities and costs vary by model.
+- **Themed furnishings:** eight sets of care furniture, with distinct names, artwork and depleted states. Five newer guilds also receive improved painted desks and planters.
+- **Visual detail:** subtle atmosphere, entry lighting and label improvements, with reduced-motion and graphics controls.
+- **Android updates:** signed update metadata is generated and verified by the release workflow. Upgrading to 0.14.1 using the in-app updater has been confirmed on Android.
 
-In the app, open **Settings → Community → Give feedback**. Include your device, Android version, steps, expected result and actual result. Leave out credentials and personal data.
+The Android release is public and has passed owner acceptance. The Windows build is public but remains experimental; physical Windows upgrade, persistence and provider checks are pending. Further prop art and animation improvements remain planned.
 
-**[0.12.2 · The Caring Guild](docs/Android-0.12.2.md)** — Android 9+ · Care points, shared furniture and project sources. Download the signed APK under Assets once published.
+## Meet your guild
 
-### Earlier builds
+- **Your crew, your models:** assign roles, personalities, artwork and models. Connect cloud providers such as OpenAI, Anthropic, Gemini, OpenRouter and DeepSeek, or your own Ollama server.
+- **Work together:** chat with a single member, delegate tasks to specialists, or compare independent recommendations using Team and Council workflows. Review tool permissions, recipients and costs.
+- **Project sources:** connect a project folder and selected calendar data, review excerpts, and optionally allow file creation or writing. Supported formats, permissions and provider capabilities vary. Save a backup before changing files.
+- **A living world:** explore eight themed guild halls, expand with rooms, furnish your estate and care for your crew. Rest, eat, play games and enjoy Tavern conversations with your own crew or legendary guests.
+- **Make it yours:** choose detailed or chibi artwork, change the ambience and personalise the workspace. Different themes are visual choices, not separate accounts.
 
-**[0.12.1 · The Cosy Guild](docs/Android-0.12.1.md)** — Private Android update with named artwork, optional care stations and Tavern improvements.
+## Getting started
 
-**[0.12.0 · Guild Care and Sources](docs/Android-0.12.0.md)** — Private Android preview. Review selected device content before sending, set Tavern pacing and export proportional PNGs.
+1. Export a trusted full backup before upgrading. Install the signed Android APK over your existing production installation without uninstalling it. On Windows, use the installer from the exact experimental release and verify its published checksum.
+2. Open **Settings → AI Connections**. Configure your own API key or private Ollama server, then test a model. A listed model does not guarantee access; calls may incur provider charges.
+3. In **Crew**, choose a specialist's model, role and artwork. Use Chat, Team or Council to work with your guild.
+4. In the Guild, tap a crew portrait to chat or hold it to open care and follow the member. Use **Furnish → Rooms** to expand, **All** to fit the estate, and **Home** or **Find** to return to a useful view.
+5. For updates, open **Settings → Updates**. Android verifies signed metadata, the APK hash and signing certificate before prompting for installation. Windows auto-update remains experimental and still requires verification. See [guided updates and recovery](docs/Update-manifests.md).
 
-**[0.11.2 · Tavern recovery](docs/Android-0.11.2.md)** — Internal Android update with recoverable Tavern turns, simpler new guest profiles, custom image requests and full-length Markdown exports.
+Report reproducible problems through **Settings → Community → Give feedback**, or the feedback form above. Include your platform, version, model/provider (if relevant), expected behaviour and actual result. Never share credentials or private project data.
 
-**[0.10.1 · Guild portraits](docs/Android-0.10.1.md)** — 54 new designs and saved per-agent artwork choices.
+## Previous builds and testing
 
-**0.10.0 · The Workshop** — [Build notes and acceptance checks](docs/Android-0.10.0.md)
+- [0.14.0 · The Living Guild](docs/Android-0.14.0.md) — eight halls with individual ambience, connected rooms, guest artwork, care shortcuts and research recovery.
+- [0.14.1 Android preview checklist](docs/Android-0.14.1-test.md) — implementation and device checks; the preview package instructions are historical, not the public installer.
+- [0.13.2 · Crew tools and Care games](docs/Android-0.13.2.md) — workflow permissions, guided work and care activities.
+- [0.13.1](docs/Android-0.13.1.md) · [0.13.0](docs/Android-0.13.0.md) · [0.12.2](docs/Android-0.12.2.md) · [0.12.1](docs/Android-0.12.1.md) · [0.12.0](docs/Android-0.12.0.md) · [Earlier releases](https://github.com/VictorGeiger/GuildSwarmAI/releases).
 
-**0.12.2 • Android 9 and later • Cloud providers or your own Ollama PC**
+## Privacy and backups
 
-## Using the app
+The Android app encrypts provider keys using Android Keystore. The workspace is stored locally; it is not a vault. Provider requests can include selected conversation history, instructions and sources. Review the provider and permissions before sending. Windows uses its platform storage and key protection; review the experimental build's behaviour before relying on it for important work.
 
-1. Open Settings → AI Connections. Set up Gemini, OpenAI, Anthropic, Grok, Ollama Cloud or OpenRouter, or enter your private Ollama address. Browse models and test your choice. A model listing does not guarantee access.
-2. In Crew, edit a profile to choose a model even when the provider follows Settings. Choose Use defaults to clear the override.
-3. In Crew → Workflows, save a named workflow with up to 24 stages. Choose Team to pass work along in sequence. Council asks each distinct member for a separate opinion and gives the final member the comparison. Use at least three distinct members for Council. Audit asks Forge to check the previous answer or an example you paste.
-4. Review the recipients and planned calls before sending. Manual approves the plan once. Supervised pauses for approval between stages. Economy requests up to 512 output tokens per reply instead of 2,048. Actual charges depend on your provider. A failed request may already have incurred charges.
-5. In the Guild, tap a character for actions. Hold to lift, drag to move and release to drop. Pinch to zoom, drag to pan and pinch back to fit. Sound effects are optional. Assign task saves a local task. It does not initiate AI calls.
-6. Try Willowvale, Moonspire Guild and Ashfang Hold first. The other five styles use a shared scene until their individual artwork is ready.
-
-7. Tap a working avatar to inspect the current stage. Each project remembers its hall and furniture on this device.
-8. In Tavern, Yap! posts locally. Invite up to ten speakers and review notes, model routes, time and call caps before approval. New breaks start fresh. Keep going continues the conversation. In-app tab continuity is optional. Backgrounding ends the session.
-9. Music and character sounds are optional. Hold to lift crew or drag a mug, then release gently or flick.
-
-## What changed in 0.10.0
-
-- **Projects → Deliverables** opens saved outputs. In Team or Council approval, select any combination of source ZIP, PDF, editable Word, plan and analysis. The final response supplies the files. The optional 8,192-token final step can cost more. Economy overrides it. Check for missing files and review code before running it.
-- **Projects → Generate image** offers Gemini and OpenAI image requests with separate provider billing. Download before closing. The 32 × 32 sprite is resized locally. Generated images cannot replace in-app artwork.
-- **Crew → Workflows** groups templates and saved workflows. **Settings → Crew artwork** sets Chibi or Detailed Pixel Art with an optional project override. Tap for care in the Tavern, or flick a held character in the Guild.
-- The first save migrates projects to separate records. Search accepts multiple words and ignores accents. Export a full backup before upgrading. Restoring even a single-project export replaces the entire workspace.
-
-See [the device checklist](docs/Android-0.10.0.md) for migration, authentication, audio and live provider checks.
-
-## What changed in 0.9.0
-
-[The Living Tavern · upgrade and acceptance](docs/Android-0.9.0.md) covers eleven workflow templates, nine character identities, the three illustrated Taverns, connection changes, project search, export tools and privacy controls.
-
-## What changed in 0.8.0
-
-[The Connected Guild · setup and device checklist](docs/Android-0.8.0.md) covers private PC connections, OpenRouter browser approval, Lounge overrides, starter profiles, friendship, furniture and the new fireside scene. [Research notes](docs/Research-0.8.0.md) record the integration decisions.
-
-## What changed in 0.7.0
-
-[Tools and Companions · device checklist](docs/Android-0.7.0.md) covers editable voice drafts, provider setup and price comparisons, editable TXT and Markdown files and optional Guild Care.
-
-Dictation requests microphone permission on use. It tries on-device recognition first. If that is unavailable, Android’s system recogniser may send audio online and requires a separate opt-in for each recording. GuildSwarmAI keeps the draft text and does not store audio. Testing a model sends one tiny request using your saved key and can incur charges.
-
-## What changed in 0.6.0
-
-See the [release notes and device checklist](docs/Android-0.6.0.md). The Station shows live workflow stages and pending approvals. The Lounge has a separate conversation history, optional music and bounded rounds.
-
-## Testing the update
-
-Export your data before upgrading the signed 0.7.0 app. Install over it without uninstalling. Check your chats, saved key status, agent profiles and tasks. Confirm the Guild stays responsive in landscape, after backgrounding and during a real team run. Use a one-step test to limit provider usage. Report the theme, mode, expected result and what happened without sharing keys or private conversations.
-
-## Privacy and migration
-
-The native app encrypts provider keys using Android Keystore. The remaining workspace uses local WebView storage. It is not a vault. Never paste keys into chats or shared context.
-
-Browsing models contacts a provider. Sending a work chat shares the agent instructions, shared context and up to 20 recent messages with the chosen provider. Team steps see earlier answers and can use different providers. Stop may not prevent charges. Start a new chat to separate sensitive topics.
-
-A Lounge turn sends the speaker’s name and role and up to four recent Lounge excerpts of up to 600 characters each. A local post can be included in a later approved turn. The app does not send work history or project memory in Lounge requests.
-
-For older private builds, export a trusted JSON backup before installation. In GuildSwarmAI use Settings → Restore. This replaces the local workspace. Re-enter provider keys and choose your theme again. Backups contain readable text, exclude keys and artwork preferences, and are limited to 16 MiB. Keep the old installation until you have checked the transfer.
+Export a trusted backup before installing an update or importing a workspace. Backups contain readable project data and exclude provider keys. Restore can replace the workspace. Keep a separate copy, especially before changing devices. See [Privacy](PRIVACY.md) and [update recovery](docs/Update-manifests.md).
 
 ## Development
 
 Use JDK 21, Android SDK platform 36, build-tools 36.0.0 on PATH, zip, Python 3 and Node with Playwright. Set ANDROID_JAR to the full platform android.jar path and CHROMIUM to your Chromium executable.
 
     bash tests/test-provider.sh
+    bash tests/test-update-manifest.sh
     bash check.sh
     bash compile.sh
 
-The tests use simulated provider messages and require no API keys. The Java fixture runner verifies its downloaded JSON dependency by SHA-256. The simulated Lounge checks cover call limits, interruptions, cancellation and rate limits. The browser suite serves the app on localhost port 8765. The unsigned, aligned APK is written to tmp/aligned.apk.
+The tests use simulated provider messages and disposable signing fixtures; they require no production API keys or signing credentials. The browser suite serves the app on localhost port 8765. The unsigned, aligned APK is written to tmp/aligned.apk. See the [release guide](RELEASE.md) for protected signing and the [mobile handover checklist](AGENTS.md).
 
-See [Release guide](RELEASE.md) for protected signing. Do not distribute builds made with a temporary key as official updates.
+Do not distribute builds made with temporary keys as official updates. Verify the latest README download links and release description whenever a new public version is published.
 
 ## Credits
 
-This is an independent project. Code credits are in [LICENSE](LICENSE) and [NOTICES](NOTICES.md). The original GuildSwarmAI artwork is separate from the code licence.
+This is an independent project. Code credits and third-party notices are preserved in [LICENSE](LICENSE) and [NOTICES](NOTICES.md). The original GuildSwarmAI artwork is separate from the code licence.

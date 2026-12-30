@@ -87,6 +87,22 @@ async function uiTests(){
   await p.waitForFunction(()=>window.uses===1);
   await p.evaluate(()=>{window.careTarget=()=>-1;commitEdit(planEdit(estate.rooms[1],Estate.hall,'remove'))});
   assert.deepEqual(await p.evaluate(()=>[window.uses,book.stored[0].uses,book.stored[0].refills]),[1,1,4]);
+  // Fit long and completely filled estates at narrow and landscape viewports.
+  for(const grid of [Array.from({length:12},(_,i)=>({i,j:0})),Array.from({length:81},(_,n)=>({i:n%9-4,j:Math.floor(n/9)-4}))]){
+   await p.evaluate(rooms=>{estate=Estate.make(rooms,wide,props);invalidate()},grid);
+   for(const size of [{width:390,height:740},{width:740,height:390}]){
+    await p.setViewportSize(size);await p.waitForFunction(({width,height})=>W===width&&H<=height,size);
+    await p.click('#fitEstate');
+    assert(await p.evaluate(()=>{const b=estateBounds(),z=scale*zoom;return zoom<.5&&W/2+dx+b.left*z>=8&&W/2+dx+b.right*z<=W-8&&H/2+dy+b.top*z>=55&&H/2+dy+b.bottom*z<=H-55}));
+    await p.click('#goHall');assert.deepEqual(await p.evaluate(()=>[dx,dy,zoom]),[0,0,1])
+   }
+  }
+  for(const theme of ['forest','spire','forge','snow','sea','flower','gear','cosmos']){
+   await p.selectOption('nav select',theme);
+   await p.evaluate(()=>{furnishingArt({type:'basket',uses:0,size:66})});
+   await p.waitForFunction(()=>{const s=furnishingSheets[styles.findIndex(s=>s[1]===kind)>>1];return s?.naturalWidth===768});
+   assert(await p.evaluate(()=>['basket','bed','hearth'].every(type=>furnishingName(type)!==type)&&furnishingArt({type:'hearth',uses:0,size:66})))
+  }
   assert.deepEqual(errors,[]);console.log('PASS estate editor, migration, camera, room occupancy, inventory, theme switching, off-screen care and persistence')
  }finally{await browser.close()}
 }

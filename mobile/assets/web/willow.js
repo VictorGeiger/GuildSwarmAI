@@ -13,7 +13,7 @@ const graphics={
  card(a,w,x,y,caption){
   if(cinema||this.names==='off'||careMarks.has(a.id))return 0;
   const focused=this.selected===a||held===a||document.activeElement===a.button;
-  if(this.names==='selected'&&!focused)return 0;
+  if((this.names==='selected'||(zoom<.5&&!caption))&&!focused)return 0;
   const alpha=this.names==='auto'&&!focused&&!caption&&!reduced.matches?clamp(this.showUntil-time,0,1):1;
   if(!alpha||this.boxes.some(b=>Math.abs(b.y-y)<(caption||b.caption?41:23)&&Math.abs(b.x-x)<(b.w+w)/2+3))return 0;
   this.boxes.push({x,y,w,caption});return alpha
@@ -34,6 +34,30 @@ function loadWillow(){
   if(willowArt[key])continue;
   const img=new Image();willowArt[key]=img;img.onload=invalidate;img.src='art/'+name+'-'+key+'.webp'
  }
+}
+// The room layer is composited subsequently, keeping atmosphere behind the architecture.
+function landscapeMotion(t){
+ if(reduced.matches||graphics.low)return;
+ c.save();c.setTransform(dpr,0,0,dpr,0,0);
+ if(['forest','snow','flower','forge'].includes(kind)){
+  for(let i=0;i<5;i++){
+   const x=((rand(i+387)*W+t*(2+i*.7)+W*.3)%(W*1.6))-W*.3,y=H*(.08+.2*rand(i+703));
+   c.save();c.translate(x,y);c.scale(1,.16);
+   const g=c.createRadialGradient(0,0,0,0,0,W*.22);g.addColorStop(0,kind==='forge'?'#dbb08c19':'#fff4dc20');g.addColorStop(1,'#ffffff00');
+   c.fillStyle=g;c.fillRect(-W*.22,-W*.22,W*.44,W*.44);c.restore()
+  }
+ }
+ if(['forest','spire','sea'].includes(kind)){
+  for(let i=0;i<18;i++){
+   const x=rand(i+544)*W,y=H*(.43+.53*rand(i+627)),w=6+rand(i+711)*24;
+   c.globalAlpha=.045+.065*Math.pow(Math.sin(t*.8+i),2);
+   c.fillStyle=kind==='sea'?'#c0fff0':'#cbe9ff';c.fillRect(x-w/2,y,w,1)
+  }
+ }
+ if(kind==='cosmos'){
+  for(let i=0;i<14;i++){c.globalAlpha=.1+.52*Math.pow(Math.sin(t*.5+i),6);ellipse(rand(i+612)*W,rand(i+792)*H,1,1,'#d5edff')}
+ }
+ c.restore()
 }
 function moteField(t){
  if(reduced.matches||graphics.low)return;
@@ -93,7 +117,14 @@ function willowLight(t){
     c.globalAlpha=.48+pulse*.1;aura(x*side,y,42+pulse*3,'#ffd85d')
    }
   }
-  if(cast.some(a=>a.entry&&!r.i&&!r.j)){c.globalAlpha=.7;aura(0,-225,92,'#fff4a1')}
+  if(!r.i&&!r.j){
+   const entering=cast.find(a=>a.entry);if(entering){
+    const u=reduced.matches?1:Math.sin(Math.min(1,entering.entry.elapsed/1.65)*Math.PI);
+    c.globalAlpha=.32+.42*u;aura(0,-225,65+30*u,'#fff4a1');
+    const g=c.createLinearGradient(0,-220,0,-118);g.addColorStop(0,'#ffe8a388');g.addColorStop(1,'#ffe8a300');c.fillStyle=g;
+    c.beginPath();c.moveTo(-21,-220);c.lineTo(21,-220);c.lineTo(68,-118);c.lineTo(-68,-118);c.closePath();c.fill()
+   }
+  }
   c.restore()
  }
 }

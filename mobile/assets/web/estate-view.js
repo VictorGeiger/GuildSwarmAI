@@ -13,7 +13,41 @@ function framePoint(p,reset=false){
  cancel();if(reset)zoom=1;
  move(-p.x*scale*zoom,-p.y*scale*zoom)
 }
+// Fit the entire *drawn* estate, including the hall art above/below the walkable floor.
+function estateBounds(){
+ let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;
+ for(const r of estate.rooms){
+  const p=estate.center(r),k=estate.k;
+  left=Math.min(left,p.x-307*k);right=Math.max(right,p.x+307*k);
+  top=Math.min(top,p.y-397*k+52);bottom=Math.max(bottom,p.y+410*k+52)
+ }
+ return {left,right,top,bottom}
+}
+function estateFit(){
+ const b=estateBounds();
+ // A single hall already fits in the normal home view. Preserve its pinch behaviour.
+ if(estate.rooms.length===1)return {zoom:1,x:0,y:0,b};
+ const w=Math.max(1,W-18),h=Math.max(1,H-112);
+ const factor=Math.min(1,w/((b.right-b.left)*scale),h/((b.bottom-b.top)*scale));
+ return {zoom:factor,x:-(b.left+b.right)*scale*factor/2,y:-(b.top+b.bottom)*scale*factor/2,b}
+}
+function fitEstate(){
+ if(!W||!H)return;
+ cancel();const fit=estateFit();zoom=fit.zoom;move(fit.x,fit.y)
+}
 function travelBounds(x,y){
+ const fit=estateFit();zoom=clamp(zoom,fit.zoom,4);
+ if(zoom<1){
+  const b=fit.b,z=zoom*scale;
+  // Centre axes narrower than the viewport; pan along the other axis.
+  const axis=(value,min,max,half)=>{
+   const low=half-max*z,high=-half-min*z;
+   return low<=high?clamp(value,low,high):-(min+max)*z/2
+  };
+  dx=axis(x,b.left,b.right,Math.max(1,W/2-9));
+  dy=axis(y,b.top,b.bottom,Math.max(1,H/2-56));
+  $('#goHall').hidden=false;return
+ }
  const bx=W*(zoom-1)/2,by=H*(zoom-1)/2;
  let left=0,right=0,top=0,bottom=0;
  for(const room of estate.rooms){
@@ -109,7 +143,7 @@ function roomSelect(box,initial){
 window.focusCrew=id=>{
  const a=cast.find(person=>person.id===id);
  if(!a||a.away)return a?'away':null;
- graphics.selected=a;graphics.showUntil=time+4;framePoint(a);
+ graphics.selected=a;graphics.showUntil=time+4;framePoint(a,zoom<1);
  return 'guild'
 };
 function locator(){
@@ -233,7 +267,7 @@ function expandEstate(){
  resizeFloor();storeLayout();framePoint(estate.center(Estate.hall),true)
 }
 function installEstate(){
- $('#locator').onclick=locator;$('#goHall').onclick=()=>framePoint({x:0,y:0},true);
+ $('#locator').onclick=locator;$('#goHall').onclick=()=>framePoint({x:0,y:0},true);$('#fitEstate').onclick=fitEstate;
  $('#rooms').onclick=roomEditor
 }
 // Keep enough approach space for visitors and do not reserve occupied targets.

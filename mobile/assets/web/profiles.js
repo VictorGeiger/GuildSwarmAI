@@ -1,7 +1,7 @@
 // Provider and model inheritance are independent. A model override is only
 // valid for the provider that listed it, even if the global provider changes.
 function effortSupported(provider,model){
- return provider==='OpenAI'&&['o3','o4-mini','gpt-5','gpt-5-mini'].includes(model);
+ return provider==='DeepSeek'&&/^deepseek-(flash|v4-[\w-]+|chat|reasoner)$/.test(model)||provider==='OpenAI'&&['o3','o4-mini','gpt-5','gpt-5-mini'].includes(model);
 }
 function resolveAgent(a={}){
  const provider=Object.hasOwn(providers,a.provider)?a.provider:db.provider;
@@ -126,7 +126,7 @@ function member(a){
   '<div class="route-card"><div class="bar"><b>AI connection</b><button class="link" type="button" id="agentReset">Use defaults</button></div>'+
   '<label>Provider<select id="agentProvider" name="provider">'+options([['','Use default · '+db.provider],...Object.keys(providers).map(p=>[p,p])],a.provider||'')+'</select></label>'+
   '<div id="agentRoute"></div><div id="agentEffort"><label>Reasoning effort<select name="effort">'+options([['','Model default'],['low','Low'],['medium','Medium'],['high','High']],cfg.effort)+'</select></label>'+
-  '<p class="muted">Higher effort may increase response time and API charges.</p></div></div>'+
+  '<p class="muted">Higher effort may increase response time and API charges. DeepSeek uses non-thinking mode by default; choose effort to enable thinking.</p></div></div>'+
   '<p class="muted">The selected provider receives this profile, shared context and recent messages. Manage keys in Settings.</p>'+
   '<label class="choice"><input type="checkbox" name="reuse">Save as reusable profile template</label>'+
   (removable?'<button type="button" class="warn" id="remove">Remove</button>':''),f=>{
@@ -167,7 +167,7 @@ function member(a){
   override=!!selector.value||!!(initial&&a.modelProvider===p&&a.model);
   if(!initial)choice.value='';
   const updateEffort=id=>{choice.disabled=!effortSupported(p,id);
-   effort.querySelector('p').textContent=choice.disabled?'Unavailable for this connection. Supported here for OpenAI o3, o4-mini, gpt-5 and gpt-5-mini.':'Higher effort may increase response time and API charges.'};
+   effort.querySelector('p').textContent=choice.disabled?'Unavailable for this connection. Supported here for compatible DeepSeek and OpenAI models.':'Higher effort may increase response time and API charges. DeepSeek uses non-thinking mode by default; choose effort to enable thinking.'};
   updateEffort(model);
   route.innerHTML='<label>Model ID<input id="agentModel" name="model" maxlength="180" value="'+escapeHTML(model)+'" autocomplete="off" spellcheck="false" autocapitalize="off"></label>'+
    '<small id="fit"></small><p class="muted" id="routeHint" role="status"></p>';

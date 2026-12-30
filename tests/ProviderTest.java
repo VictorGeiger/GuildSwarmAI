@@ -68,6 +68,17 @@ public class ProviderTest {
     expect(!Provider.body("OpenAI",new JSONObject(request).put("effort","arbitrary")).has("reasoning_effort"));
     expect(Provider.body("Anthropic",q).getString("system").equals("brief"));
     expect(Provider.body("Anthropic",q).getJSONArray("messages").length()==1);
+    JSONObject deep=new JSONObject(request).put("model","deepseek-flash");
+    expect(Provider.endpoint("DeepSeek",true).equals("https://api.deepseek.com/models"));
+    expect(Provider.endpoint("DeepSeek",false).endsWith("/chat/completions"));
+    expect(Provider.body("DeepSeek",deep).getJSONObject("thinking").getString("type").equals("enabled"));
+    expect(Provider.body("DeepSeek",new JSONObject(deep.toString()).put("effort","")).getJSONObject("thinking").getString("type").equals("disabled"));
+    expect(Provider.body("DeepSeek",new JSONObject(deep.toString()).put("maxTokens",32)).getJSONObject("thinking").getString("type").equals("disabled"));
+    Fixture deepModels=new Fixture(200,json,"{\"data\":[{\"id\":\"deepseek-flash\"},{\"id\":\"deepseek-v4-pro\"}]}");
+    expect(Provider.models("DeepSeek","test").contains("deepseek-flash"));
+    expect("Bearer test".equals(deepModels.getRequestProperty("Authorization")));
+    new Fixture(200,sse,"data: {\"choices\":[{\"delta\":{\"reasoning_content\":\"private\",\"content\":\"Reply\"}}]}\n\ndata: [DONE]\n");
+    expect("Reply".equals(Provider.chat("DeepSeek","test",deep,new Listener())));
     String claude="event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"delta\":{\"type\":\"text_delta\",\"text\":\"Test\"}}\n\ndata: {\"type\":\"message_stop\"}\n";
     new Fixture(200,json,"{\"max_tokens\":64000}");
     Fixture response=new Fixture(200,sse,claude);

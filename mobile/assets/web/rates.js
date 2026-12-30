@@ -4,6 +4,7 @@ const prices={
  OpenAI:{'gpt-4o-mini':[.15,.6],'gpt-4.1-mini':[.4,1.6],'gpt-4.1':[2,8]},
  Anthropic:{'claude-haiku-4-5':[1,5],'claude-sonnet-4-5':[3,15],'claude-sonnet-4-6':[3,15],'claude-opus-4-5':[5,25]},
  Gemini:{'gemini-2.5-flash-lite':[.1,.4,true],'gemini-3.1-flash-lite':[.25,1.5,true],'gemini-2.5-flash':[.3,2.5,true]},
+ DeepSeek:{'deepseek-flash':[.3,1.2],'deepseek-v4-pro':[1.32,3.96]},
  Grok:{},'Ollama Cloud':{},Ollama:{},OpenRouter:{}
 };
 let routerDate,testingModel=false;
@@ -32,7 +33,7 @@ function priceInfo(provider,id,short=false){
  const tier=total?['$ Low','$$ Medium','$$$ High'][rank]:'Free text';
  const estimate=' · ≈ $'+Number((total/20).toPrecision(4))+' / 100 requests';
  return short?tier+estimate:tier+' within '+provider+estimate+(original===id?'':' · based on '+id)+(rate[2]?' · Free tier offered':'')+
-  ' · $'+Number(rate[0].toPrecision(6))+' in / $'+Number(rate[1].toPrecision(6))+' out per million tokens · '+(routerDate&&provider==='OpenRouter'?routerDate:provider==='OpenAI'?'OpenAI · 2026-12-25':priceDate);
+  ' · $'+Number(rate[0].toPrecision(6))+' in / $'+Number(rate[1].toPrecision(6))+' out per million tokens · '+(routerDate&&provider==='OpenRouter'?routerDate:provider==='OpenAI'?'OpenAI · 2026-12-25':provider==='DeepSeek'?'Peak uncached estimate · 2026-12-30':priceDate);
 }
 function priceControls(){
  const p=db.provider,input=$('#model');

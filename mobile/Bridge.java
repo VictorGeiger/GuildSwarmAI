@@ -183,6 +183,7 @@ final class Bridge {
       String address;
       switch(p){
         case "Gemini": address=price?"https://ai.google.dev/gemini-api/docs/pricing":"https://aistudio.google.com/apikey";break;
+        case "DeepSeek": address=price?"https://api-docs.deepseek.com/quick_start/pricing/":"https://platform.deepseek.com/api_keys";break;
         case "OpenAI": address=price?"https://developers.openai.com/api/docs/pricing/":"https://platform.openai.com/api-keys";break;
         case "Anthropic": address=price?"https://platform.claude.com/docs/en/about-claude/pricing":"https://platform.claude.com/settings/keys";break;
         case "Grok": address=price?"https://docs.grok.com/developers/pricing":"https://console.x.ai/";break;

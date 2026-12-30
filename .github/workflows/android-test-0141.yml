@@ -1,0 +1,41 @@
+name: Android 0.14.1 preview
+on:
+  push:
+    branches: ['mobile/0.14.1-test']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    if: github.ref == 'refs/heads/mobile/0.14.1-test'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Test and build isolated preview
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/build-tools/36.0.0:$PATH"
+          if [[ ! -s "$ANDROID_HOME/platforms/android-36/android.jar" || ! -x "$ANDROID_HOME/build-tools/36.0.0/d8" ]]; then
+            timeout 180 sdkmanager 'platforms;android-36' 'build-tools;36.0.0' || timeout 180 sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+          fi
+          export ANDROID_JAR="$ANDROID_HOME/platforms/android-36/android.jar"
+          bash tests/test-provider.sh
+          npm install --fetch-retries=2 --no-fund --no-audit --prefix "$RUNNER_TEMP/browser" --ignore-scripts playwright@1.62.1
+          export NODE_PATH="$RUNNER_TEMP/browser/node_modules"
+          "$NODE_PATH/.bin/playwright" install --with-deps chromium
+          export CHROMIUM="$(node -p 'require("playwright").chromium.executablePath()')"
+          bash check.sh
+          bash test-apk14.sh
+          (cd tmp && sha256sum GuildSwarmAI-0.14.1-test.apk > GuildSwarmAI-0.14.1-test.sha256)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: GuildSwarmAI-0.14.1-test
+          path: |
+            tmp/GuildSwarmAI-0.14.1-test.apk
+            tmp/GuildSwarmAI-0.14.1-test.sha256
+          if-no-files-found: error
+          retention-days: 14

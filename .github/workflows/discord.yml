@@ -6,15 +6,16 @@ on:
     inputs:
       mode:
         type: choice
-        options: [preview, check, send]
+        options: [preview, check, send, sync]
         default: preview
         required: true
       message:
         type: string
         required: false
-permissions: {}
+permissions:
+  contents: read
 concurrency:
-  group: discord-${{ github.event_name }}
+  group: discord-announcements
   cancel-in-progress: false
 jobs:
   announce:
@@ -25,6 +26,7 @@ jobs:
       - name: Prepare and verify announcement
         env:
           TOKEN: ${{ inputs.mode != 'preview' && secrets.DISCORD_BOT_TOKEN || '' }}
+          RELEASE_READ_TOKEN: ${{ github.token }}
         run: |
           python3 - <<'PY'
           import os, json, hashlib, urllib.request
@@ -80,11 +82,12 @@ jobs:
               assert result['channel_id'] == channel and result['author']['id'] == me
               print('https://discord.com/channels/'+guild+'/'+channel+'/'+result['id'])
 
-          if env['GITHUB_EVENT_NAME'] == 'schedule':
+          if env['GITHUB_EVENT_NAME'] == 'schedule' or inputs.get('mode') == 'sync':
               import datetime
               now = datetime.datetime.now(datetime.timezone.utc)
               url = 'https://api.github.com/repos/VictorGeiger/GuildSwarmAI/releases?per_page=100'
-              releases = json.load(urllib.request.urlopen(url, timeout=15))
+              req = urllib.request.Request(url, headers={'Authorization':'Bearer '+env['RELEASE_READ_TOKEN'], 'Accept':'application/vnd.github+json', 'User-Agent':'GuildSwarmAI-release-announcer'})
+              releases = json.load(urllib.request.urlopen(req, timeout=15))
               for item in reversed(releases):
                   stamp = item.get('published_at')
                   if item.get('draft') or not stamp or stamp <= '2026-12-29T00:17:32Z':

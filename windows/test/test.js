@@ -29,6 +29,12 @@ const {zip} = require('../app/lib/files');
   await frame.waitForFunction(()=>willowArt.hall?.naturalWidth && willowArt.valley?.naturalWidth);
   assert.equal(await frame.evaluate(()=>Object.keys(climates).length),8);
   assert.equal(await frame.evaluate(()=>detailedCrew()),'detailed');
+  // Verify the desktop bridge shares the feature-approved Android web interface.
+  await frame.evaluate(()=>{estate=Estate.make(Array.from({length:81},(_,n)=>({i:n%9-4,j:Math.floor(n/9)-4})),wide,props);invalidate()});
+  await hall.locator('#fitEstate').click();
+  assert(await frame.evaluate(()=>{const b=estateBounds(),z=scale*zoom;return zoom<1&&W/2+dx+b.left*z>=8&&W/2+dx+b.right*z<=W-8&&H/2+dy+b.top*z>=55&&H/2+dy+b.bottom*z<=H-55}));
+  await frame.evaluate(()=>{loadLayout();framePoint({x:0,y:0},true)});
+  assert(await p.evaluate(()=>Object.hasOwn(providers,'DeepSeek')));
   const nat = (op, d = {}) => p.evaluate(([o, x]) => native(o, x).then(v => ({v}), e => ({e: e.message})), [op, d]);
   const ok = async (op, d) => { const r = await nat(op, d); assert(!r.e, `${op}: ${r.e}`); return r.v; };
   const pass = n => console.log('ok  ', n);

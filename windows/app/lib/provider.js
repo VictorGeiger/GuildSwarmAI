@@ -2,7 +2,7 @@
 // Port of Provider.java. Endpoints are fixed here; none come from model output.
 const https=require('https'),http=require('http');
 class Failure extends Error{}
-const BASE={Grok:'https://api.x.ai/v1/','Ollama Cloud':'https://ollama.com/v1/',OpenAI:'https://api.openai.com/v1/',OpenRouter:'https://openrouter.ai/api/v1/'};
+const BASE={DeepSeek:'https://api.deepseek.com/',Grok:'https://api.x.ai/v1/','Ollama Cloud':'https://ollama.com/v1/',OpenAI:'https://api.openai.com/v1/',OpenRouter:'https://openrouter.ai/api/v1/'};
 function endpoint(p,catalog){
   if(Object.hasOwn(BASE,p))return BASE[p]+(catalog?'models':'chat/completions');
   if(p==='Gemini')return 'https://generativelanguage.googleapis.com/v1beta/'+(catalog?'models?pageSize=1000':'openai/chat/completions');
@@ -88,6 +88,11 @@ function buildBody(p,q){
   if(p==='Anthropic'){body.system=q.system;body.messages=q.messages}
   else body.messages=[{role:'system',content:q.system},...q.messages];
   if(p==='OpenAI'&&/^(o3|o4-mini|gpt-5|gpt-5-mini)$/.test(q.model)&&/^(low|medium|high)$/.test(q.effort||''))body.reasoning_effort=q.effort;
+  if(p==='DeepSeek'){
+    const thinking=cap!==32&&(/^(low|medium|high)$/.test(q.effort||'')||q.model==='deepseek-reasoner');
+    body.thinking={type:thinking?'enabled':'disabled'};
+    if(thinking&&/^(low|medium|high)$/.test(q.effort||''))body.reasoning_effort=q.effort==='medium'?'high':q.effort;
+  }
   return body;
 }
 async function rejectsStream(res){

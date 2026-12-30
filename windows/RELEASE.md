@@ -8,6 +8,10 @@ GitHub Actions builds this installer from source and tests the app with a simula
 
 [Windows source and build instructions](https://github.com/VictorGeiger/GuildSwarmAI/tree/{{TAG}}/windows)
 
+### Living Foundations (0.14.1)
+
+Tap or click **All** to fit the entire connected guild. Zoom with the mouse wheel or touch gestures, then return Home or use Find. Eight themes have named care furniture with distinct full and depleted artwork; the five newer themes have painted desks and planters. Direct DeepSeek API connection is available in Settings and per-agent routes. Live key, billing and Windows physical-device acceptance remain unverified. Further decor and animation work remains on the backlog.
+
 ### The Living Guild
 
 Explore eight halls with distinct local soundscapes, scenery and themed furniture. Choose Guild ambience in Settings. Use Furnish → Rooms to expand, Find to locate crew, and Home to return. Click a crew portrait to chat or hold it to open care. Shift+Enter also opens care. Detailed art is the default. Chess Forfeit awards happiness once.

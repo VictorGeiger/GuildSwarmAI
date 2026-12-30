@@ -2,7 +2,13 @@
 
 Checks use the last 30 public GitHub Releases for VictorGeiger/GuildSwarmAI. No credentials or workspace data are sent. The native installer remains under user control. Apps older than 0.13.0 need a manual upgrade. Existing releases without a signed manifest are ignored. A GitHub prerelease can be a standard Android beta. The signed version and matching tag determine the channel, independently of the GitHub prerelease flag.
 
-## Owner release step
+## Automated Android release signing and manifest-only repair
+
+The Android checks and beta workflow now creates `android-update.json` alongside the signed APK on the existing owner-approved signing runner. Its SHA-256 binds the exact final APK, its versionName and versionCode are checked using the Android build tools, and the detached signature is verified using the same release certificate. The signed APK, checksum, ZIP and metadata are attached to the draft before publication.
+
+For an existing Android release that lacks metadata, open [Android checks and beta](https://github.com/VictorGeiger/GuildSwarmAI/actions/workflows/android.yml), run on **main**, enter the published version (for example **0.14.1**), tick **manifest_only**, and approve the `android-release` deployment. The job downloads the existing APK and published checksum, verifies the package identity, code, version and production signer, then signs and uploads only the missing manifest. It does not rebuild, replace, resign or republish the APK. It refuses to overwrite existing metadata. Once successful, older Android clients can Check now; clients already on that version correctly report no newer release. Verify on an older real device.
+
+## Owner release step (Windows or offline recovery)
 
 Use the owner machine with the existing release.p12 keystore in ~/.guildswarmai-signing. Compare its certificate against the independently recorded release fingerprint before using the signing utility. Use Python 3.11+ with cryptography in an isolated environment. Run from the reviewed main checkout. Never upload passwords or the signing key.
 

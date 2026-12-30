@@ -1,0 +1,82 @@
+name: Announce public 0.14.0
+on:
+  push:
+    branches: [announce-public-0140]
+    paths: [.github/workflows/post-0140.yml]
+permissions: {}
+concurrency:
+  group: discord-schedule
+  cancel-in-progress: false
+jobs:
+  announce:
+    if: github.repository == 'VictorGeiger/GuildSwarmAI' && github.actor == 'VictorGeiger' && github.triggering_actor == 'VictorGeiger'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Prepare and verify announcement
+        env:
+          TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import os, json, hashlib, urllib.request
+          env = os.environ
+          event = json.load(open(env['GITHUB_EVENT_PATH']))
+          release = event.get('release')
+          inputs = event.get('inputs') or {}
+          def announce(release):
+              mode = 'send' if release else inputs.get('mode')
+              channel = '1586023832894836829'
+              guild = '223439744434962432'
+              title = 'GuildSwarmAI'
+              body = (inputs.get('message') or '').strip()
+              if release:
+                  title = (release['name'] or release['tag_name'])[:120]
+                  body = (release.get('body') or '')[:1700] + '\n\n[Release notes and downloads](' + release['html_url'] + ')'
+              if mode != 'check' and not 1 <= len(body) <= 2000:
+                  raise SystemExit('Enter 1 to 2000 characters')
+              key = 'release-'+str(release['id']) if release else hashlib.sha256(body.encode()).hexdigest()[:20]
+              marker = 'GuildSwarmAI • '+key
+              payload = dict(allowed_mentions={'parse':[]}, nonce=key[:25], enforce_nonce=True,
+                             embeds=[dict(title=title,description=body,color=0x50C878,footer=dict(text=marker))])
+              if mode == 'preview':
+                  print(json.dumps(payload,ensure_ascii=False))
+                  return
+              if not env.get('TOKEN'):
+                  raise SystemExit('Missing DISCORD_BOT_TOKEN')
+              def api(path, data=None):
+                  req = urllib.request.Request('https://discord.com/api/v10/'+path,
+                      data=json.dumps(data).encode() if data else None,
+                      headers={'Authorization':'Bot '+env['TOKEN'],'Content-Type':'application/json',
+                               'User-Agent':'DiscordBot (https://github.com/VictorGeiger/GuildSwarmAI, 1.0)'})
+                  return json.load(urllib.request.urlopen(req,timeout=15))
+              me = api('users/@me')['id']
+              path = 'channels/'+channel
+              if api(path).get('guild_id') != guild:
+                  raise SystemExit('Wrong server')
+              history = api(path+'/messages?limit=100')
+              print('Bot authenticated, server and channel matched, history request succeeded')
+              if mode != 'send':
+                  return
+              if release:
+                  while len(history) >= 100 and history[-1]['timestamp'][:19] >= release['published_at'][:19]:
+                      page = api(path+'/messages?limit=100&before='+history[-1]['id'])
+                      history.extend(page)
+                      if len(page) < 100:
+                          break
+              for msg in history:
+                  if msg['author']['id']==me and any(e.get('footer',{}).get('text')==marker for e in msg['embeds']):
+                      print('https://discord.com/channels/'+guild+'/'+channel+'/'+msg['id'])
+                      return
+              result = api(path+'/messages',payload)
+              result = api(path+'/messages/'+result['id'])
+              assert result['embeds'][0]['description'] == body
+              assert result['channel_id'] == channel and result['author']['id'] == me
+              print('https://discord.com/channels/'+guild+'/'+channel+'/'+result['id'])
+
+          for tag,asset in [('v0.14.0','GuildSwarmAI.apk'),('v0.14.0-windows-exp.1','GuildSwarmAI-Setup.exe')]:
+              url = 'https://api.github.com/repos/VictorGeiger/GuildSwarmAI/releases/tags/'+tag
+              item = json.load(urllib.request.urlopen(url, timeout=15))
+              assert not item['draft'] and item['tag_name']==tag
+              assert any(a['name']==asset and a['state']=='uploaded' for a in item['assets'])
+              announce(item)
+          PY

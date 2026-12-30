@@ -28,6 +28,7 @@ function passesFilter(provider,id,type){
  const rate=prices[provider]?.[canonicalPrice(provider,id)];
  if(type==='all')return true;
  if(type==='local')return provider==='Ollama';
+ if(provider==='DeepSeek'&&type==='tools')return /^deepseek-(flash|v4-[\w-]+)$/.test(id);
  if(type==='free')return provider!=='Ollama'&&(priceInfo(provider,id,true).startsWith('Free')||rate?.[2]);
  if(type==='paid')return rate&&rate[0]+rate[1]>0;
  return Array.isArray(caps)&&caps.includes(type)||type==='vision'&&provider!=='Ollama'&&supportsPhoto(id);

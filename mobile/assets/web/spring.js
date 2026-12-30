@@ -1,5 +1,6 @@
 'use strict';
 const releases=[
+ ["0.14.1","Living Foundations test • DeepSeek, whole-guild overview, themed furnishing and moving scenery."],
  ["0.14.0","The Living Guild • Explore eight halls with individual soundscapes, connect rooms through Furnish and locate your crew. Hold a crew portrait for care. Choose artwork and ambience in Settings. Includes research recovery and project deletion."],
  ["0.13.2","Play chess, explore dungeons, read stories and solve block puzzles. Try named delegation, editable defaults, compact links and project-wide tool permissions."],
  ["0.13.1","Choose skill permissions for each crew member, save to a connected folder and enjoy steadier labels and longer Tavern topics."],

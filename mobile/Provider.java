@@ -20,6 +20,7 @@ final class Provider {
     switch(name){
       case "Grok": return "https://api.x.ai/v1/"+(catalog?"models":"chat/completions");
       case "Ollama Cloud": return "https://ollama.com/v1/"+(catalog?"models":"chat/completions");
+      case "DeepSeek": return "https://api.deepseek.com/"+(catalog?"models":"chat/completions");
       case "OpenAI": return "https://api.openai.com/v1/"+(catalog?"models":"chat/completions");
       case "OpenRouter": return "https://openrouter.ai/api/v1/"+(catalog?"models":"chat/completions");
       case "Gemini": return "https://generativelanguage.googleapis.com/v1beta/"+(catalog?"models?pageSize=1000":"openai/chat/completions");
@@ -161,6 +162,13 @@ final class Provider {
     for(int i=0;i<turns.length();i++)messages.put(turns.getJSONObject(i));
     if(p.equals("OpenAI")&&model.matches("o3|o4-mini|gpt-5|gpt-5-mini")&&effort.matches("low|medium|high"))
       body.put("reasoning_effort",effort);
+    // GuildSwarm uses its existing permission-controlled textual tool protocol.
+    // Only answer text is surfaced; reasoning text is not re-sent or persisted.
+    if(p.equals("DeepSeek")){
+      boolean thinking=cap!=32 && (effort.matches("low|medium|high")||model.equals("deepseek-reasoner"));
+      body.put("thinking",new JSONObject().put("type",thinking?"enabled":"disabled"));
+      if(thinking&&effort.matches("low|medium|high"))body.put("reasoning_effort",effort.equals("medium")?"high":effort);
+    }
     return body.put("messages",messages);
   }
 

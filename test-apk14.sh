@@ -21,7 +21,7 @@ cp -R mobile compile.sh "$temp/"
  apksigner verify --verbose test.apk
  aapt dump badging test.apk > info
  grep -F "package: name='io.github.victorgeiger.guildswarmai.preview'" info
- grep -F "versionName='0.14.0'" info
+ grep -F "versionName='0.14.1'" info
 )
-cp "$temp/test.apk" tmp/GuildSwarmAI-0.14.0-test.apk
-sha256sum tmp/GuildSwarmAI-0.14.0-test.apk
+cp "$temp/test.apk" tmp/GuildSwarmAI-0.14.1-test.apk
+sha256sum tmp/GuildSwarmAI-0.14.1-test.apk

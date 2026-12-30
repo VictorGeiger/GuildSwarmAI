@@ -17,3 +17,6 @@
 .estate-panel [hidden]{display:none!important}
 .estate-panel button[aria-pressed=true]{outline:2px solid #ffd889;color:#ffda85}
 .estate-panel select{margin:7px 0}
+
+#travel{max-width:calc(100% - 95px);flex-wrap:wrap}
+@media(max-width:360px){#travel button{padding:0 6px;font-size:11px}}

@@ -10,7 +10,7 @@ const styles=[
  ['Orbit 16','cosmos','0b1936','5575ac','829bcb','304d88','e5f6ff','5575ac','a0caff']
 ];
 const $=q=>document.querySelector(q), viewport=$('main'),canvas=$('canvas'),ctx=canvas.getContext('2d',{alpha:false}),select=$('select');
-const bg=document.createElement('canvas'),deviceMotion=matchMedia('(prefers-reduced-motion: reduce)'), reduced={get matches(){return graphics.reduced||deviceMotion.matches}};
+const bg=document.createElement('canvas'),floorLayer=document.createElement('canvas'),deviceMotion=matchMedia('(prefers-reduced-motion: reduce)'), reduced={get matches(){return graphics.reduced||deviceMotion.matches}};
 let c=ctx, W,H,scale,dpr,zoom=1,dx=0,dy=0,kind,sky,dawn,hill,ink,gold,oak,glow;
 let frame,active=true,last=0,time=0,dirty=true,cast=[],seen=[],held=null,sound=true,audio;
 const TAU=Math.PI*2,clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
@@ -108,6 +108,7 @@ function furniture(p){
  const {x,y,size:s,type}=p;
  c.save();c.translate(x,y);ellipse(0,0,s*.43,s*.14,'#0007');
  if(p===held){ellipse(0,0,42,17,null,clearSpot(p)?glow:'#ff6060',4);c.translate(0,-16)}
+ if(furnishingArt(p)){depletionLabel(p);c.restore();return}
  if(isStation(p)&&p.uses===0){
   if(!cinema){
    const tag={bed:'Unmade',hearth:'Cold',basket:'Empty'}[type];
@@ -166,7 +167,7 @@ function putAway(p){
 function allocate(p){
  const max=parent.poolPoints(),book=parent.stationBook(scope);
  const d=document.createElement('dialog');
- d.innerHTML='<h3>'+({bed:'Rest bed',hearth:'Hearth',basket:'Fruit basket'})[p.type]+'</h3><p>'+p.uses+' uses · '+p.refills+' refills · 💛 '+max+' available</p><label>Extra refills · 1 point each</label><div class="dial"><button aria-label="Decrease">−</button><div tabindex="0" role="spinbutton" aria-label="Refills"></div><button aria-label="Increase">+</button></div><p></p><button>Confirm</button><button>Close</button>';
+ d.innerHTML='<h3>'+furnishingName(p.type)+'</h3><p>'+p.uses+' uses · '+p.refills+' refills · 💛 '+max+' available</p><label>Extra refills · 1 point each</label><div class="dial"><button aria-label="Decrease">−</button><div tabindex="0" role="spinbutton" aria-label="Refills"></div><button aria-label="Increase">+</button></div><p></p><button>Confirm</button><button>Close</button>';
  document.body.append(d);
  const wheel=d.querySelector('[role]'),[minus,plus,ok,close]=d.querySelectorAll('button');
  let n=0,y=0,speed=0,lastMove=0,momentum=0,pos=0;
@@ -200,15 +201,16 @@ function furnish(){
  $('#tip').textContent='';
  $('#expand').textContent=wide?'Expanded ✓':'Expand floor';
  $('#expand').disabled=wide;
- const labels=kind==='forest'?['Firefly lamp','Bloom bed']:kind==='forge'?['Brazier','Ember altar']:['Star lamp','Crystal altar'];
+ const labels=['lamp','altar'].map(furnishingName);
  const stored=parent.stationBook?.(scope)?.stored||[];
- for(const [id,title] of [['bed','Rest bed'],['hearth','Hearth'],['basket','Fruit basket']]){
+ for(const id of ['bed','hearth','basket']){
+  const title=furnishingName(id);
   const count=stored.filter(p=>p.type===id).length;
   labels.push(title+(count?' · '+count+' stored':''))
  }
  $('#choices').innerHTML=labels.map((s,i)=>'<button data-add="'+i+'">＋ '+s+'</button>').join('')+'<button id="undo">Remove last extra</button>';
  for(const type of new Set(inventory.map(p=>p.type))){
-  const b=estateButton($('#choices'),'Place stored '+type+' × '+inventory.filter(p=>p.type===type).length,()=>{});
+  const b=estateButton($('#choices'),'Place stored '+furnishingName(type)+' × '+inventory.filter(p=>p.type===type).length,()=>{});
   b.dataset.add=type
  }
  for(const b of panel.querySelectorAll('[data-add]'))b.onclick=()=>{
@@ -228,7 +230,8 @@ function furnish(){
  const extra=props.findLastIndex(p=>p.extra&&estate.at(p)===room);
  $('#undo').disabled=extra<0;
  $('#undo').onclick=()=>{if(extra>=0){putAway(props.splice(extra,1)[0]);storeLayout();panel.close()}};
- for(const [type,label] of [['basket','fruit basket'],['bed','rest bed'],['hearth','hearth']]){
+ for(const type of ['basket','bed','hearth']){
+  const label=furnishingName(type);
   const index=props.findLastIndex(p=>p.type===type&&estate.at(p)===room);
   if(index<0)continue;
   const b=document.createElement('button');b.textContent='Remove '+label;
@@ -361,7 +364,8 @@ function background(){
  }
  const vignette=c.createRadialGradient(0,0,W*.18,0,0,Math.hypot(W,H)*.55);
  vignette.addColorStop(0,'#02091300');vignette.addColorStop(1,ink+'d0');c.fillStyle=vignette;c.fillRect(-W,-H,W*2,H*2);
- c.translate(dx,dy);c.scale(scale*zoom,scale*zoom);c.translate(0,52);
+ floorLayer.width=canvas.width;floorLayer.height=canvas.height;c=floorLayer.getContext('2d');
+ c.setTransform(dpr,0,0,dpr,W*dpr/2,H*dpr/2);c.translate(dx,dy);c.scale(scale*zoom,scale*zoom);c.translate(0,52);
  paintEstate();
  c=ctx;dirty=false;
 }
@@ -467,10 +471,10 @@ window.cinematic=on=>{
 function label(a,z){
  const busy=jobs.get(a.id),caption=busy?.text||(a.until>time?a.status:'');
  const k=clamp(1/z,.88,2.2),x=a.x,y=a.y+21;
- const name=Array.from(a.name);const title=name.length>12?name.slice(0,11).join('')+'…':a.name;
+ const name=Array.from(a.name);const title=name.length>26?name.slice(0,25).join('')+'…':a.name;
  c.save();c.translate(x,y);c.scale(k,k);
  c.font='bold 12px system-ui';c.textAlign='center';
- const w=clamp(c.measureText(title).width+23,56,102);
+ const w=clamp(c.measureText(title).width+23,56,125);
  // Shrink the artwork only. Keep the original anchor and touch bounds.
  c.scale(.82,.82);
  c.globalAlpha=graphics.card(a,w*k*.82,x,y,caption);
@@ -479,7 +483,7 @@ function label(a,z){
  if(caption){c.fillStyle=ink;c.beginPath();c.roundRect(-33,12,66,17,6);c.fill();c.fillStyle=glow;c.font='bold 10px system-ui';c.fillText(caption,0,24)}
  c.restore();
  const cx=W/2+dx+x*z,hi=H/2+dy+(a.top+52)*z,lo=H/2+dy+(y+52)*z+11*k*z;
- const rw=Math.max(42,w*k*z,82*z),rh=Math.max(42,lo-hi);
+ const minTarget=zoom<.65?12:42;const rw=Math.max(minTarget,w*k*z,82*z),rh=Math.max(minTarget,lo-hi);
  a.rect={x:cx-rw/2,y:hi,w:rw,h:rh};
  Object.assign(a.button.style,{width:rw+'px',height:rh+'px',transform:'translate('+a.rect.x+'px,'+hi+'px)'});
 }
@@ -490,6 +494,7 @@ function loop(now){
  const dt=last?Math.min(.1,(now-last)/1000):0;last=now;time+=dt;
  if(dirty)background();
  c.setTransform(1,0,0,1,0,0);c.drawImage(bg,0,0);
+ landscapeMotion(time);c.drawImage(floorLayer,0,0);
  const z=scale*zoom,t=reduced.matches?0:time;
  c.setTransform(z*dpr,0,0,z*dpr,(W/2+dx)*dpr,(H/2+dy)*dpr);c.translate(0,52);
  willowLight(t);
@@ -564,7 +569,7 @@ function move(x,y){
  invalidate();
 }
 function focus(factor,x=0,y=0){
- const prev=zoom;zoom=clamp(factor,1,4);move(x-(x-dx)*zoom/prev,y-(y-dy)*zoom/prev);
+ const prev=zoom;zoom=clamp(factor,estateFit().zoom,4);move(x-(x-dx)*zoom/prev,y-(y-dy)*zoom/prev);
 }
 
 function cancel(){
@@ -633,10 +638,11 @@ viewport.onpointerup=e=>{
 viewport.onpointercancel=cancel;
 viewport.onwheel=e=>{e.preventDefault();const p=pt(e);focus(zoom*Math.exp(-e.deltaY*.002),p.x-W/2,p.y-H/2)};
 new ResizeObserver(()=>{
+ const fitted=!!(W&&H&&scale&&zoom<1&&Math.abs(zoom-estateFit().zoom)<.001);
  cancel();W=viewport.clientWidth;H=viewport.clientHeight;
  if(!W||!H)return;
  dpr=Math.min(2.5,devicePixelRatio);resizeFloor();
- canvas.width=W*dpr;canvas.height=H*dpr;move(dx,dy);
+ canvas.width=W*dpr;canvas.height=H*dpr;if(fitted)fitEstate();else move(dx,dy);
 }).observe(viewport);
 setInterval(()=>{if(reduced.matches&&active&&props.some(isStation))wake()},500);
 window.setCrew(heroIds.map((id,i)=>({id,name:['Nova','Scout','Quill','Forge'][i]})));theme();

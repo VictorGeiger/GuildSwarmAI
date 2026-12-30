@@ -37,7 +37,7 @@ The Android release is public and has passed owner acceptance. The Windows build
 2. Open **Settings → AI Connections**. Configure your own API key or private Ollama server, then test a model. A listed model does not guarantee access; calls may incur provider charges.
 3. In **Crew**, choose a specialist's model, role and artwork. Use Chat, Team or Council to work with your guild.
 4. In the Guild, tap a crew portrait to chat or hold it to open care and follow the member. Use **Furnish → Rooms** to expand, **All** to fit the estate, and **Home** or **Find** to return to a useful view.
-5. For updates, open **Settings → Updates**. Android verifies signed metadata, the APK hash and signing certificate before prompting for installation. Windows auto-update remains experimental and still requires verification. See [guided updates and recovery](docs/Update-manifests.md).
+5. For updates, open **Settings → Updates**. Android verifies signed metadata, the APK hash and signing certificate before prompting for installation. The Windows 0.14.1 experimental release does not yet have signed update metadata, so install its update manually. See [guided updates and recovery](docs/Update-manifests.md).
 
 Report reproducible problems through **Settings → Community → Give feedback**, or the feedback form above. Include your platform, version, model/provider (if relevant), expected behaviour and actual result. Never share credentials or private project data.
 

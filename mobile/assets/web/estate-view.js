@@ -24,7 +24,10 @@ function estateBounds(){
  return {left,right,top,bottom}
 }
 function estateFit(){
- const b=estateBounds(),w=Math.max(1,W-18),h=Math.max(1,H-112);
+ const b=estateBounds();
+ // A single hall already fits in the normal home view. Preserve its pinch behaviour.
+ if(estate.rooms.length===1)return {zoom:1,x:0,y:0,b};
+ const w=Math.max(1,W-18),h=Math.max(1,H-112);
  const factor=Math.min(1,w/((b.right-b.left)*scale),h/((b.bottom-b.top)*scale));
  return {zoom:factor,x:-(b.left+b.right)*scale*factor/2,y:-(b.top+b.bottom)*scale*factor/2,b}
 }

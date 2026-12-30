@@ -9,10 +9,16 @@ on:
         description: 'Manifest version, e.g. 0.4.0'
         type: string
         required: true
+      manifest_only:
+        description: 'Repair signed update metadata for an existing release (no APK rebuild)'
+        type: boolean
+        default: false
+        required: false
 permissions:
   contents: read
 jobs:
   test:
+    if: github.event_name != 'workflow_dispatch' || !inputs.manifest_only
     outputs:
       apk_sha: ${{ steps.inspect.outputs.apk_sha }}
     runs-on: ubuntu-24.04
@@ -32,6 +38,7 @@ jobs:
           fi
           export ANDROID_JAR="$ANDROID_HOME/platforms/android-36/android.jar"
           time bash tests/test-provider.sh
+          time bash tests/test-update-manifest.sh
           time npm install --fetch-retries=2 --no-fund --no-audit --prefix "$RUNNER_TEMP/browser" --ignore-scripts playwright@1.62.1
           export NODE_PATH="$RUNNER_TEMP/browser/node_modules"
           time "$NODE_PATH/.bin/playwright" install --with-deps chromium
@@ -78,7 +85,7 @@ jobs:
           if-no-files-found: error
           retention-days: 1
   sign:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    if: always() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && ((inputs.manifest_only && needs.test.result == 'skipped') || (!inputs.manifest_only && needs.test.result == 'success'))
     needs: test
     environment: android-release
     runs-on: ubuntu-24.04
@@ -87,30 +94,44 @@ jobs:
       contents: write
     steps:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: "!inputs.manifest_only"
         with:
           name: unsigned
       - name: Validate release
         env:
           EXPECTED_SHA: ${{ needs.test.outputs.apk_sha }}
           VERSION: ${{ inputs.version }}
+          MANIFEST_ONLY: ${{ inputs.manifest_only }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          set -eu
+          set -euo pipefail
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{64}$ ]]
-          printf '%s  aligned.apk\n' "$EXPECTED_SHA" | sha256sum --check -
+          if [[ "$MANIFEST_ONLY" == true ]]; then
+            # Download the exact published asset. Never replace the APK or an existing manifest.
+            gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" --json tagName,assets | jq -e --arg tag "v$VERSION" '.tagName == $tag and ([.assets[].name] | index("GuildSwarmAI.apk") != null and index("SHA256SUMS.txt") != null and index("android-update.json") == null)'
+            gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" -p GuildSwarmAI.apk -p SHA256SUMS.txt
+            sha256sum GuildSwarmAI.apk | cmp - SHA256SUMS.txt
+            apk=GuildSwarmAI.apk
+          else
+            [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{64}$ ]]
+            printf '%s  aligned.apk\n' "$EXPECTED_SHA" | sha256sum --check -
+            apk=aligned.apk
+          fi
           export JAVA_HOME="$JAVA_HOME_21_X64"
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;36.0.0'
           test -x "$ANDROID_HOME/build-tools/36.0.0/apksigner"
           test -x "$ANDROID_HOME/build-tools/36.0.0/zipalign"
           echo "$ANDROID_HOME/build-tools/36.0.0" >> "$GITHUB_PATH"
-          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging aligned.apk > metadata.txt
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" > metadata.txt
           grep -F "versionName='$VERSION'" metadata.txt
           grep -F "package: name='io.github.victorgeiger.guildswarmai'" metadata.txt
-      - name: Sign and check identity
+      - name: Verify APK identity and sign update manifest
         env:
           RELEASE_KEY_B64: ${{ secrets.RELEASE_KEY_B64 }}
           RELEASE_PASSWORD: ${{ secrets.RELEASE_PASSWORD }}
           CERT: ${{ secrets.RELEASE_CERT_SHA256 }}
+          VERSION: ${{ inputs.version }}
+          MANIFEST_ONLY: ${{ inputs.manifest_only }}
         run: |
           set -euo pipefail
           if [[ -z "$RELEASE_KEY_B64" || -z "$RELEASE_PASSWORD" || -z "$CERT" ]]; then
@@ -118,21 +139,101 @@ jobs:
             exit 1
           fi
           umask 077
-          key="$(mktemp)"
-          trap 'rm -f "$key"' EXIT
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          key="$work/release.p12"
           printf '%s' "$RELEASE_KEY_B64" | base64 --decode > "$key"
           unset RELEASE_KEY_B64
-          apksigner sign --ks "$key" --ks-key-alias release --ks-pass env:RELEASE_PASSWORD --out GuildSwarmAI.apk aligned.apk
-          unset RELEASE_PASSWORD
-          apksigner verify --verbose --print-certs GuildSwarmAI.apk > certificate.txt
+          if [[ "$MANIFEST_ONLY" != true ]]; then
+            apksigner sign --ks "$key" --ks-key-alias release --ks-pass env:RELEASE_PASSWORD --out GuildSwarmAI.apk aligned.apk
+          fi
+          apksigner verify --verbose --print-certs GuildSwarmAI.apk > "$work/certificate.txt"
           [[ "$CERT" =~ ^[0-9a-f]{64}$ ]]
-          grep -Fxq "Signer #1 certificate SHA-256 digest: $CERT" certificate.txt
+          grep -Fxq "Signer #1 certificate SHA-256 digest: $CERT" "$work/certificate.txt"
+          if grep -q '^Signer #2 ' "$work/certificate.txt"; then exit 1; fi
           zipalign -c 4 GuildSwarmAI.apk
-          sha256sum GuildSwarmAI.apk > SHA256SUMS.txt
-          zip -q GuildSwarmAI.zip GuildSwarmAI.apk SHA256SUMS.txt
+          aapt dump badging GuildSwarmAI.apk > "$work/metadata.txt"
+          # Extract the code from the final signed APK, not a manually supplied input.
+          code=$(python3 - "$work/metadata.txt" "$VERSION" <<'PYTHON'
+          import re, sys
+          row = next(x for x in open(sys.argv[1]) if x.startswith("package: "))
+          match = re.search(r"name='io\.github\.victorgeiger\.guildswarmai' versionCode='([1-9][0-9]*)' versionName='([^']+)'", row)
+          if not match or match[2] != sys.argv[2] or not 1 <= int(match[1]) <= 2100000000:
+              raise SystemExit("Final APK identity mismatch")
+          print(match[1])
+          PYTHON
+          )
+          # Inline reviewed code: the credential-bearing runner never checks out the repository
+          # or executes code from the untrusted build artifact. The private key stays in PKCS12.
+          cat > "$work/AndroidUpdateManifest.java" <<'JAVA'
+          import java.nio.file.*;
+          import java.nio.charset.StandardCharsets;
+          import java.security.*;
+          import java.util.*;
+
+          class AndroidUpdateManifest {
+              public static void main(String[] args) throws Exception {
+                  Path store=Path.of(args[0]), apk=Path.of(args[1]), out=Path.of(args[4]);
+                  String version=args[2];
+                  int code=Integer.parseInt(args[3]);
+                  if (!version.matches("[0-9]{1,4}\\.[0-9]{1,4}\\.[0-9]{1,4}") || code<1 || code>2100000000)
+                      throw new IllegalArgumentException("Invalid version or code");
+                  if (Files.size(apk)<1 || Files.size(apk)>160L*1024*1024)
+                      throw new IllegalArgumentException("APK size");
+                  char[] password=System.getenv("RELEASE_PASSWORD").toCharArray();
+                  try {
+                      KeyStore ks=KeyStore.getInstance("PKCS12");
+                      try (var input=Files.newInputStream(store)) { ks.load(input,password); }
+                      var cert=ks.getCertificate("release");
+                      var hex=HexFormat.of();
+                      var digest=MessageDigest.getInstance("SHA-256");
+                      if (cert==null || !hex.formatHex(digest.digest(cert.getEncoded())).equals(System.getenv("CERT")))
+                          throw new GeneralSecurityException("Release certificate mismatch");
+                      try (var input=new DigestInputStream(Files.newInputStream(apk),digest)) {
+                          input.transferTo(java.io.OutputStream.nullOutputStream());
+                      }
+                      String sha=hex.formatHex(digest.digest());
+                      String json=String.format(Locale.ROOT,"{\"platform\":\"android\",\"version\":\"%s\",\"code\":%d,\"notes\":\"GuildSwarmAI %s Android beta\",\"experimental\":false,\"sha256\":\"%s\"}",version,code,version,sha);
+                      byte[] raw=json.getBytes(StandardCharsets.UTF_8);
+                      Signature signer=Signature.getInstance("SHA256withRSA");
+                      signer.initSign((PrivateKey)ks.getKey("release",password)); signer.update(raw);
+                      byte[] signature=signer.sign();
+                      signer.initVerify(cert); signer.update(raw);
+                      if(!signer.verify(signature)) throw new GeneralSecurityException("Manifest signature verification failed");
+                      var b64=Base64.getEncoder();
+                      String wrapper="{\"payload\":\""+b64.encodeToString(raw)+"\",\"signature\":\""+b64.encodeToString(signature)+"\"}\n";
+                      Files.writeString(out,wrapper,StandardCharsets.UTF_8,StandardOpenOption.CREATE_NEW);
+                      System.out.println("Verified signed manifest for "+version+" (code "+code+") SHA-256 "+sha);
+                  } finally { Arrays.fill(password,(char)0); }
+              }
+          }
+          JAVA
+          "$JAVA_HOME_21_X64/bin/java" "$work/AndroidUpdateManifest.java" "$key" GuildSwarmAI.apk "$VERSION" "$code" android-update.json
+          unset RELEASE_PASSWORD
+          # Do not modify any published asset during a manifest repair.
+          if [[ "$MANIFEST_ONLY" != true ]]; then
+            sha256sum GuildSwarmAI.apk > SHA256SUMS.txt
+            zip -q GuildSwarmAI.zip GuildSwarmAI.apk SHA256SUMS.txt android-update.json
+          fi
       - name: Draft prerelease for final owner review
+        if: "!inputs.manifest_only"
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ inputs.version }}
         run: |
-          gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --prerelease --title "Android $VERSION beta" --notes "Android beta. Verify SHA256SUMS.txt before installation." GuildSwarmAI.apk GuildSwarmAI.zip SHA256SUMS.txt
+          set -euo pipefail
+          gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --prerelease --title "Android $VERSION beta" --notes "Android beta. Verify SHA256SUMS.txt before installation." GuildSwarmAI.apk GuildSwarmAI.zip SHA256SUMS.txt android-update.json
+      - name: Attach verified metadata to existing release
+        if: inputs.manifest_only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          # No --clobber: fail closed if someone added metadata while this job was running.
+          gh release upload "v$VERSION" android-update.json --repo "$GITHUB_REPOSITORY"
+          verify=$(mktemp -d)
+          trap 'rm -rf "$verify"' EXIT
+          gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" -p android-update.json --dir "$verify"
+          cmp android-update.json "$verify/android-update.json"
+          echo "Verified metadata published beside unchanged signed APK for v$VERSION." >> "$GITHUB_STEP_SUMMARY"

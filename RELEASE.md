@@ -32,3 +32,7 @@ For local signing set KEYSTORE and PASSFILE to full paths outside the repository
 ## Mobile build handover
 
 Follow the [mobile handover checklist](AGENTS.md) for every build. The unsigned review artifact is for inspection. Use the signed draft for upgrades. An unsigned PR artifact fingerprint belongs to that run only. Verify the signing run separately.
+
+## Licence and asset release check
+
+Before publishing, verify that LICENSE, NOTICES.md, ASSET-LICENSE.md and BRAND-POLICY.md match their copies in mobile/assets/, and that they and the vendored third-party notices are present in the packaged APK. Review asset provenance and rights for any new or replaced media (see docs/Asset-provenance.md). For Windows, verify the assembled package includes the current Windows licence, notices, asset and brand policies plus original third-party licence files. Do not publish if a new asset or required notice has not been cleared.

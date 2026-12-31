@@ -1,6 +1,6 @@
 # Maintaining the Windows community port
 
-Keep the initial port acknowledgement in the README, LICENSE and notices. Omit personal credits from new releases and the website. Work in VictorGeiger/GuildSwarmAI on **windows/0.12.2-exp.1**. This is the ongoing Windows branch despite its original version in the name. The first public prerelease is [v0.12.2-windows-exp.1](https://github.com/VictorGeiger/GuildSwarmAI/releases/tag/v0.12.2-windows-exp.1).
+Keep the initial port acknowledgement in the README, LICENSE and notices. Omit personal credits from new releases and the website. Work in VictorGeiger/GuildSwarmAI on the latest Windows development branch (currently **windows/0.14.1-exp.1**). Use a new versioned development branch for future updates; never change an existing publication branch. The first public prerelease is [v0.12.2-windows-exp.1](https://github.com/VictorGeiger/GuildSwarmAI/releases/tag/v0.12.2-windows-exp.1).
 
 ## Prepare a candidate
 

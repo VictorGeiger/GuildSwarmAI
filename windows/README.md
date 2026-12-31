@@ -70,7 +70,7 @@ one of the wording changes no longer fits. New features that need Android code w
 
 ## Licence
 
-MIT. See `LICENSE` and `NOTICES.md`.
+Software is MIT-licensed. See [LICENSE](LICENSE), [NOTICES.md](NOTICES.md), [creative asset terms](ASSET-LICENSE.md) and [brand policy](BRAND-POLICY.md). The creative assets are separate from the software licence.
 
 ## Pair an Android phone with this PC
 

@@ -41,7 +41,11 @@ export async function prepare() {
   fs.cpSync(path.join(ROOT, 'app'), APP, {recursive: true});
   fs.copyFileSync(path.join(ROOT, "upstream.json"), path.join(APP, "upstream.json"));
   fs.cpSync(path.join(src, 'mobile/assets/web'), path.join(APP, 'web'), {recursive: true});
-  for (const f of ['LICENSE', 'NOTICES.md']) fs.copyFileSync(path.join(src, f), path.join(APP, f));
+  // Use current Windows distribution notices (including the port credit), not stale
+  // copies from the pinned Android interface snapshot. Preserve its notices as well.
+  for (const f of ['LICENSE', 'NOTICES.md', 'ASSET-LICENSE.md', 'BRAND-POLICY.md']) fs.copyFileSync(path.join(ROOT, f), path.join(APP, f));
+  fs.copyFileSync(path.join(src, 'LICENSE'), path.join(APP, 'ANDROID-SOURCE-LICENSE'));
+  fs.copyFileSync(path.join(src, 'NOTICES.md'), path.join(APP, 'ANDROID-SOURCE-NOTICES.md'));
   if (!fs.readFileSync(path.join(APP, 'web/mobile.html'), 'utf8').includes('GuildSwarmAI · '+version+'</footer>')) throw new Error('Interface version mismatch');
   for (const [f, from, to] of EDITS) {
     const p = path.join(APP, 'web', f), s = fs.readFileSync(p, 'utf8');
@@ -55,6 +59,8 @@ export async function prepare() {
     for(const file of (packageName==='node-forge'?['lib','LICENSE','package.json']:['dist','README.md','package.json']))
       fs.cpSync(path.join(source,file),path.join(dest,file),{recursive:true});
   }
+  // The npm distribution does not always ship the standalone MIT permission notice.
+  fs.copyFileSync(path.join(ROOT, 'third-party', 'qrcode-generator-LICENSE.txt'), path.join(APP, 'node_modules', 'qrcode-generator', 'LICENSE'));
   const pdf = path.join(ROOT, 'node_modules/pdfjs-dist'), to = path.join(APP, 'node_modules/pdfjs-dist');
   for (const f of ['package.json', 'LICENSE', 'legacy/build/pdf.mjs', 'legacy/build/pdf.worker.mjs']) {
     fs.mkdirSync(path.dirname(path.join(to, f)), {recursive: true});

@@ -22,3 +22,7 @@ If publishing fails, inspect the exact tag and assets before retrying. A verific
 ## Guided updates from 0.13.0
 
 After publication approval and final asset verification, follow [the owner manifest procedure](https://github.com/VictorGeiger/GuildSwarmAI/blob/main/docs/Update-manifests.md). Sign the final published installer digest offline and upload windows-update.json to the same release. Never use the candidate installer when the publication workflow has rebuilt it. Earlier clients require a manual install. Existing installers remain unsigned. The app verifies the signed manifest and exact SHA-256 before launch.
+
+## Licensing gate
+
+Confirm the current Windows distribution licence and notices, asset terms and brand policy are included in build/app and the installer. Preserve the pinned Android source notices and third-party package licence files, including the qrcode-generator MIT notice. Inspect the packaged runtime and transitive dependencies before publication; see ../docs/Asset-provenance.md. Do not release with missing required notices or uncleared new media.

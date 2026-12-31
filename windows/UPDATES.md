@@ -1,6 +1,6 @@
 # Maintaining the Windows community port
 
-Keep the initial port acknowledgement in the README, LICENSE and notices. Omit personal credits from new releases and the website. Work in VictorGeiger/GuildSwarmAI on **windows/0.12.2-exp.1**. This is the ongoing Windows branch despite its original version in the name. The first public prerelease is [v0.12.2-windows-exp.1](https://github.com/VictorGeiger/GuildSwarmAI/releases/tag/v0.12.2-windows-exp.1).
+Keep the initial port acknowledgement in the README, LICENSE and notices. Omit personal credits from new releases and the website. Work in VictorGeiger/GuildSwarmAI on the latest Windows development branch (currently **windows/0.14.1-exp.1**). Use a new versioned development branch for future updates; never change an existing publication branch. The first public prerelease is [v0.12.2-windows-exp.1](https://github.com/VictorGeiger/GuildSwarmAI/releases/tag/v0.12.2-windows-exp.1).
 
 ## Prepare a candidate
 
@@ -22,3 +22,7 @@ If publishing fails, inspect the exact tag and assets before retrying. A verific
 ## Guided updates from 0.13.0
 
 After publication approval and final asset verification, follow [the owner manifest procedure](https://github.com/VictorGeiger/GuildSwarmAI/blob/main/docs/Update-manifests.md). Sign the final published installer digest offline and upload windows-update.json to the same release. Never use the candidate installer when the publication workflow has rebuilt it. Earlier clients require a manual install. Existing installers remain unsigned. The app verifies the signed manifest and exact SHA-256 before launch.
+
+## Licensing gate
+
+Confirm the current Windows distribution licence and notices, asset terms and brand policy are included in build/app and the installer. Preserve the pinned Android source notices and third-party package licence files, including the qrcode-generator MIT notice. Inspect the packaged runtime and transitive dependencies before publication; see ../docs/Asset-provenance.md. Do not release with missing required notices or uncleared new media.

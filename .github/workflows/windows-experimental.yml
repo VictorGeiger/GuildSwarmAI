@@ -1,9 +1,9 @@
 name: Windows community build
 on:
   push:
-    branches: ['windows/0.12.2-exp.1', 'windows-release/v*-windows-exp.*']
+    branches: ['windows/0.*-exp.*', 'docs/windows-project-rights-and-governance', 'windows-release/v*-windows-exp.*']
   pull_request:
-    branches: ['windows/0.12.2-exp.1']
+    branches: ['windows/0.*-exp.*']
 permissions:
   contents: read
 jobs:

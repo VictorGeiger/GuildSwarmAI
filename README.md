@@ -100,6 +100,13 @@ The tests use simulated provider messages and require no API keys. The Java fixt
 
 See [Release guide](RELEASE.md) for protected signing. Do not distribute builds made with a temporary key as official updates.
 
-## Credits
+## Project, licence and credits
 
-This is an independent project. Code credits are in [LICENSE](LICENSE) and [NOTICES](NOTICES.md). The original GuildSwarmAI artwork is separate from the code licence.
+GuildSwarmAI is founded and led by Victor Geiger, with contributions from the GuildSwarmAI community. The software is MIT-licensed, with upstream and project copyright notices preserved. Original project artwork, recorded audio, branding and other creative assets are separate from the code licence where the relevant rights are held by their respective rights holders.
+
+- [Software licence](LICENSE) · [Credits and copyright](NOTICES.md)
+- [Creative asset terms](ASSET-LICENSE.md) · [Brand policy](BRAND-POLICY.md)
+- [Contributing](CONTRIBUTING.md) · [Governance](GOVERNANCE.md)
+- [Asset provenance and third-party review](docs/Asset-provenance.md)
+
+The initial Windows port is credited to Bionic; see [Windows notices](windows/NOTICES.md).
